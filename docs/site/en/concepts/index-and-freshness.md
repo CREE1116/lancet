@@ -39,6 +39,8 @@ Why is `(mtime, size)` alone broken? Tools like `cp -p`, `tar`, or same-length r
 > [!WARNING] Honest Windows Caveat
 > Rust's stdlib exposes only `mtime` and `size` stably on Windows (`ctime_ns` and `ino` are `0`). On Windows, edits preserving both byte length and `mtime` require `lancet index` or `--no-index`.
 
+**What auto mode catches, and what it can miss.** Ordinary edits, `git checkout`/`git stash` (files are rewritten, so mtime and ctime move) and tools that restore the old mtime (`cp -p`, `tar -x`, `rsync -t`, ctime still changes) are all caught. It can miss: the Windows case above; filesystems that report fixed or recycled ctime/inode values (some network, FUSE and FAT mounts), which behave the same way, and where client and server clocks disagree the racy window can be too short; and `--trust-index`, which by design does not check the disk. In those cases run `lancet index` after the change, or use `--no-index`.
+
 ## Modes, Incremental Sync & Compaction {#compaction}
 
 - **`auto` (default):** live metadata walk (~100 ms / 87k files) + stale files scanned live. Always exact.

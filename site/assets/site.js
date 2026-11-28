@@ -89,14 +89,14 @@
 
   /* hero terminal: real output, recorded from the lancet repository */
   const session = [
-    ['cmd', 'lancet rg -w write_if_rev src'],
-    ['out', '<span class="t-path">src/ast_grep.rs</span>:1211:                    match edit::<span class="t-hl">write_if_rev</span>(\n<span class="t-path">src/edit.rs</span>:348:pub fn <span class="t-hl">write_if_rev</span>(path: &amp;Path, expect_rev: &amp;str, data: &amp;[u8]) -> ...\n<span class="t-path">src/edit_cmd.rs</span>:327:        match edit::<span class="t-hl">write_if_rev</span>(&amp;o.path, &amp;rev, new_src.as_bytes()) {'],
+    ['cmd', 'lancet rg -c write_if_rev src'],
+    ['out', '<span class="t-path">src/change.rs</span>:2\n<span class="t-path">src/edit.rs</span>:3'],
     ['cmd', 'lancet refs write_if_rev src'],
-    ['out', 'Definitions (1):\n  <span class="t-d">[def:function]</span> <span class="t-path">edit.rs</span>:348:8: pub fn write_if_rev(...)\nReferences (4 shown of 4):\n  <span class="t-d">[ref]</span> <span class="t-path">edit_cmd.rs</span>:327:21 (in edit_file)\n  <span class="t-d">[ref]</span> <span class="t-path">patch.rs</span>:722:25 (in write_content)'],
-    ['cmd', 'lancet read src/edit.rs --symbol sync_dir'],
-    ['out', '<span class="t-d"># src/edit.rs [function sync_dir]</span>\n<span class="t-d"> 284 |</span> fn sync_dir(dir: &amp;Path) {\n<span class="t-d"> 285 |</span>     #[cfg(unix)]\n<span class="t-d"> 286 |</span>     if let Ok(d) = File::open(dir) {\n<span class="t-d"> 287 |</span>         let _ = d.sync_all();'],
-    ['cmd', "lancet edit src/net.rs --find 'let retries = 5;' \\\n    --with 'let retries = 8;' --rev e70d5a898f122a62 --apply"],
-    ['out', '<span class="t-err">error: file changed since rev e70d5a898f122a62 (now 1486bdffbc06c68f); read it again before editing</span>'],
+    ['out', 'Definitions (1):\n  <span class="t-d">[def:function]</span> <span class="t-path">src/edit.rs</span>:366:8: pub fn <span class="t-hl">write_if_rev</span>(path: &amp;Path, expect_rev: &amp;str, data: &amp;[u8]) -> Result&lt;(), WriteError&gt; {\nReferences (2 shown of 2):\n  <span class="t-d">[ref]</span> <span class="t-path">src/change.rs</span>:153:19 (in write_one)\n  <span class="t-d">[ref]</span> <span class="t-path">src/change.rs</span>:203:26 (in undo_one)'],
+    ['cmd', 'lancet read src/change.rs --symbol eol'],
+    ['out', '<span class="t-d"># src/change.rs [function eol] rev 379e16ff07f90b01</span>\n<span class="t-d">  49 |</span> /// The file&#39;s line ending, from its first line, for text an edit inserts.\n<span class="t-d">  50 |</span> pub fn eol(src: &amp;str) -&gt; &amp;&#39;static str {\n<span class="t-d">  51 |</span>     match src.find(&#39;\\n&#39;) {\n<span class="t-d">  52 |</span>         Some(i) if src[..i].ends_with(&#39;\\r&#39;) =&gt; &quot;\\r\\n&quot;,\n<span class="t-d">  53 |</span>         _ =&gt; &quot;\\n&quot;,\n<span class="t-d">  54 |</span>     }\n<span class="t-d">  55 |</span> }'],
+    ['cmd', "lancet edit src/net.rs --old-string 'retries = 5' \\\n    --new-string 'retries = 8' --rev 8931d053b93204af --apply"],
+    ['out', '<span class="t-err">error: file changed since rev 8931d053b93204af (now acc3b5e3464e515b); read it again before editing</span>'],
   ];
   const term = $('#term');
   async function runTerm() {
@@ -236,6 +236,160 @@
   // Start the explainer when it scrolls into view.
   let started = false;
   new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !started) { started = true; play(0); } }), { threshold: 0.35 }).observe($('#explainer'));
+
+  /* playground: replays real lancet output recorded by scripts/record_playground.py */
+  const pg = $('#pg');
+  if (pg) (async () => {
+    const out = $('#pg-out'), input = $('#pg-in'), srcBox = $('#pg-src'), tree = $('#pg-tree');
+    const note = $('#pg-note'), chipBox = $('#pg-chips');
+    let data;
+    try { data = await (await fetch(pg.dataset.src)).json(); }
+    catch { out.textContent = T('Could not load the recorded outputs.', '녹화된 출력을 불러오지 못했습니다.'); return; }
+
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const all = [...data.common, data.edit_a, data.edit_b];
+    const by = p => all.find(c => c.startsWith('lancet ' + p));
+    const short = r => r.slice(0, 8) + '…';
+    let state, file, marks, busy = false, ran = false;
+
+    const NOTES = [
+      ['fd', T("fd's flags, fd's output.", 'fd의 플래그, fd의 출력 그대로.')],
+      ['rg', T("ripgrep's flags, ripgrep's output, byte for byte. With an index, only files that can match are opened.", 'ripgrep의 플래그와 출력을 바이트 단위로 그대로. 인덱스가 있으면 맞을 수 있는 파일만 엽니다.')],
+      ['read src/config.rs --symbol', T('Just the function, not the whole file: less context for the model.', '파일 전체가 아니라 함수 하나만. 모델이 읽을 양이 줄어듭니다.')],
+      ['read', T('The line numbers are the ones rg printed and edit takes. The rev names these exact bytes; pass it to edit.', '줄 번호는 rg가 출력한 것, edit이 받는 것과 같습니다. rev는 지금 이 내용을 가리키며, edit에 넘깁니다.')],
+      ['refs', T('The definition and every use, with the function each use is in.', '정의와 모든 사용처, 각 사용처가 들어 있는 함수까지.')],
+      ['ast', T('Matches the syntax tree, not text: spacing and comments do not matter.', '텍스트가 아니라 구문 트리로 찾습니다. 공백·주석은 상관없습니다.')],
+      ['outline', T('The shape of a directory without reading every file.', '파일을 다 읽지 않고 디렉터리의 구조를 봅니다.')],
+    ];
+    const noteFor = (cmd, rec) => {
+      if (cmd.includes('--rewrite')) return T('A rewrite is a dry-run diff until you add --apply, and it is refused if it would add a syntax error.', '리라이트는 --apply 전까지 diff만 보여 주고, 구문 오류를 만들면 거부됩니다.');
+      if (cmd.startsWith('lancet edit') && rec.exit === 0) return T('Written, because the file still had that rev. Now let agent B, which read the file before this edit, try to write.', '파일이 아직 그 rev였기 때문에 썼습니다. 이제 이 편집 전에 파일을 읽어 둔 에이전트 B가 써 보게 하세요.');
+      if (cmd.startsWith('lancet edit')) return T("Refused and nothing written: the file is not the one this rev names. Instead of silently undoing agent A's change, B reads again and retries.", '거부되고 아무것도 쓰지 않았습니다. 이 rev의 파일이 아니기 때문입니다. B는 A의 변경을 몰래 지우는 대신 다시 읽고 재시도합니다.');
+      const n = NOTES.find(([p]) => cmd.startsWith('lancet ' + p));
+      return n ? n[1] : '';
+    };
+
+    const paint = t => esc(t).split('\n').map(l =>
+      /^error:/.test(l) ? `<span class="t-err">${l}</span>`
+      : /^\+(?!\+\+ )/.test(l) ? `<span class="t-add">${l}</span>`
+      : /^-(?!-- )/.test(l) ? `<span class="t-del">${l}</span>`
+      : /^(@@|--- |\+\+\+ |\[lancet|#)/.test(l) ? `<span class="t-d">${l}</span>`
+      : l.replace(/^(\s*\d+ \|)/, '<span class="t-d">$1</span>').replace(/(src\/[\w.]+)(?=:\d|\s\[)/g, '<span class="t-path">$1</span>')
+    ).join('\n');
+
+    function show(f) {
+      file = f;
+      $$('button', tree).forEach(b => b.setAttribute('aria-selected', String(b.dataset.f === f)));
+      const lines = data.states[state].files[f].replace(/\n$/, '').split('\n');
+      const m = marks.get(f) || new Set();
+      srcBox.innerHTML = lines.map((l, i) =>
+        `<div${m.has(i + 1) ? ' class="hl"' : ''}><span class="ln">${i + 1}</span>${esc(l) || ' '}</div>`).join('');
+      $('#pg-file').textContent = f;
+      $('#pg-rev').textContent = 'rev ' + data.states[state].revs[f];
+    }
+    // Which file and lines an output talks about, to show them in the viewer.
+    function focus(text) {
+      const m = new Map(), add = (f, n) => (m.get(f) || m.set(f, new Set()).get(f)).add(n);
+      let first;
+      for (const x of text.matchAll(/(src\/[\w.]+):(\d+):/g)) { first ??= x[1]; add(x[1], +x[2]); }
+      const head = text.match(/^# (src\/[\w.]+) \[/m);
+      if (head) { first = head[1]; for (const x of text.matchAll(/^\s*(\d+) \|/gm)) add(head[1], +x[1]); }
+      const diff = text.match(/^\+\+\+ b\/(\S+)/m);
+      if (diff) {
+        first = diff[1];
+        let n = 0;
+        for (const l of text.split('\n')) {
+          const h = l.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
+          if (h) n = +h[1];
+          else if (n && l.startsWith('+') && !l.startsWith('+++')) add(diff[1], n++);
+          else if (n && !l.startsWith('-')) n++;
+        }
+      }
+      return [first, m];
+    }
+
+    function chips() {
+      const groups = [
+        [T('Find', '찾기'), [['rg -w retries', by('rg')], ['fd -e rs', by('fd')], ['refs retry_limit', by('refs')], ["ast '$X.unwrap()'", by('ast') ], ['outline src', by('outline')]]],
+        [T('Read', '읽기'), [['read src/net.rs', by('read src/net.rs')], ['read --symbol load', by('read src/config.rs')]]],
+        [T('Change', '고치기'), [['ast … --rewrite', all.find(c => c.includes('--rewrite'))],
+          state === 'before'
+            ? [T('agent A: edit --rev ' + short(data.rev), '에이전트 A: edit --rev ' + short(data.rev)), data.edit_a, 'go']
+            : [T('agent B: edit with the rev it read before', '에이전트 B: 예전에 읽은 rev로 edit'), data.edit_b, 'go']]],
+      ];
+      chipBox.innerHTML = groups.map(([g, cs]) => `<div class="pg-group"><span>${g}</span>${
+        cs.map(([label, cmd, cls]) => `<button type="button" class="chip${cls ? ' ' + cls : ''}" data-cmd="${esc(cmd)}" title="${esc(cmd)}">${esc(label)}</button>`).join('')
+      }</div>`).join('') + `<button type="button" class="chip reset" data-reset>${T('reset', '처음부터')}</button>`;
+    }
+
+    function print(html) {
+      out.insertAdjacentHTML('beforeend', html);
+      out.scrollTop = out.scrollHeight;
+    }
+    function reset() {
+      state = 'before'; marks = new Map(); out.innerHTML = ''; note.textContent = '';
+      print(`<span class="t-d">${esc(T('# a three-file Rust project: src/main.rs, src/config.rs, src/net.rs\n# click a command below or type one; "help" lists them',
+        '# 파일 세 개짜리 Rust 프로젝트: src/main.rs, src/config.rs, src/net.rs\n# 아래 명령을 누르거나 직접 입력하세요. "help"로 목록을 봅니다'))}</span>\n`);
+      show('src/net.rs'); chips();
+    }
+
+    const HINTS = [
+      [/^(cat|head|tail|less|bat)\b/, 'lancet read src/net.rs'],
+      [/^(grep|ag|ack)\b/, 'lancet rg -w retries'],
+      [/^(find|ls|tree)\b/, 'lancet fd -e rs'],
+      [/^(sed|perl|awk)\b/, data.edit_a],
+      [/^(ast-grep|sg)\b/, by('ast')],
+    ];
+    async function run(raw) {
+      const line = raw.trim().replace(/^\$\s*/, '').replace(/\s+/g, ' ');
+      if (!line) return;
+      print(`<span class="t-p">$</span> <span class="t-c">${esc(line)}</span>\n`);
+      if (!ran) { ran = true; track('playground_run'); }
+      if (line === 'clear') { out.innerHTML = ''; return; }
+      if (line === 'reset') { reset(); return; }
+      if (line === 'help' || line === 'lancet' || line === 'lancet --help') {
+        const list = [...data.common, state === 'before' ? data.edit_a : data.edit_b];
+        print(`<span class="t-d">${esc(T('# recorded commands (this page replays real output; install lancet to run anything):', '# 녹화된 명령 (이 페이지는 실제 출력을 재생합니다. 다른 명령은 lancet을 설치해서):'))}</span>\n${esc(list.join('\n'))}\n\n`);
+        return;
+      }
+      const cmd = /^lancet\b/.test(line) ? line : (/^(rg|fd|read|edit|ast|refs|outline)\b/.test(line) ? 'lancet ' + line : line);
+      const rec = data.states[state].outputs[cmd];
+      if (!rec) {
+        const h = HINTS.find(([re]) => re.test(line));
+        const msg = h
+          ? T(`# lancet covers this: try  ${h[1]}`, `# lancet으로 하면:  ${h[1]}`)
+          : T('# not recorded. This page replays the commands below on these three files; type "help" for the list.', '# 녹화되지 않은 명령입니다. 이 페이지는 아래 명령만 재생합니다. "help"로 목록을 보세요.');
+        print(`<span class="t-d">${esc(msg)}</span>\n\n`);
+        return;
+      }
+      print(paint(rec.out.replace(/\n+$/, '')) + (rec.exit ? `\n<span class="t-d">[exit ${rec.exit}]</span>` : '') + '\n\n');
+      if (cmd === data.edit_a && rec.exit === 0) state = 'after';
+      let [f, m] = focus(rec.out);
+      if (cmd.startsWith('lancet edit')) { f = 'src/net.rs'; if (rec.exit) m = new Map(); }
+      marks = m;
+      show(f && data.states[state].files[f] != null ? f : file);
+      note.textContent = noteFor(cmd, rec);
+      chips();
+      if (cmd.startsWith('lancet edit') && rec.exit === 0) { const r = $('#pg-rev'); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 900); }
+    }
+
+    tree.innerHTML = Object.keys(data.states.before.files).map(f =>
+      `<button type="button" role="tab" data-f="${f}">${f.replace('src/', '')}</button>`).join('');
+    tree.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.f); });
+    $('#pg-form').addEventListener('submit', e => { e.preventDefault(); const v = input.value; input.value = ''; run(v); });
+    chipBox.addEventListener('click', async e => {
+      const b = e.target.closest('button');
+      if (!b || busy) return;
+      if (b.hasAttribute('data-reset')) { reset(); return; }
+      busy = true;
+      const c = b.dataset.cmd;
+      if (!reduce) for (let i = 1; i <= c.length; i += 3) { input.value = c.slice(0, i); await sleep(12); }
+      input.value = '';
+      await run(c);
+      busy = false;
+    });
+    reset();
+  })();
 
   /* benchmark chart: numbers from README / bench/results/SUITE.md */
   const data = [

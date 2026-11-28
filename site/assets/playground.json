@@ -1,0 +1,122 @@
+{
+ "version": "lancet 0.2.0",
+ "rev": "8be80a9c87441ffd",
+ "common": [
+  "lancet fd -e rs",
+  "lancet rg -w retries",
+  "lancet read src/net.rs",
+  "lancet read src/config.rs --symbol load",
+  "lancet refs retry_limit",
+  "lancet ast '$X.unwrap()' --lang rs",
+  "lancet ast '$X.unwrap()' --lang rs --rewrite '$X.expect(\"bad config\")'",
+  "lancet outline src"
+ ],
+ "edit_a": "lancet edit src/net.rs --old-string 'let retries = 3;' --new-string 'let retries = 5;' --rev 8be80a9c87441ffd --apply",
+ "edit_b": "lancet edit src/net.rs --old-string 'let retries = 3;' --new-string 'let retries = 8;' --rev 8be80a9c87441ffd --apply",
+ "states": {
+  "before": {
+   "files": {
+    "src/main.rs": "mod config;\nmod net;\n\nfn main() {\n    let cfg = config::load(\"app.conf\");\n    let limit = net::retry_limit(&cfg);\n    println!(\"{} retries against {}\", limit, cfg.host);\n}\n",
+    "src/config.rs": "pub struct Config {\n    pub host: String,\n    pub max_retries: Option<u32>,\n}\n\npub fn load(path: &str) -> Config {\n    let text = std::fs::read_to_string(path).unwrap();\n    let host = text.lines().next().unwrap().to_string();\n    Config { host, max_retries: None }\n}\n",
+    "src/net.rs": "use crate::config::Config;\n\n/// How many times to retry a failed request.\npub fn retry_limit(cfg: &Config) -> u32 {\n    let retries = 3;\n    cfg.max_retries.unwrap_or(retries)\n}\n"
+   },
+   "revs": {
+    "src/main.rs": "06c736d2a7b850f8",
+    "src/config.rs": "5fe0fb0eb79b472b",
+    "src/net.rs": "8be80a9c87441ffd"
+   },
+   "outputs": {
+    "lancet fd -e rs": {
+     "out": "src/config.rs\nsrc/main.rs\nsrc/net.rs\n",
+     "exit": 0
+    },
+    "lancet rg -w retries": {
+     "out": "src/main.rs:7:    println!(\"{} retries against {}\", limit, cfg.host);\nsrc/net.rs:5:    let retries = 3;\nsrc/net.rs:6:    cfg.max_retries.unwrap_or(retries)\n",
+     "exit": 0
+    },
+    "lancet read src/net.rs": {
+     "out": "# src/net.rs rev 8be80a9c87441ffd\n   1 | use crate::config::Config;\n   2 | \n   3 | /// How many times to retry a failed request.\n   4 | pub fn retry_limit(cfg: &Config) -> u32 {\n   5 |     let retries = 3;\n   6 |     cfg.max_retries.unwrap_or(retries)\n   7 | }\n",
+     "exit": 0
+    },
+    "lancet read src/config.rs --symbol load": {
+     "out": "# src/config.rs [function load] rev 5fe0fb0eb79b472b\n   6 | pub fn load(path: &str) -> Config {\n   7 |     let text = std::fs::read_to_string(path).unwrap();\n   8 |     let host = text.lines().next().unwrap().to_string();\n   9 |     Config { host, max_retries: None }\n  10 | }\n",
+     "exit": 0
+    },
+    "lancet refs retry_limit": {
+     "out": "Definitions (1):\n  [def:function] src/net.rs:4:8: pub fn retry_limit(cfg: &Config) -> u32 {\n\nReferences (1 shown of 1):\n  [ref] src/main.rs:6:22 (in main): let limit = net::retry_limit(&cfg);\n",
+     "exit": 0
+    },
+    "lancet ast '$X.unwrap()' --lang rs": {
+     "out": "src/config.rs:7:16: std::fs::read_to_string(path).unwrap()\nsrc/config.rs:8:16: text.lines().next().unwrap()\n",
+     "exit": 0
+    },
+    "lancet ast '$X.unwrap()' --lang rs --rewrite '$X.expect(\"bad config\")'": {
+     "out": "--- a/src/config.rs\n+++ b/src/config.rs\n@@ -4,7 +4,7 @@\n }\n \n pub fn load(path: &str) -> Config {\n-    let text = std::fs::read_to_string(path).unwrap();\n-    let host = text.lines().next().unwrap().to_string();\n+    let text = std::fs::read_to_string(path).expect(\"bad config\");\n+    let host = text.lines().next().expect(\"bad config\").to_string();\n     Config { host, max_retries: None }\n }\n[lancet ast] dry-run: 2 replacement(s) across 1 file(s) (re-run with --apply to write)\n",
+     "exit": 0
+    },
+    "lancet outline src": {
+     "out": "src/config.rs [code] (10 lines)\n  struct    pub struct Config [L1-L4]\n  function  pub fn load(path: &str) -> Config [L6-L10]\n\nsrc/main.rs [code] (8 lines)\n  mod       mod config; [L1]\n  mod       mod net; [L2]\n  function  fn main() [L4-L8]\n\nsrc/net.rs [code] (7 lines)\n  function  pub fn retry_limit(cfg: &Config) -> u32 [L4-L7]\n",
+     "exit": 0
+    },
+    "lancet edit src/net.rs --old-string 'let retries = 3;' --new-string 'let retries = 5;' --rev 8be80a9c87441ffd --apply": {
+     "out": "--- a/src/net.rs\n+++ b/src/net.rs\n@@ -2,6 +2,6 @@\n \n /// How many times to retry a failed request.\n pub fn retry_limit(cfg: &Config) -> u32 {\n-    let retries = 3;\n+    let retries = 5;\n     cfg.max_retries.unwrap_or(retries)\n }\n[lancet edit] applied: lines 5-5 of src/net.rs; rev 8be80a9c87441ffd -> 7c6f2dc9b7c6fbf6 (pass --rev 7c6f2dc9b7c6fbf6 to the next edit)\n",
+     "exit": 0
+    }
+   }
+  },
+  "after": {
+   "files": {
+    "src/main.rs": "mod config;\nmod net;\n\nfn main() {\n    let cfg = config::load(\"app.conf\");\n    let limit = net::retry_limit(&cfg);\n    println!(\"{} retries against {}\", limit, cfg.host);\n}\n",
+    "src/config.rs": "pub struct Config {\n    pub host: String,\n    pub max_retries: Option<u32>,\n}\n\npub fn load(path: &str) -> Config {\n    let text = std::fs::read_to_string(path).unwrap();\n    let host = text.lines().next().unwrap().to_string();\n    Config { host, max_retries: None }\n}\n",
+    "src/net.rs": "use crate::config::Config;\n\n/// How many times to retry a failed request.\npub fn retry_limit(cfg: &Config) -> u32 {\n    let retries = 5;\n    cfg.max_retries.unwrap_or(retries)\n}\n"
+   },
+   "revs": {
+    "src/main.rs": "06c736d2a7b850f8",
+    "src/config.rs": "5fe0fb0eb79b472b",
+    "src/net.rs": "7c6f2dc9b7c6fbf6"
+   },
+   "outputs": {
+    "lancet fd -e rs": {
+     "out": "src/config.rs\nsrc/main.rs\nsrc/net.rs\n",
+     "exit": 0
+    },
+    "lancet rg -w retries": {
+     "out": "src/main.rs:7:    println!(\"{} retries against {}\", limit, cfg.host);\nsrc/net.rs:5:    let retries = 5;\nsrc/net.rs:6:    cfg.max_retries.unwrap_or(retries)\n",
+     "exit": 0
+    },
+    "lancet read src/net.rs": {
+     "out": "# src/net.rs rev 7c6f2dc9b7c6fbf6\n   1 | use crate::config::Config;\n   2 | \n   3 | /// How many times to retry a failed request.\n   4 | pub fn retry_limit(cfg: &Config) -> u32 {\n   5 |     let retries = 5;\n   6 |     cfg.max_retries.unwrap_or(retries)\n   7 | }\n",
+     "exit": 0
+    },
+    "lancet read src/config.rs --symbol load": {
+     "out": "# src/config.rs [function load] rev 5fe0fb0eb79b472b\n   6 | pub fn load(path: &str) -> Config {\n   7 |     let text = std::fs::read_to_string(path).unwrap();\n   8 |     let host = text.lines().next().unwrap().to_string();\n   9 |     Config { host, max_retries: None }\n  10 | }\n",
+     "exit": 0
+    },
+    "lancet refs retry_limit": {
+     "out": "Definitions (1):\n  [def:function] src/net.rs:4:8: pub fn retry_limit(cfg: &Config) -> u32 {\n\nReferences (1 shown of 1):\n  [ref] src/main.rs:6:22 (in main): let limit = net::retry_limit(&cfg);\n",
+     "exit": 0
+    },
+    "lancet ast '$X.unwrap()' --lang rs": {
+     "out": "src/config.rs:7:16: std::fs::read_to_string(path).unwrap()\nsrc/config.rs:8:16: text.lines().next().unwrap()\n",
+     "exit": 0
+    },
+    "lancet ast '$X.unwrap()' --lang rs --rewrite '$X.expect(\"bad config\")'": {
+     "out": "--- a/src/config.rs\n+++ b/src/config.rs\n@@ -4,7 +4,7 @@\n }\n \n pub fn load(path: &str) -> Config {\n-    let text = std::fs::read_to_string(path).unwrap();\n-    let host = text.lines().next().unwrap().to_string();\n+    let text = std::fs::read_to_string(path).expect(\"bad config\");\n+    let host = text.lines().next().expect(\"bad config\").to_string();\n     Config { host, max_retries: None }\n }\n[lancet ast] dry-run: 2 replacement(s) across 1 file(s) (re-run with --apply to write)\n",
+     "exit": 0
+    },
+    "lancet outline src": {
+     "out": "src/config.rs [code] (10 lines)\n  struct    pub struct Config [L1-L4]\n  function  pub fn load(path: &str) -> Config [L6-L10]\n\nsrc/main.rs [code] (8 lines)\n  mod       mod config; [L1]\n  mod       mod net; [L2]\n  function  fn main() [L4-L8]\n\nsrc/net.rs [code] (7 lines)\n  function  pub fn retry_limit(cfg: &Config) -> u32 [L4-L7]\n",
+     "exit": 0
+    },
+    "lancet edit src/net.rs --old-string 'let retries = 3;' --new-string 'let retries = 8;' --rev 8be80a9c87441ffd --apply": {
+     "out": "error: file changed since rev 8be80a9c87441ffd (now 7c6f2dc9b7c6fbf6); read it again before editing\n",
+     "exit": 2
+    },
+    "lancet edit src/net.rs --old-string 'let retries = 3;' --new-string 'let retries = 5;' --rev 8be80a9c87441ffd --apply": {
+     "out": "error: file changed since rev 8be80a9c87441ffd (now 7c6f2dc9b7c6fbf6); read it again before editing\n",
+     "exit": 2
+    }
+   }
+  }
+ }
+}

@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://cree1116.github.io/lancet/ko/">
 <meta property="og:title" content="lancet — 찾고, 읽고, 고치고. 인덱스로 훨씬 빠르게">
 <meta property="og:description" content="AI 코딩 에이전트를 위한 단일 Rust 바이너리: 트라이그램 인덱스 위의 ripgrep 호환 검색, 24개 언어 Tree-sitter AST 검색·치환, 정확한 읽기, rev 기반 편집.">
-<meta property="og:image" content="https://cree1116.github.io/lancet/assets/og-image-ko.png">
+<meta property="og:image" content="https://cree1116.github.io/lancet/assets/og-image-ko.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,10 +27,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="lancet — 찾고, 읽고, 고치고. 인덱스로 훨씬 빠르게">
 <meta name="twitter:description" content="AI 코딩 에이전트를 위한 단일 Rust 바이너리: 트라이그램 인덱스 위의 ripgrep 호환 검색, 24개 언어 Tree-sitter AST 검색·치환, 정확한 읽기, rev 기반 편집.">
-<meta name="twitter:image" content="https://cree1116.github.io/lancet/assets/og-image-ko.png">
+<meta name="twitter:image" content="https://cree1116.github.io/lancet/assets/og-image-ko.png?v=2">
 <meta name="twitter:image:alt" content="lancet — 찾고, 읽고, 고치고. 인덱스로 훨씬 빠르게.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 27 L24 6 l3 3 L8 28 Z' fill='%2336c2a0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../assets/site.css?v=8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 27 L19 5 h3.5 L10.5 27 Z' fill='%2336c2a0'/%3E%3Crect x='20' y='23' width='7' height='4' rx='1' fill='%2336c2a0' opacity='.55'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css?v=12">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -55,20 +55,21 @@
 <nav>
   <div class="wrap">
     <a class="brand" href="#top" aria-label="lancet 홈">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27 L24 6 l3 3 L8 28 Z" fill="currentColor" style="color:var(--accent)"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 27 L19 5 h3.5 L10.5 27 Z" fill="currentColor" style="color:var(--accent)"/><rect x="20" y="23" width="7" height="4" rx="1" fill="currentColor" style="color:var(--accent)" opacity=".55"/></svg>
       lancet
     </a>
     <div class="links">
-      <a href="#how">작동 원리</a>
-      <a href="#features" class="opt">기능</a>
+      <a href="#why" class="opt">왜 lancet</a>
+      <a href="#how" class="opt">작동 원리</a>
+      <a href="#try" class="opt">써 보기</a>
       <a href="#bench" class="keep">벤치마크</a>
       <a href="#start" class="opt">시작하기</a>
       <a href="docs/" class="keep">문서</a>
       <a href="../" class="keep" hreflang="en" lang="en">English</a>
     </div>
-    <a class="gh" href="https://github.com/CREE1116/lancet" target="_blank" rel="noopener">
+    <a class="gh" href="https://github.com/CREE1116/lancet" target="_blank" rel="noopener" aria-label="GitHub">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      GitHub
+      <span>GitHub</span>
     </a>
   </div>
 </nav>
@@ -103,6 +104,34 @@
     </div>
   </div>
 </header>
+
+<section id="why">
+  <div class="wrap">
+    <div class="eyebrow">왜 lancet인가</div>
+    <h2>에이전트를 위해 만들었고, 숫자로 확인했습니다.</h2>
+    <p class="lede">에이전트는 <code>rg</code>, <code>cat</code>, <code>sed</code>, <code>patch</code>를 이어 붙여 일합니다. 문제는 도구 <em>사이</em>에서 터집니다. 줄 번호가 어긋나고, 편집끼리 덮어쓰고, 인덱스가 낡습니다. lancet은 모든 단계를 한 프로세스에서 처리합니다. 아래 숫자는 모두 저장소의 스크립트로 다시 잴 수 있습니다.</p>
+    <div class="stats">
+      <div class="stat"><b>0 / 800</b><span>유실된 업데이트</span><p>에이전트 4개가 같은 파일을 읽고-고치고-다시 씁니다. 잠금이나 버전 확인 없이 하면 600개가 사라졌고, 같은 흐름에 lancet의 <code>--rev</code> 확인을 넣으면 0개입니다. 진 쪽은 <code>conflict</code>를 받고 다시 시도합니다.</p></div>
+      <div class="stat"><b>300 / 300</b><span>호환성 케이스</span><p><code>lancet rg</code>와 <code>lancet fd</code>는 ripgrep, fd와 똑같이 출력합니다(167 + 133개, CI에서 확인). 모델이 이미 아는 플래그가 그대로 통합니다.</p></div>
+      <div class="stat"><b>7–8배</b><span>ripgrep보다 빠름</span><p>Linux와 LLVM 기준이고, 낡은 결과는 없습니다. 인덱스 뒤에 바뀐 파일은 그 자리에서 다시 읽습니다. <code>--trust-index</code>면 최대 400배.</p></div>
+      <div class="stat"><b>40 / 40</b><span>정확한 줄 읽기</span><p><code>.docx</code>를 <code>rga</code>로 검색하고 그 줄을 <code>pandoc</code>으로 읽으면 40번 중 0번 맞았습니다. 두 도구가 텍스트를 다르게 뽑기 때문입니다. lancet은 검색과 읽기가 같은 추출 결과를 씁니다.</p></div>
+    </div>
+    <h3 class="sub-h">도구를 이어 붙이면 이음새에서 터집니다</h3>
+    <table class="fail">
+      <thead><tr><th>이렇게 하면</th><th>실제로 벌어진 일</th><th>lancet</th></tr></thead>
+      <tbody>
+        <tr><td><code>rg -n</code> → <code>sed -i</code> 편집 두 번</td><td>두 번째 편집이 <b class="bad">엉뚱한 줄</b>을 고침. 둘 다 종료 코드 0</td><td><code>edit --edits</code>는 처음 읽은 줄 번호 기준</td></tr>
+        <tr><td>에이전트 4개: 읽기 → 수정 → 다시 쓰기</td><td>업데이트 <b class="bad">800개 중 600개</b>가 소리 없이 사라짐</td><td><code>edit --rev</code>: <b class="good">800개 중 0개</b> 유실</td></tr>
+        <tr><td>낡은 hunk가 섞인 <code>patch -p1</code></td><td>한 파일은 바뀌고 한 파일은 거부. <b class="bad">반쯤 적용된 상태</b></td><td><code>patch</code>: 하나도 안 쓰고 <code>conflict</code></td></tr>
+        <tr><td><code>sed</code>로 이름 변경</td><td>주석, 문자열까지 바뀜 (<b class="bad">0.3–11.7%</b>)</td><td><code>refs</code> / <code>ast</code>는 코드만 건드림</td></tr>
+        <tr><td><code>.docx</code>에 <code>rga</code> → <code>pandoc</code></td><td>읽어 온 줄 <b class="bad">40개 중 0개</b>에 검색어가 있음</td><td><b class="good">40개 중 40개</b>. 검색과 읽기가 같은 추출 결과를 씀</td></tr>
+        <tr><td>파일 20개 수정 직후의 zoekt</td><td>새로 쓴 내용은 <b class="bad">0</b>개 파일에서 찾고, 지운 내용은 <b class="bad">20</b>개 파일에서 계속 나옴</td><td>auto 모드: <b class="good">20</b>과 <b class="good">0</b></td></tr>
+        <tr><td><code>sed -i</code> / <code>perl -pi</code></td><td><b class="bad">하드 링크, 심볼릭 링크</b>가 깨지고 권한 <code>0640</code>도 날아감</td><td>링크·권한·소유자 그대로</td></tr>
+      </tbody>
+    </table>
+    <p class="note">모두 실제 도구로 재현한 결과입니다: <a href="https://github.com/CREE1116/lancet/blob/main/bench/failure_modes.py"><code>bench/failure_modes.py</code></a>. <a href="https://github.com/CREE1116/lancet/blob/main/docs/why-one-tool.ko.md">도구 하나여야 하는 이유 전체 →</a></p>
+  </div>
+</section>
 
 <section id="how">
   <div class="wrap">
@@ -195,6 +224,28 @@
   </div>
 </section>
 
+<section id="try">
+  <div class="wrap">
+    <div class="eyebrow">써 보기</div>
+    <h2>여기서 바로 실행해 보세요.</h2>
+    <p class="lede">파일 세 개짜리 Rust 프로젝트와, 그 위에서 실제 lancet이 낸 출력입니다. 릴리스 바이너리로 <a href="https://github.com/CREE1116/lancet/blob/main/scripts/record_playground.py"><code>scripts/record_playground.py</code></a>가 녹화했습니다. 검색하고, 읽고, 고친 다음, 다른 에이전트가 예전에 읽은 rev로 쓰게 해 보세요.</p>
+    <div class="pg" id="pg" data-src="../assets/playground.json" aria-label="lancet 체험 데모">
+      <div class="pg-files">
+        <div class="pg-tree" id="pg-tree" role="tablist" aria-label="프로젝트 파일"></div>
+        <div class="pg-src" id="pg-src"></div>
+        <div class="pg-rev"><span id="pg-file"></span><span id="pg-rev"></span></div>
+      </div>
+      <div class="term pg-term">
+        <div class="term-bar"><i></i><i></i><i></i><span>~/demo — lancet</span></div>
+        <pre id="pg-out" aria-live="polite"></pre>
+        <form class="pg-form" id="pg-form"><label for="pg-in">$</label><input id="pg-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="명령을 입력하거나 아래에서 고르세요"></form>
+      </div>
+      <div class="pg-note" id="pg-note" aria-live="polite"></div>
+      <div class="pg-chips" id="pg-chips"></div>
+    </div>
+  </div>
+</section>
+
 <section id="features">
   <div class="wrap">
     <div class="eyebrow">기능</div>
@@ -259,26 +310,6 @@
   </div>
 </section>
 
-<section id="why">
-  <div class="wrap">
-    <div class="eyebrow">왜 도구 하나인가</div>
-    <h2>도구를 이어 붙이면 이음새에서 터집니다.</h2>
-    <p class="lede">아래는 전부 실제 도구로 재현한 결과입니다: <a href="https://github.com/CREE1116/lancet/blob/main/bench/failure_modes.py"><code>bench/failure_modes.py</code></a>.</p>
-    <table class="fail">
-      <thead><tr><th>이렇게 하면</th><th>실제로 벌어진 일</th><th>lancet</th></tr></thead>
-      <tbody>
-        <tr><td><code>rg -n</code> → <code>sed -i</code> 편집 두 번</td><td>두 번째 편집이 <b class="bad">엉뚱한 줄</b>을 고침. 둘 다 종료 코드 0</td><td><code>edit --edits</code>는 처음 읽은 줄 번호 기준</td></tr>
-        <tr><td>에이전트 4개: 읽기 → 수정 → 다시 쓰기</td><td>업데이트 <b class="bad">800개 중 600개</b>가 소리 없이 사라짐</td><td><code>edit --rev</code>: <b class="good">800개 중 0개</b> 유실</td></tr>
-        <tr><td>낡은 hunk가 섞인 <code>patch -p1</code></td><td>한 파일은 바뀌고 한 파일은 거부. <b class="bad">반쯤 적용된 상태</b></td><td><code>patch</code>: 하나도 안 쓰고 <code>conflict</code></td></tr>
-        <tr><td><code>sed</code>로 이름 변경</td><td>주석, 문자열까지 바뀜 (<b class="bad">0.3–11.7%</b>)</td><td><code>refs</code> / <code>ast</code>는 코드만 건드림</td></tr>
-        <tr><td><code>.docx</code>에 <code>rga</code> → <code>pandoc</code></td><td>읽어 온 줄 <b class="bad">40개 중 0개</b>에 검색어가 있음</td><td><b class="good">40개 중 40개</b>. 검색과 읽기가 같은 추출 결과를 씀</td></tr>
-        <tr><td>파일 20개 수정 직후의 zoekt</td><td>새로 쓴 내용은 <b class="bad">0</b>개 파일에서 찾고, 지운 내용은 <b class="bad">20</b>개 파일에서 계속 나옴</td><td>auto 모드: <b class="good">20</b>과 <b class="good">0</b></td></tr>
-        <tr><td><code>sed -i</code> / <code>perl -pi</code></td><td><b class="bad">하드 링크, 심볼릭 링크</b>가 깨지고 권한 <code>0640</code>도 날아감</td><td>링크·권한·소유자 그대로</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
 <section id="start">
   <div class="wrap">
     <div class="eyebrow">시작하기</div>
@@ -336,6 +367,6 @@ rg/fd/ast-grep/cat/sed 대신 lancet(lancet_* MCP 또는 CLI)을 쓰고,
 
 <!-- 선택: 쿠키 없는 무료 방문 통계 (GoatCounter): YOUR_CODE를 바꾸고 주석 해제 -->
 <!-- <script data-goatcounter="https://YOUR_CODE.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script> -->
-<script src="../assets/site.js?v=8"></script>
+<script src="../assets/site.js?v=12"></script>
 </body>
 </html>
