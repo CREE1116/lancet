@@ -14,8 +14,10 @@ use crate::walk::{FileFilter, WalkOpts};
 use rayon::prelude::*;
 use regex::bytes::{Captures, Regex, RegexBuilder};
 use serde_json::json;
+use std::borrow::Cow;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Case {
@@ -211,16 +213,15 @@ impl SortBy {
 /// What ripgrep's default decoder does: a UTF-8 BOM is dropped, a UTF-16 one
 /// transcodes the file; `-E LABEL` transcodes from LABEL; `-E none` keeps raw bytes.
 /// Only a file that needs it is copied; the rest stay memory-mapped.
-fn decode(o: &RgOptions, raw: content::Content) -> content::Content {
-    use content::Content::Owned;
+fn decode_buf<'a>(o: &RgOptions, raw: content::SliceContent<'a>) -> content::SliceContent<'a> {
     if o.encoding.as_deref() == Some("none") {
         return raw;
     }
     if let Some((enc, bom)) = encoding_rs::Encoding::for_bom(&raw) {
         if enc == encoding_rs::UTF_8 {
-            return Owned(raw[bom..].to_vec());
+            return raw.strip_prefix_bytes(bom);
         }
-        return Owned(
+        return content::SliceContent::from_owned(
             enc.decode_without_bom_handling(&raw[bom..])
                 .0
                 .into_owned()
@@ -229,7 +230,7 @@ fn decode(o: &RgOptions, raw: content::Content) -> content::Content {
     }
     match o.encoding.as_deref().filter(|l| *l != "auto") {
         Some(label) => match encoding_rs::Encoding::for_label(label.as_bytes()) {
-            Some(enc) if enc != encoding_rs::UTF_8 => Owned(
+            Some(enc) if enc != encoding_rs::UTF_8 => content::SliceContent::from_owned(
                 enc.decode_without_bom_handling(&raw)
                     .0
                     .into_owned()
@@ -340,8 +341,19 @@ impl Engine {
                 .collect::<Vec<_>>()
                 .join("|")
         };
+        // Pure ASCII word literals (`-w spin_lock`) can use `\b` directly instead of
+        // the `(?:^|\W)(...)(?:$|\W)` capture wrapper: same semantics, no capture
+        // group, and full literal prefiltering. Non-word boundaries (`-w '@x'`) keep
+        // the wrapper so adjacent symbols match as in ripgrep.
+        let simple_word = o.word
+            && !o.line_regexp
+            && o.patterns.iter().all(|p| {
+                !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            });
         if o.line_regexp {
             pat = format!("^(?:{pat})$");
+        } else if simple_word {
+            pat = format!(r"\b(?:{pat})\b");
         } else if o.word {
             // ripgrep's word mode: boundaries may be non-word chars, so `-w '@x'` works.
             pat = format!(r"(?:^|\W)({pat})(?:$|\W)");
@@ -387,7 +399,7 @@ impl Engine {
             let m = if insensitive { "(?mi)" } else { "(?m)" };
             build(&format!("{m}{pat}"))?
         };
-        let word = o.word && !o.line_regexp;
+        let word = o.word && !o.line_regexp && !simple_word;
         let replace = o.replace.as_ref().map(|r| {
             if word {
                 shift_group_refs(r).into_bytes()
@@ -509,59 +521,253 @@ struct Ctx<'a> {
     o: &'a RgOptions,
     eng: &'a Engine,
     show_name: bool,
+    stop: Option<&'a AtomicBool>,
 }
 
-/// Search one file and render its output.
-/// `explicit`: named on the command line (searched even if binary, like ripgrep).
-/// The first `--max-bytes` bytes of a file, as ripgrep reads them.
-fn head(o: &RgOptions, c: content::Content) -> content::Content {
+/// The first `--max-bytes` bytes of a file, as ripgrep reads them (zero-copy).
+fn head_buf<'a>(o: &RgOptions, c: content::SliceContent<'a>) -> content::SliceContent<'a> {
     match o.max_bytes {
-        Some(n) if (c.len() as u64) > n => content::Content::Owned(c[..n as usize].to_vec()),
+        Some(n) if (c.len() as u64) > n => c.slice_head(n as usize),
         _ => c,
     }
 }
 
-fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Option<FileOut> {
+/// Unified match-driven single-line scanner for all forward non-context modes
+/// (text, `-n`, `-o`, `--vimgrep`, `-c`, `--count-matches`, `-l`, `-q`, `-m`,
+/// `--stats`, binary-match): finds matches directly in `data` without building
+/// a whole-file `line_table`.
+fn scan_single_line(
+    cx: &Ctx<'_>,
+    data: &[u8],
+    term: u8,
+    limit: u64,
+    binary_offset: Option<usize>,
+    fo: &mut FileOut,
+) {
+    let o = cx.o;
+    let emit_lines = !o.quiet
+        && !o.files_with_matches
+        && !o.files_without_match
+        && !o.count
+        && !o.count_matches
+        && binary_offset.is_none();
+    let need_line_no = emit_lines && (o.line_number || o.vimgrep);
+    // `-q`, `-l`, `--files-without-match`, and binary match lines only need to
+    // know whether at least one line matches (unless `--stats` needs full counts).
+    let effective_limit = if !o.stats
+        && (o.quiet || o.files_with_matches || o.files_without_match || binary_offset.is_some())
+    {
+        limit.min(1)
+    } else {
+        limit
+    };
+    let mut tmp = Vec::new();
+    let mut checked_end = 0usize;
+    let mut line_no = 1usize;
+    let mut counted_pos = 0usize;
+    let mut last_le = None;
+    if effective_limit > 0 && !data.is_empty() {
+        for m in cx.eng.buf_re.find_iter(data) {
+            let last_byte = m.end().saturating_sub(1).max(m.start());
+            if last_byte < checked_end {
+                continue;
+            }
+            // A buffer match (e.g. `-w` matching `\n` as `\W`) may span multiple lines;
+            // check each touched line from `m.start()` through `last_byte`.
+            let mut ls = if m.start() < checked_end {
+                checked_end
+            } else {
+                memchr::memrchr(term, &data[..m.start()]).map_or(0, |p| p + 1)
+            };
+            while ls <= last_byte && ls < data.len() {
+                let le = memchr::memchr(term, &data[ls..]).map_or(data.len(), |p| ls + p);
+                checked_end = le.saturating_add(1);
+                cx.eng.spans(&data[ls..le], &mut tmp);
+                if !tmp.is_empty() {
+                    fo.selected += 1;
+                    fo.matches += tmp.len() as u64;
+                    last_le = Some(le);
+                    if emit_lines {
+                        if need_line_no {
+                            line_no += memchr::memchr_iter(term, &data[counted_pos..ls]).count();
+                            counted_pos = ls;
+                        }
+                        emit_matched_line(
+                            &mut fo.out,
+                            cx,
+                            &fo.display,
+                            line_no,
+                            ls,
+                            le,
+                            data,
+                            &tmp,
+                        );
+                        fo.has_output_group = true;
+                    }
+                    if fo.selected >= effective_limit {
+                        break;
+                    }
+                }
+                if le >= data.len() {
+                    break;
+                }
+                ls = le + 1;
+            }
+            if fo.selected >= effective_limit {
+                break;
+            }
+        }
+    }
+    if o.max_count.is_some_and(|m| fo.selected >= m) {
+        if let Some(le) = last_le {
+            fo.bytes = (le + 1).min(data.len()) as u64;
+        }
+    }
+    if fo.selected > 0 {
+        if let Some(stop) = cx.stop {
+            stop.store(true, Ordering::Relaxed);
+        }
+    }
+    if o.quiet {
+        return;
+    }
+    if o.files_with_matches || o.files_without_match {
+        if (fo.selected > 0) == o.files_with_matches {
+            emit_path(&mut fo.out, o, &fo.display);
+        }
+        return;
+    }
+    if o.count || o.count_matches {
+        if fo.selected > 0 || o.include_zero {
+            let n = if o.count_matches {
+                fo.matches
+            } else {
+                fo.selected
+            };
+            emit_count(fo, cx, n);
+        }
+        return;
+    }
+    if let Some(off) = binary_offset {
+        if fo.selected > 0 {
+            if cx.show_name {
+                fo.out.extend_from_slice(fo.display.as_bytes());
+                fo.out.extend_from_slice(b": ");
+            }
+            fo.out.extend_from_slice(
+                format!("binary file matches (found \"\\0\" byte around offset {off})\n")
+                    .as_bytes(),
+            );
+        }
+    }
+}
+
+/// Search one file and render its output.
+/// `explicit`: named on the command line (searched even if binary, like ripgrep).
+fn search_file(
+    cx: &Ctx<'_>,
+    path: &Path,
+    display: String,
+    explicit: bool,
+    buf: &mut Vec<u8>,
+) -> Option<FileOut> {
+    if cx.stop.is_some_and(|s| s.load(Ordering::Relaxed)) {
+        return None;
+    }
     let o = cx.o;
     let gz = o.search_zip
         && path.extension().is_some_and(|e| e == "gz")
         && !path.to_string_lossy().ends_with(".tar.gz");
     let mut binary_offset = None;
+    let mut defer_late_nul = false;
     let data = if (o.docs && crate::adapters::is_adapted_path(path, false)) || gz {
         // --docs: the text lancet's extractors see (PDF, Office, HWP, archives);
         // -z: the decompressed bytes of a .gz.
-        head(o, content::load_searchable(path, false).ok()??)
+        head_buf(
+            o,
+            content::SliceContent::from_content(content::load_searchable(path, false).ok()??),
+        )
     } else {
         // Raw bytes, as ripgrep sees them — PDFs and Office files included —
         // after ripgrep's BOM sniffing / `-E` transcoding.
-        let raw = decode(o, head(o, content::read(path).ok()?));
-        // Binary files are skipped unless -a: in directory searches ripgrep treats a
-        // NUL anywhere as binary (lancet's 8 KiB sniff alone would let late-NUL
-        // protobufs through); a file named explicitly is judged by its first bytes.
-        let binary = !o.text
-            && !o.null_data
-            && if explicit {
-                content::is_binary(&raw)
+        let raw = decode_buf(o, head_buf(o, content::read_into(path, buf).ok()?));
+        if !o.text && !o.null_data {
+            if explicit || o.binary {
+                let binary = if explicit {
+                    content::is_binary(&raw)
+                } else {
+                    memchr::memchr(0, &raw).is_some()
+                };
+                if binary {
+                    // Named (or `--binary`) binary files are searched with NULs as line
+                    // breaks, and text output becomes one "binary file matches" line.
+                    binary_offset = memchr::memchr(0, &raw);
+                    content::SliceContent::from_owned(
+                        raw.iter()
+                            .map(|&b| if b == 0 { b'\n' } else { b })
+                            .collect(),
+                    )
+                } else {
+                    raw
+                }
             } else {
-                memchr::memchr(0, &raw).is_some()
-            };
-        if binary && !(explicit || o.binary) {
-            return None;
-        }
-        if binary {
-            // Named (or `--binary`) binary files are searched with NULs as line
-            // breaks, and text output becomes one "binary file matches" line.
-            binary_offset = memchr::memchr(0, &raw);
-            content::Content::Owned(
-                raw.iter()
-                    .map(|&b| if b == 0 { b'\n' } else { b })
-                    .collect(),
-            )
+                // Fast 8 KiB NUL sniff rejects real binaries immediately; for larger
+                // files, defer the tail NUL scan until after `buf_re.is_match` when
+                // non-matching files produce no output, avoiding a 2nd full-file pass.
+                if content::is_binary(&raw) {
+                    return None;
+                }
+                if raw.len() > 8192 {
+                    if !o.invert
+                        && !o.passthru
+                        && !o.files_without_match
+                        && !o.include_zero
+                        && !o.stats
+                        && !o.json
+                    {
+                        defer_late_nul = true;
+                    } else if memchr::memchr(0, &raw[8192..]).is_some() {
+                        return None;
+                    }
+                }
+                raw
+            }
         } else {
             raw
         }
     };
     let data: &[u8] = &data;
+
+    // Prefilter: no match anywhere in the buffer means no matching line.
+    let any = cx.eng.buf_re.is_match(data);
+    if !any && !o.invert && !o.passthru {
+        if !o.files_without_match && !o.include_zero && !o.stats && !o.json {
+            return None;
+        }
+        let display = match &o.path_separator {
+            Some(sep) => display.replace('/', sep),
+            None => display,
+        };
+        let mut fo = FileOut {
+            matches: 0,
+            bytes: data.len() as u64,
+            display,
+            out: Vec::new(),
+            selected: 0,
+            has_output_group: false,
+        };
+        if o.files_without_match {
+            emit_path(&mut fo.out, o, &fo.display);
+        }
+        if (o.count || o.count_matches) && o.include_zero && !o.quiet {
+            emit_count(&mut fo, cx, 0);
+        }
+        return Some(fo);
+    }
+    if defer_late_nul && memchr::memchr(0, &data[8192..]).is_some() {
+        return None;
+    }
+
     let display = match &o.path_separator {
         Some(sep) => display.replace('/', sep),
         None => display,
@@ -575,24 +781,32 @@ fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Op
         has_output_group: false,
     };
 
-    // Prefilter: no match anywhere in the buffer means no matching line.
-    let any = cx.eng.buf_re.is_match(data);
-    if !any && !o.invert && !o.passthru {
-        if o.files_without_match {
-            emit_path(&mut fo.out, o, &fo.display);
-        }
-        if (o.count || o.count_matches) && o.include_zero && !o.quiet {
-            emit_count(&mut fo, cx, 0);
-        }
+    let term = if o.null_data { 0 } else { b'\n' };
+    let limit = o.max_count.unwrap_or(u64::MAX);
+
+    // Single-line forward search without context or JSON: scan matches directly
+    // without building a whole-file `line_table`.
+    let needs_line_table = o.multiline
+        || o.invert
+        || o.passthru
+        || o.stop_on_nonmatch
+        || o.json
+        || ((o.before > 0 || o.after > 0)
+            && !o.quiet
+            && !o.files_with_matches
+            && !o.files_without_match
+            && !o.count
+            && !o.count_matches);
+    if !needs_line_table {
+        scan_single_line(cx, data, term, limit, binary_offset, &mut fo);
         return Some(fo);
     }
 
-    let lines = line_table(data, if o.null_data { 0 } else { b'\n' });
+    let lines = line_table(data, term);
     let mut sel: Vec<(usize, Vec<(usize, usize)>)> = Vec::new();
     let mut matches_total: u64 = 0;
     // What `-c` counts when it isn't lines (multiline blocks).
     let mut count_units: Option<u64> = None;
-    let limit = o.max_count.unwrap_or(u64::MAX);
     if o.multiline {
         let mut spans = Vec::new();
         cx.eng.spans(data, &mut spans);
@@ -755,72 +969,7 @@ fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Op
             emit_text_line(&mut fo.out, cx, &fo.display, c, &lines, data, b'-', None);
         }
         let (ls, le) = lines[*i];
-        let text = &data[ls..le];
-        if o.vimgrep || o.only_matching {
-            for &(s, e) in spans {
-                if s == e && o.only_matching {
-                    continue;
-                }
-                let col = Some(s + 1);
-                let shown: Vec<u8> = if o.only_matching {
-                    match &cx.eng.replace {
-                        Some(r) => cx.eng.expand_one(text, (s, e), r),
-                        None => text[s..e].to_vec(),
-                    }
-                } else {
-                    render_replace(cx, text)
-                };
-                let hl_one = [(0, shown.len())];
-                let hl = if o.only_matching {
-                    Some(&hl_one[..])
-                } else if o.replace.is_none() {
-                    Some(spans.as_slice())
-                } else {
-                    None
-                };
-                emit(
-                    &mut fo.out,
-                    cx,
-                    &fo.display,
-                    *i + 1,
-                    b':',
-                    col.filter(|_| o.column || o.vimgrep),
-                    if o.only_matching { ls + s } else { ls },
-                    le < data.len(),
-                    &shown,
-                    hl,
-                );
-            }
-            if spans.is_empty() && !o.only_matching {
-                emit(
-                    &mut fo.out,
-                    cx,
-                    &fo.display,
-                    *i + 1,
-                    b':',
-                    None,
-                    ls,
-                    le < data.len(),
-                    &render_replace(cx, text),
-                    None,
-                );
-            }
-        } else {
-            let col = spans.first().map(|s| s.0 + 1).filter(|_| o.column);
-            let hl = (!o.invert && o.replace.is_none()).then_some(spans.as_slice());
-            emit(
-                &mut fo.out,
-                cx,
-                &fo.display,
-                *i + 1,
-                b':',
-                col,
-                ls,
-                le < data.len(),
-                &render_replace(cx, text),
-                hl,
-            );
-        }
+        emit_matched_line(&mut fo.out, cx, &fo.display, *i + 1, ls, le, data, spans);
         let mut last = *i;
         // After-context, stopping before the next selected line.
         let next_sel = sel.get(k + 1).map(|(n, _)| *n);
@@ -851,10 +1000,90 @@ fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Op
     Some(fo)
 }
 
-fn render_replace(cx: &Ctx<'_>, text: &[u8]) -> Vec<u8> {
+#[allow(clippy::too_many_arguments)]
+fn emit_matched_line(
+    out: &mut Vec<u8>,
+    cx: &Ctx<'_>,
+    display: &str,
+    line_no: usize,
+    ls: usize,
+    le: usize,
+    data: &[u8],
+    spans: &[(usize, usize)],
+) {
+    let o = cx.o;
+    let text = &data[ls..le];
+    if o.vimgrep || o.only_matching {
+        for &(s, e) in spans {
+            if s == e && o.only_matching {
+                continue;
+            }
+            let col = Some(s + 1);
+            let shown: Cow<'_, [u8]> = if o.only_matching {
+                match &cx.eng.replace {
+                    Some(r) => Cow::Owned(cx.eng.expand_one(text, (s, e), r)),
+                    None => Cow::Borrowed(&text[s..e]),
+                }
+            } else {
+                render_replace(cx, text)
+            };
+            let hl_one = [(0, shown.len())];
+            let hl = if o.only_matching {
+                Some(&hl_one[..])
+            } else if o.replace.is_none() {
+                Some(spans)
+            } else {
+                None
+            };
+            emit(
+                out,
+                cx,
+                display,
+                line_no,
+                b':',
+                col.filter(|_| o.column || o.vimgrep),
+                if o.only_matching { ls + s } else { ls },
+                le < data.len(),
+                &shown,
+                hl,
+            );
+        }
+        if spans.is_empty() && !o.only_matching {
+            emit(
+                out,
+                cx,
+                display,
+                line_no,
+                b':',
+                None,
+                ls,
+                le < data.len(),
+                &render_replace(cx, text),
+                None,
+            );
+        }
+    } else {
+        let col = spans.first().map(|s| s.0 + 1).filter(|_| o.column);
+        let hl = (!o.invert && o.replace.is_none()).then_some(spans);
+        emit(
+            out,
+            cx,
+            display,
+            line_no,
+            b':',
+            col,
+            ls,
+            le < data.len(),
+            &render_replace(cx, text),
+            hl,
+        );
+    }
+}
+
+fn render_replace<'a>(cx: &Ctx<'_>, text: &'a [u8]) -> Cow<'a, [u8]> {
     match &cx.eng.replace {
-        Some(r) => cx.eng.replaced(text, r),
-        None => text.to_vec(),
+        Some(r) => Cow::Owned(cx.eng.replaced(text, r)),
+        None => Cow::Borrowed(text),
     }
 }
 
@@ -1272,6 +1501,30 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
             m: Matcher::Regex { pattern: full },
         })
     };
+    // Fast path for `-q` without an index: search directly on the parallel walker
+    // threads and quit on the very first match instead of walking & sorting the tree.
+    let quiet_fast = o.quiet
+        && !o.stats
+        && !o.json
+        && !o.files_without_match
+        && !o.invert
+        && !o.passthru
+        && !o.multiline
+        && o.max_count != Some(0);
+    if quiet_fast {
+        let can_stream = o.index == IndexMode::Off
+            || o.text
+            || o.paths.iter().all(|p| {
+                !p.is_dir()
+                    || crate::index::discover(p, o.index_dir.as_deref())
+                        .ok()
+                        .flatten()
+                        .is_none()
+            });
+        if can_stream {
+            return run_quiet_scan(o, &eng);
+        }
+    }
     let (ts, dir_search, missing) = targets(o, &req)?;
     report_missing(o, &missing);
     let show_name = o.with_filename.unwrap_or(dir_search);
@@ -1280,86 +1533,142 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
         && show_name
         && !(o.count || o.count_matches || o.files_with_matches || o.files_without_match)
         && !(o.json || o.quiet || o.vimgrep);
+    let stop = AtomicBool::new(false);
     let cx = Ctx {
         o,
         eng: &eng,
         show_name: show_name && !heading,
+        stop: if o.quiet && !o.stats && !o.json && !o.files_without_match {
+            Some(&stop)
+        } else {
+            None
+        },
     };
-    // Walking first and then searching on every core measured faster than searching
-    // on the walker's threads or streaming into rayon (bench/results/baseline-step1.md).
+    // Search in deterministic chunks and stream each chunk to `w` so peak memory
+    // stays bounded on large outputs and closed pipes (`| head`) stop early.
+    // Reuse one buffer per worker thread across chunks via thread_local.
+    const CHUNK: usize = 2048;
+    thread_local! {
+        static READ_BUF: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
     let searched = ts.len();
-    let results: Vec<FileOut> = ts
-        .par_iter()
-        .filter_map(|(p, d, explicit)| search_file(&cx, p, d.clone(), *explicit))
-        .collect();
-    let searched_at = t0.elapsed();
     let mut any = false;
     let mut first_group = true;
     let (mut matched_lines, mut searches_with_match) = (0u64, 0u64);
+    let (mut total_matches, mut total_bytes) = (0u64, 0u64);
+    let mut json_printed = 0usize;
     let mut printed = 0u64;
     let mut w = CountingWriter {
         inner: w,
         n: &mut printed,
     };
     let w = &mut w;
-    for r in &results {
-        if r.selected > 0 {
-            searches_with_match += 1;
-            matched_lines += r.selected;
+    let mut broken_pipe = false;
+    for chunk in ts.chunks(CHUNK) {
+        if cx.stop.is_some_and(|s| s.load(Ordering::Relaxed)) {
+            break;
         }
-        // Success means something was found; with --files-without-match, that a
-        // file without a match was (as in ripgrep).
-        any |= (r.selected > 0) != o.files_without_match;
-        if r.out.is_empty() {
-            continue;
+        let results: Vec<FileOut> = chunk
+            .par_iter()
+            .filter_map(|(p, d, explicit)| {
+                READ_BUF.with(|cell| {
+                    let mut buf = cell.borrow_mut();
+                    let res = search_file(&cx, p, d.clone(), *explicit, &mut buf);
+                    if buf.capacity() > 256 * 1024 {
+                        buf.clear();
+                        buf.shrink_to(256 * 1024);
+                    }
+                    res
+                })
+            })
+            .collect();
+        let mut wrote_in_chunk = false;
+        for r in &results {
+            total_matches += r.matches;
+            total_bytes += r.bytes;
+            if r.selected > 0 {
+                searches_with_match += 1;
+                matched_lines += r.selected;
+            }
+            // Success means something was found; with --files-without-match, that a
+            // file without a match was (as in ripgrep).
+            any |= (r.selected > 0) != o.files_without_match;
+            if r.out.is_empty() {
+                continue;
+            }
+            if o.json {
+                json_printed += r
+                    .out
+                    .split(|&b| b == b'\n')
+                    .filter(|l| !l.is_empty() && !l.starts_with(br#"{"type":"end""#))
+                    .map(|l| l.len() + 1)
+                    .sum::<usize>();
+            }
+            let mut write_err = None;
+            if heading {
+                if !first_group {
+                    write_err = w.write_all(b"\n").err();
+                }
+                first_group = false;
+                if write_err.is_none() {
+                    let hdr = if o.color {
+                        format!("\x1b[35m{}\x1b[0m\n", r.display)
+                    } else {
+                        format!("{}\n", r.display)
+                    };
+                    write_err = w.write_all(hdr.as_bytes()).err();
+                }
+            } else if r.has_output_group && (o.before > 0 || o.after > 0) && !o.json && !o.passthru
+            {
+                // --passthru prints whole files, which ripgrep never separates with `--`.
+                if let (false, Some(sep)) = (first_group, &o.context_separator) {
+                    write_err = w.write_all(sep).and_then(|_| w.write_all(b"\n")).err();
+                }
+                first_group = false;
+            }
+            if write_err.is_none() {
+                write_err = w.write_all(&r.out).err();
+            }
+            wrote_in_chunk = true;
+            if let Some(e) = write_err {
+                if e.kind() == std::io::ErrorKind::BrokenPipe {
+                    broken_pipe = true;
+                    break;
+                }
+            }
         }
-        if heading {
-            if !first_group {
-                let _ = w.write_all(b"\n");
-            }
-            first_group = false;
-            if o.color {
-                let _ = w.write_all(format!("\x1b[35m{}\x1b[0m\n", r.display).as_bytes());
-            } else {
-                let _ = w.write_all(format!("{}\n", r.display).as_bytes());
-            }
-        } else if r.has_output_group && (o.before > 0 || o.after > 0) && !o.json && !o.passthru {
-            // --passthru prints whole files, which ripgrep never separates with `--`.
-            if let (false, Some(sep)) = (first_group, &o.context_separator) {
-                let _ = w.write_all(sep);
-                let _ = w.write_all(b"\n");
-            }
-            first_group = false;
+        if broken_pipe {
+            break;
         }
-        let _ = w.write_all(&r.out);
+        if wrote_in_chunk {
+            if let Err(e) = w.flush() {
+                if e.kind() == std::io::ErrorKind::BrokenPipe {
+                    broken_pipe = true;
+                    break;
+                }
+            }
+        }
     }
-    if o.json {
+    let searched_at = t0.elapsed();
+    if o.json && !broken_pipe {
         // ripgrep writes the summary (with -q, only the summary) with its keys sorted; its bytes_printed is the
         // sum of the files' (begin, match and context events, not `end`).
-        let printed: usize = results
-            .iter()
-            .flat_map(|r| r.out.split(|&b| b == b'\n'))
-            .filter(|l| !l.is_empty() && !l.starts_with(br#"{"type":"end""#))
-            .map(|l| l.len() + 1)
-            .sum();
         let zero = json!({"human": "0s", "nanos": 0, "secs": 0});
         let summary = json!({"data": {
             "elapsed_total": zero,
-            "stats": {"bytes_printed": printed,
-                      "bytes_searched": results.iter().map(|r| r.bytes).sum::<u64>(),
+            "stats": {"bytes_printed": json_printed,
+                      "bytes_searched": total_bytes,
                       "elapsed": zero,
                       "matched_lines": matched_lines,
-                      "matches": results.iter().map(|r| r.matches).sum::<u64>(),
+                      "matches": total_matches,
                       "searches": searched,
                       "searches_with_match": searches_with_match}},
             "type": "summary"});
         let _ = writeln!(w, "{summary}");
     }
-    if o.stats && !o.json {
-        let matches: u64 = results.iter().map(|r| r.matches).sum();
-        // Decoded bytes, as ripgrep counts them. (For binary files ripgrep counts
-        // only what it read before stopping, which this doesn't reproduce.)
-        let bytes: u64 = results.iter().map(|r| r.bytes).sum();
+    if o.stats && !o.json && !broken_pipe {
+        let matches = total_matches;
+        let bytes = total_bytes;
         // ripgrep's "bytes printed" counts matching/context lines, not -c / -l output.
         let printed = if o.count || o.count_matches || o.files_with_matches || o.files_without_match
         {
@@ -1381,6 +1690,87 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
         return Err(String::new());
     }
     Ok(any)
+}
+
+/// Streamed parallel walk + search for `-q` when no index is in use: quits the
+/// walker as soon as any file matches.
+fn run_quiet_scan(o: &RgOptions, eng: &Engine) -> Result<bool, String> {
+    let dot = [PathBuf::from(".")];
+    let roots = if o.paths.is_empty() {
+        &dot[..]
+    } else {
+        &o.paths
+    };
+    let (globs, iglobs) = if o.glob_case_insensitive {
+        (Vec::new(), [o.globs.clone(), o.iglobs.clone()].concat())
+    } else {
+        (o.globs.clone(), o.iglobs.clone())
+    };
+    let stop = AtomicBool::new(false);
+    let cx = Ctx {
+        o,
+        eng,
+        show_name: false,
+        stop: Some(&stop),
+    };
+    let mut missing = Vec::new();
+    let mut buf = Vec::new();
+    for root in roots {
+        if root.is_file() {
+            if !stop.load(Ordering::Relaxed)
+                && o.walk
+                    .max_filesize
+                    .is_none_or(|max| root.metadata().is_ok_and(|m| m.len() <= max))
+                && search_file(&cx, root, String::new(), true, &mut buf)
+                    .is_some_and(|fo| fo.selected > 0)
+            {
+                stop.store(true, Ordering::Relaxed);
+            }
+            continue;
+        }
+        if !root.is_dir() {
+            missing.push(format!(
+                "{}: No such file or directory (os error 2)",
+                root.display()
+            ));
+            continue;
+        }
+        if stop.load(Ordering::Relaxed) {
+            continue;
+        }
+        let filter = FileFilter::rg(
+            root,
+            &globs,
+            &iglobs,
+            &o.type_clear,
+            &o.type_add,
+            &o.types,
+            &o.types_not,
+        )?;
+        crate::walk::visit_files(
+            root,
+            &o.walk,
+            &filter,
+            Vec::new,
+            |tbuf, ent, _rel, _is_sym| {
+                if stop.load(Ordering::Relaxed) {
+                    return ignore::WalkState::Quit;
+                }
+                if search_file(&cx, ent.path(), String::new(), false, tbuf)
+                    .is_some_and(|fo| fo.selected > 0)
+                {
+                    stop.store(true, Ordering::Relaxed);
+                    return ignore::WalkState::Quit;
+                }
+                ignore::WalkState::Continue
+            },
+        );
+    }
+    report_missing(o, &missing);
+    if !missing.is_empty() {
+        return Err(String::new());
+    }
+    Ok(stop.load(Ordering::Relaxed))
 }
 
 /// Counts what is written, for `--stats`' "bytes printed".

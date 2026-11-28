@@ -2,18 +2,25 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_refs(RefsCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<RefsCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_refs(cli, cli_io)
 }
 
-pub(crate) fn run_rank(opts: &RefsOptions, kinds: &[String], json: bool) -> ExitCode {
-    let resp = lancet::refs::rank_symbols(opts, kinds);
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
+pub(crate) fn run_rank(
+    opts: &RefsOptions,
+    kinds: &[String],
+    json: bool,
+    cli_io: &mut CliIo<'_>,
+) -> u8 {
+    let resp = crate::refs::rank_symbols(opts, kinds);
     if json {
-        let _ = serde_json::to_writer(&mut out, &resp)
+        let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out));
+            .and_then(|_| writeln!(cli_io.out));
     } else {
         let w = resp
             .entries
@@ -28,25 +35,25 @@ pub(crate) fn run_rank(opts: &RefsOptions, kinds: &[String], json: bool) -> Exit
                 String::new()
             };
             let _ = writeln!(
-                out,
+                cli_io.out,
                 "{:>w$}  {:<9} {}  {}:{}{shared}",
                 e.references, e.kind, e.name, e.path, e.line
             );
         }
         if resp.truncated {
             let _ = writeln!(
-                out,
+                cli_io.out,
                 "… {} more (raise --limit)",
                 resp.total - resp.entries.len()
             );
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     if let Some(err) = &resp.error {
-        eprintln!("error: {}", err.message);
+        let _ = writeln!(cli_io.err, "error: {}", err.message);
     }
     for w in &resp.warnings {
-        eprintln!("[lancet refs] warning: {w}");
+        let _ = writeln!(cli_io.err, "[lancet refs] warning: {w}");
     }
     exit(resp.status)
 }
@@ -111,7 +118,7 @@ pub(crate) struct RefsCli {
     stats: bool,
 }
 
-pub(crate) fn run_refs(cli: RefsCli) -> ExitCode {
+pub(crate) fn run_refs(cli: RefsCli, cli_io: &mut CliIo<'_>) -> u8 {
     init_threads(cli.threads);
     let mut opts = RefsOptions::new(&cli.symbol, ".");
     opts.roots = cli.roots;
@@ -129,26 +136,25 @@ pub(crate) fn run_refs(cli: RefsCli) -> ExitCode {
     opts.index = index_mode(cli.no_index, cli.trust_index);
     opts.index_dir = cli.index_dir;
     if cli.rank {
-        return run_rank(&opts, &cli.kinds, cli.json);
+        return run_rank(&opts, &cli.kinds, cli.json, cli_io);
     }
 
     let resp = find_refs(&opts);
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
     let _ = if cli.json {
-        serde_json::to_writer(&mut out, &resp)
+        serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out))
+            .and_then(|_| writeln!(cli_io.out))
     } else {
-        print_refs_human(&resp, &mut out)
+        print_refs_human(&resp, &mut cli_io.out)
     };
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
 
     for w in &resp.warnings {
-        eprintln!("[lancet refs] warning: {w}");
+        let _ = writeln!(cli_io.err, "[lancet refs] warning: {w}");
     }
     if cli.stats {
-        eprintln!(
+        let _ = writeln!(
+            cli_io.err,
             "[lancet refs] mode={} defs={} refs={} {}",
             resp.mode,
             resp.definitions.len(),

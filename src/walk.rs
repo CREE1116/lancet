@@ -185,6 +185,16 @@ impl FileFilter {
         })
     }
 
+    /// Attach walker-level overrides and type filters (matching ripgrep's walker).
+    pub fn apply_to(&self, b: &mut WalkBuilder) {
+        if let Some(ov) = &self.overrides {
+            b.overrides(ov.clone());
+        }
+        if let Some(t) = &self.rg_types {
+            b.types(t.clone());
+        }
+    }
+
     pub fn accepts(&self, rel: &str) -> bool {
         let p = Path::new(rel);
         if !self.types.is_empty() && !self.types.contains(&FileType::from_path(p)) {
@@ -351,24 +361,24 @@ pub fn builder(root: &Path, opts: &WalkOpts) -> WalkBuilder {
     b
 }
 
-pub fn walk(root: &Path, opts: &WalkOpts, filter: &FileFilter, need_meta: bool) -> Vec<FileEntry> {
-    let out: Mutex<Vec<FileEntry>> = Mutex::new(Vec::new());
+/// Walk `root` in parallel, invoking `visit(state, entry, rel, is_sym)` on every
+/// accepted file. Return `WalkState::Quit` from `visit` to stop early.
+pub fn visit_files<S: Send, Init, Visit>(
+    root: &Path,
+    opts: &WalkOpts,
+    filter: &FileFilter,
+    init: Init,
+    visit: Visit,
+) where
+    Init: Fn() -> S + Sync,
+    Visit: Fn(&mut S, &ignore::DirEntry, String, bool) -> WalkState + Sync,
+{
     let mut b = builder(root, opts);
-    if let Some(ov) = &filter.overrides {
-        // In the walker, as in ripgrep: whitelist globs win over hidden/ignore rules
-        // and `!dir/` prunes whole directories.
-        b.overrides(ov.clone());
-    }
-    if let Some(t) = &filter.rg_types {
-        // Also in the walker, as in ripgrep: a selected type admits hidden files.
-        b.types(t.clone());
-    }
+    filter.apply_to(&mut b);
+    let init = &init;
+    let visit = &visit;
     b.build_parallel().run(|| {
-        // Per-thread buffer, flushed into `out` when the visitor is dropped.
-        let mut g = Flush {
-            out: &out,
-            buf: Vec::new(),
-        };
+        let mut state = init();
         Box::new(move |res| {
             let Ok(ent) = res else {
                 return WalkState::Continue;
@@ -380,36 +390,65 @@ pub fn walk(root: &Path, opts: &WalkOpts, filter: &FileFilter, need_meta: bool) 
                     && std::fs::metadata(ent.path()).is_ok_and(|m| {
                         m.is_file() && opts.max_filesize.is_none_or(|max| m.len() <= max)
                     }));
-            if is_file {
-                let rel = rel_path(root, ent.path());
-                if filter.accepts(&rel) {
-                    let (size, mtime, (ctime, ino)) = if need_meta {
-                        let meta = if opts.follow && is_sym {
-                            std::fs::metadata(ent.path())
-                        } else {
-                            ent.metadata().map_err(std::io::Error::other)
-                        };
-                        match meta {
-                            Ok(m) => (m.len(), mtime_ns(&m), change_stamp(&m)),
-                            Err(_) => return WalkState::Continue,
-                        }
-                    } else {
-                        (0, 0, (0, 0))
-                    };
-                    g.buf.push(FileEntry {
-                        path: ent.path().to_path_buf(),
-                        rel,
-                        size,
-                        mtime_ns: mtime,
-                        ctime_ns: ctime,
-                        ino,
-                    });
-                }
+            if !is_file {
+                return WalkState::Continue;
             }
-            WalkState::Continue
+            let rel = rel_path(root, ent.path());
+            if !filter.accepts(&rel) {
+                return WalkState::Continue;
+            }
+            visit(&mut state, &ent, rel, is_sym)
         })
     });
-    let mut v = out.into_inner().unwrap();
+}
+
+/// Walk `root` and return accepted files without sorting (callers that sort by
+/// their own display order avoid paying for two sorts).
+pub fn walk_unsorted(
+    root: &Path,
+    opts: &WalkOpts,
+    filter: &FileFilter,
+    need_meta: bool,
+) -> Vec<FileEntry> {
+    let out: Mutex<Vec<FileEntry>> = Mutex::new(Vec::new());
+    visit_files(
+        root,
+        opts,
+        filter,
+        || Flush {
+            out: &out,
+            buf: Vec::new(),
+        },
+        |g, ent, rel, is_sym| {
+            let (size, mtime, (ctime, ino)) = if need_meta {
+                let meta = if opts.follow && is_sym {
+                    std::fs::metadata(ent.path())
+                } else {
+                    ent.metadata().map_err(std::io::Error::other)
+                };
+                match meta {
+                    Ok(m) => (m.len(), mtime_ns(&m), change_stamp(&m)),
+                    Err(_) => return WalkState::Continue,
+                }
+            } else {
+                (0, 0, (0, 0))
+            };
+            g.buf.push(FileEntry {
+                path: ent.path().to_path_buf(),
+                rel,
+                size,
+                mtime_ns: mtime,
+                ctime_ns: ctime,
+                ino,
+            });
+            WalkState::Continue
+        },
+    );
+    out.into_inner().unwrap()
+}
+
+pub fn walk(root: &Path, opts: &WalkOpts, filter: &FileFilter, need_meta: bool) -> Vec<FileEntry> {
+    let mut v = walk_unsorted(root, opts, filter, need_meta);
     v.sort_unstable_by(|a, b| a.rel.cmp(&b.rel));
     v
 }

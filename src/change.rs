@@ -118,9 +118,41 @@ impl FileChange {
 /// content it was planned from (or an exclusive create, or a delete of exactly
 /// that content). If one fails, the ones already written are put back and the
 /// refusal names the file; a restore that fails too is named in the message.
+fn canonical_key(path: &Path) -> PathBuf {
+    if let Ok(c) = fs::canonicalize(path) {
+        return c;
+    }
+    // File may not exist yet: canonicalize the nearest existing ancestor and
+    // append the remaining normalized components.
+    let mut cur = path.to_path_buf();
+    let mut tail = Vec::new();
+    while !cur.exists() {
+        let Some(name) = cur.file_name() else {
+            break;
+        };
+        tail.push(name.to_os_string());
+        let Some(parent) = cur.parent() else {
+            break;
+        };
+        if parent.as_os_str().is_empty() {
+            cur = PathBuf::from(".");
+            break;
+        }
+        cur = parent.to_path_buf();
+    }
+    let mut base = fs::canonicalize(&cur).unwrap_or(cur);
+    for seg in tail.into_iter().rev() {
+        base.push(seg);
+    }
+    base
+}
+
 pub fn commit(changes: &[FileChange]) -> Result<(), Refusal> {
     let mut seen = std::collections::HashSet::new();
-    if let Some(c) = changes.iter().find(|c| !seen.insert(&c.path)) {
+    if let Some(c) = changes
+        .iter()
+        .find(|c| !seen.insert(canonical_key(&c.path)))
+    {
         // Two changes to one file would verify against stale content.
         return Err(Refusal::new(
             Status::InvalidQuery,
@@ -182,10 +214,13 @@ fn write_one(c: &FileChange) -> Result<(), Refusal> {
                 })?;
         }
         (Some(old), None) => {
-            if !fs::read(&c.path).is_ok_and(|b| b == old.as_bytes()) {
-                return Err(Refusal::new(Status::Conflict, "changed meanwhile"));
-            }
-            fs::remove_file(&c.path).map_err(io)?;
+            edit::remove_if_rev(&c.path, &edit::rev(old.as_bytes())).map_err(|e| match e {
+                edit::WriteError::Conflict { now } => Refusal::new(
+                    Status::Conflict,
+                    format!("changed meanwhile (now rev {now})"),
+                ),
+                edit::WriteError::Io(e) => io(e),
+            })?;
         }
         (None, None) => {}
     }
@@ -275,10 +310,11 @@ mod tests {
     fn commit_refuses_two_changes_to_one_file() {
         let d = tempfile::tempdir().unwrap();
         let a = d.path().join("a");
+        let a_dot = d.path().join(".").join("a");
         fs::write(&a, "x").unwrap();
         let set = [
             FileChange::update(&a, "a", "x".into(), "y".into()),
-            FileChange::update(&a, "a", "y".into(), "z".into()),
+            FileChange::update(&a_dot, "./a", "y".into(), "z".into()),
         ];
         assert_eq!(commit(&set).unwrap_err().status, Status::InvalidQuery);
         assert_eq!(fs::read_to_string(&a).unwrap(), "x");

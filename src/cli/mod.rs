@@ -14,25 +14,134 @@ pub(crate) mod rename;
 pub(crate) mod rg;
 pub(crate) mod write;
 
-pub(crate) use clap::{ArgAction, ArgGroup, Parser};
-pub(crate) use lancet::ast_grep::{print_ast_human, search_ast, AstOptions};
-pub(crate) use lancet::edit_cmd::{edit_file, EditOptions, Op, Target};
-pub(crate) use lancet::index::Index;
-pub(crate) use lancet::outline::{
+pub(crate) use crate::ast_grep::{print_ast_human, search_ast, AstOptions};
+pub(crate) use crate::edit_cmd::{edit_file, EditOptions, Op, Target};
+pub(crate) use crate::index::Index;
+pub(crate) use crate::outline::{
     build_outline, print_outline_human, OutlineOptions, OutlineResponse,
 };
-pub(crate) use lancet::output::Status;
-pub(crate) use lancet::query::FileType;
-pub(crate) use lancet::read_cmd::{
+pub(crate) use crate::output::Status;
+pub(crate) use crate::query::FileType;
+pub(crate) use crate::read_cmd::{
     parse_col_spec, parse_line_spec, print_read_human, read_file_range, ReadOptions,
 };
-pub(crate) use lancet::refs::{find_refs, print_refs_human, RefsOptions};
-pub(crate) use lancet::scope::IndexMode;
-pub(crate) use lancet::walk::WalkOpts;
+pub(crate) use crate::refs::{find_refs, print_refs_human, RefsOptions};
+pub(crate) use crate::scope::IndexMode;
+pub(crate) use crate::walk::WalkOpts;
+pub(crate) use clap::{ArgAction, ArgGroup, CommandFactory, FromArgMatches, Parser};
 pub(crate) use std::ffi::OsString;
 pub(crate) use std::io::{self, IsTerminal, Write};
 pub(crate) use std::path::{Path, PathBuf};
 pub(crate) use std::process::ExitCode;
+
+/// I/O streams for a CLI invocation: backed by real stdio in the binary, or
+/// in-memory buffers when called in-process by `lancet mcp`.
+pub struct CliIo<'a> {
+    pub out: &'a mut dyn Write,
+    pub err: &'a mut dyn Write,
+    pub stdin: Option<&'a str>,
+    pub is_tty: bool,
+}
+
+const ABOUT_EXAMPLES: &str =
+    "Lancet: surgical code, AST, and multi-format document search, inspection, and refactoring CLI.
+
+Examples:
+  lancet fd --tree --dirs -d 2 .
+  lancet rg -w spin_lock src
+  lancet read src/rg.rs --symbol run
+  lancet read report.pdf --page 2
+  lancet edit src/net.rs --old-string 'retries = 3' --new-string 'retries = 5' --apply
+  lancet refs --rank '*Service' --kind class .
+  lancet ast '$X.unwrap()' src --lang rs --rewrite '$X?'";
+
+#[derive(Parser)]
+#[command(name = "lancet", version, arg_required_else_help = true)]
+struct TopCli {
+    /// One of the commands above
+    command: String,
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
+    rest: Vec<OsString>,
+}
+
+type Runner = fn(&[OsString], &mut CliIo<'_>) -> u8;
+
+/// Each command's entry point; `crate::commands::COMMANDS` lists the same names.
+const RUNNERS: &[(&str, Runner)] = &[
+    ("fd", fd::main),
+    ("rg", rg::main),
+    ("read", read::main),
+    ("edit", edit::main),
+    ("write", write::main),
+    ("patch", patch::main),
+    ("refs", refs::main),
+    ("outline", outline::main),
+    ("ast", ast::main),
+    ("rename", rename::main),
+    ("index", index::main),
+    ("mcp", mcp::main),
+];
+
+/// Entry point for the `lancet` binary.
+pub fn run_process() -> ExitCode {
+    let args: Vec<OsString> = std::env::args_os().collect();
+    let stdout = io::stdout();
+    let is_tty = stdout.is_terminal();
+    let mut out = io::BufWriter::new(stdout.lock());
+    let stderr = io::stderr();
+    let mut err = stderr.lock();
+    let mut cli_io = CliIo {
+        out: &mut out,
+        err: &mut err,
+        stdin: None,
+        is_tty,
+    };
+    let code = dispatch(&args, &mut cli_io);
+    let _ = out.flush();
+    let _ = err.flush();
+    ExitCode::from(code)
+}
+
+/// Dispatch a full argv (`["lancet", "<cmd>", ...]`) against `cli_io`, returning
+/// the exit code without calling `std::process::exit`.
+pub fn dispatch(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let name = args.get(1).and_then(|a| a.to_str());
+    if let Some((_, run)) = RUNNERS.iter().find(|(n, _)| Some(*n) == name) {
+        return run(&args[1..], cli_io);
+    }
+    let about = format!(
+        "{ABOUT_EXAMPLES}\n\nCommands:\n{}",
+        crate::commands::help_list()
+    );
+    let matches = match TopCli::command().about(about).try_get_matches_from(args) {
+        Ok(m) => m,
+        Err(e) => return write_clap_error(e, cli_io),
+    };
+    let cli = match TopCli::from_arg_matches(&matches) {
+        Ok(c) => c,
+        Err(e) => return write_clap_error(e, cli_io),
+    };
+    let _ = writeln!(
+        cli_io.err,
+        "error: unknown command `{}` (run `lancet --help` for the list)",
+        cli.command
+    );
+    2
+}
+
+pub(crate) fn write_clap_error(e: clap::Error, cli_io: &mut CliIo<'_>) -> u8 {
+    if e.use_stderr() {
+        let _ = write!(cli_io.err, "{e}");
+        e.exit_code() as u8
+    } else {
+        let _ = write!(cli_io.out, "{e}");
+        0
+    }
+}
+
+pub(crate) fn parse_cli<T: Parser>(args: &[OsString], cli_io: &mut CliIo<'_>) -> Result<T, u8> {
+    T::try_parse_from(args).map_err(|e| write_clap_error(e, cli_io))
+}
 
 pub(crate) fn init_threads(n: Option<usize>) {
     if let Some(n) = n {
@@ -43,8 +152,8 @@ pub(crate) fn init_threads(n: Option<usize>) {
 }
 
 /// 0 done, 1 nothing found, 2 refused or invalid (as grep and ripgrep).
-pub(crate) fn exit(status: Status) -> ExitCode {
-    ExitCode::from(status.exit_code())
+pub(crate) fn exit(status: Status) -> u8 {
+    status.exit_code()
 }
 
 pub(crate) fn index_mode(no_index: bool, trust_index: bool) -> IndexMode {
@@ -57,16 +166,17 @@ pub(crate) fn index_mode(no_index: bool, trust_index: bool) -> IndexMode {
     }
 }
 
-pub(crate) fn cli_invalid(json: bool, msg: &str) -> ExitCode {
+pub(crate) fn cli_invalid(json: bool, msg: &str, cli_io: &mut CliIo<'_>) -> u8 {
     if json {
-        println!(
+        let _ = writeln!(
+            cli_io.out,
             "{}",
             serde_json::json!({ "status": "invalid_query", "error": { "message": msg } })
         );
     } else {
-        eprintln!("error: {msg}");
+        let _ = writeln!(cli_io.err, "error: {msg}");
     }
-    ExitCode::from(2)
+    2
 }
 
 /// Which revision to pass next: before writing, the file's current rev (what
@@ -80,11 +190,24 @@ pub(crate) fn rev_note(applied: bool, rev: Option<&str>, rev_after: Option<&str>
     }
 }
 
-pub(crate) fn read_text_arg(f: &Path) -> io::Result<String> {
+pub(crate) fn read_text_arg(f: &Path, cli_io: &mut CliIo<'_>) -> io::Result<String> {
     if f.as_os_str() == "-" {
+        if let Some(s) = cli_io.stdin {
+            return Ok(s.to_string());
+        }
         let mut s = String::new();
         io::Read::read_to_string(&mut io::stdin(), &mut s).map(|_| s)
     } else {
         std::fs::read_to_string(f)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_listed_command_runs_and_every_runner_is_listed() {
+        let listed: Vec<&str> = crate::commands::COMMANDS.iter().map(|c| c.name).collect();
+        let run: Vec<&str> = super::RUNNERS.iter().map(|(n, _)| *n).collect();
+        assert_eq!(listed, run);
     }
 }

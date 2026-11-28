@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_write(WriteCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<WriteCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_write(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -34,65 +38,86 @@ pub(crate) struct WriteCli {
     json: bool,
 }
 
-pub(crate) fn run_write(cli: WriteCli) -> ExitCode {
+pub(crate) fn run_write(cli: WriteCli, cli_io: &mut CliIo<'_>) -> u8 {
     let content = match (cli.content, &cli.with_file) {
         (Some(c), _) => c,
-        (None, Some(f)) => match read_text_arg(f) {
+        (None, Some(f)) => match read_text_arg(f, cli_io) {
             Ok(t) => t,
-            Err(e) => return cli_invalid(cli.json, &format!("cannot read {}: {e}", f.display())),
+            Err(e) => {
+                return cli_invalid(
+                    cli.json,
+                    &format!("cannot read {}: {e}", f.display()),
+                    cli_io,
+                )
+            }
         },
         (None, None) => {
             return cli_invalid(
                 cli.json,
                 "give the content with --content TEXT or --with-file FILE (`-` = stdin)",
+                cli_io,
             )
         }
     };
-    let o = lancet::edit_cmd::WriteOptions {
+    let o = crate::edit_cmd::WriteOptions {
         path: cli.path,
         content,
         rev: cli.rev,
         apply: cli.apply,
         allow_syntax_errors: cli.allow_syntax_errors,
     };
-    let resp = lancet::edit_cmd::write_file(&o);
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
+    let resp = crate::edit_cmd::write_file(&o);
     if cli.json {
-        let _ = serde_json::to_writer(&mut out, &resp)
+        let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out));
+            .and_then(|_| writeln!(cli_io.out));
     } else {
-        let _ = write!(out, "{}", resp.diff);
-        let _ = out.flush();
+        let _ = write!(cli_io.out, "{}", resp.diff);
+        let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
-            eprintln!("error: {}", err.message);
+            let _ = writeln!(cli_io.err, "error: {}", err.message);
         } else if resp.status == Status::Empty {
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet write] no change: {} already has that content",
                 resp.path
             );
         } else {
             let after = resp.rev_after.as_deref().unwrap_or("-");
             match (resp.applied, resp.rev.as_deref()) {
-                (false, None) => eprintln!(
-                    "[lancet write] dry-run: would create {} ({} lines); re-run with --apply",
-                    resp.path, resp.end_line
-                ),
-                (false, Some(r)) => eprintln!(
-                    "[lancet write] dry-run: {}; {}",
-                    resp.path,
-                    rev_note(false, Some(r), Some(after))
-                ),
-                (true, None) => eprintln!("[lancet write] created {} (rev {after})", resp.path),
-                (true, Some(r)) => eprintln!(
-                    "[lancet write] applied: {}; {}",
-                    resp.path,
-                    rev_note(true, Some(r), Some(after))
-                ),
+                (false, None) => {
+                    let _ = writeln!(
+                        cli_io.err,
+                        "[lancet write] dry-run: would create {} ({} lines); re-run with --apply",
+                        resp.path, resp.end_line
+                    );
+                }
+                (false, Some(r)) => {
+                    let _ = writeln!(
+                        cli_io.err,
+                        "[lancet write] dry-run: {}; {}",
+                        resp.path,
+                        rev_note(false, Some(r), Some(after))
+                    );
+                }
+                (true, None) => {
+                    let _ = writeln!(
+                        cli_io.err,
+                        "[lancet write] created {} (rev {after})",
+                        resp.path
+                    );
+                }
+                (true, Some(r)) => {
+                    let _ = writeln!(
+                        cli_io.err,
+                        "[lancet write] applied: {}; {}",
+                        resp.path,
+                        rev_note(true, Some(r), Some(after))
+                    );
+                }
             }
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     exit(resp.status)
 }

@@ -10,6 +10,7 @@
 pub mod adapters;
 pub mod ast_grep;
 pub mod change;
+pub mod cli;
 pub mod code;
 pub mod commands;
 pub mod content;

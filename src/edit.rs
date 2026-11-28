@@ -394,6 +394,38 @@ pub fn write_if_rev(path: &Path, expect_rev: &str, data: &[u8]) -> Result<(), Wr
     )))
 }
 
+/// Compare-and-swap delete: remove `path` only if its content revision is still
+/// `expect_rev`, holding an exclusive lock across the check and unlink.
+pub fn remove_if_rev(path: &Path, expect_rev: &str) -> Result<(), WriteError> {
+    for attempt in 0..16 {
+        let mut f = match File::open(path) {
+            Ok(f) => f,
+            Err(e)
+                if cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied && attempt < 15 =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                continue;
+            }
+            Err(e) => return Err(WriteError::Io(e)),
+        };
+        f.lock().map_err(WriteError::Io)?;
+        if !same_file(&f, path) {
+            continue;
+        }
+        let mut cur = Vec::new();
+        f.read_to_end(&mut cur).map_err(WriteError::Io)?;
+        let now = rev(&cur);
+        if now != expect_rev {
+            return Err(WriteError::Conflict { now });
+        }
+        // `f` (and its lock) stays open until unlink completes.
+        return fs::remove_file(path).map_err(WriteError::Io);
+    }
+    Err(WriteError::Io(io::Error::other(
+        "file kept being replaced by other writers",
+    )))
+}
+
 #[cfg(unix)]
 fn same_file(f: &File, path: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;

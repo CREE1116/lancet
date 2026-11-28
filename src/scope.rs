@@ -4,7 +4,7 @@
 
 use crate::index::{EvalTrace, Index, Req, FLAG_BINARY, FLAG_ERROR, FLAG_OVERSIZE};
 use crate::output::Stats;
-use crate::walk::{walk, FileEntry, FileFilter, WalkOpts};
+use crate::walk::{walk, walk_unsorted, FileEntry, FileFilter, WalkOpts};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -173,7 +173,7 @@ pub fn plan(
         }
         let targets = targets.unwrap_or_else(|| {
             note_mode(&mut p, "scan");
-            let ts: Vec<Target> = walk(root, r.walk, &filt, false)
+            let ts: Vec<Target> = walk_unsorted(root, r.walk, &filt, false)
                 .into_iter()
                 .map(|e| Target {
                     path: e.path,
@@ -197,14 +197,36 @@ pub fn plan(
                 explicit: false,
             }
         }));
-        files[group..].sort_by(|a, b| a.shown.split('/').cmp(b.shown.split('/')));
+        files[group..]
+            .sort_unstable_by(|a, b| cmp_path_components(a.shown.as_bytes(), b.shown.as_bytes()));
     }
-    let mut seen = std::collections::HashSet::new();
-    files.retain(|c| seen.insert(c.shown.clone()));
+    if roots.len() > 1 {
+        let mut seen = std::collections::HashSet::with_capacity(files.len());
+        files.retain(|c| seen.insert(c.shown.clone()));
+    }
     if p.mode.is_empty() {
         p.mode = "scan".into();
     }
     Ok(Plan { files, summary: p })
+}
+
+/// Component-wise path order (`a/b.txt` before `a.txt`), identical to
+/// `a.split('/').cmp(b.split('/'))` without iterator overhead.
+#[inline]
+fn cmp_path_components(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+    let n = a.len().min(b.len());
+    for i in 0..n {
+        if a[i] != b[i] {
+            if a[i] == b'/' {
+                return std::cmp::Ordering::Less;
+            }
+            if b[i] == b'/' {
+                return std::cmp::Ordering::Greater;
+            }
+            return a[i].cmp(&b[i]);
+        }
+    }
+    a.len().cmp(&b.len())
 }
 
 /// Whether `--trust-index` may answer from the index alone: it must hold exactly the
@@ -338,6 +360,15 @@ fn plan_targets_with_req(
                 &owned
             }
         };
+        let mut full_buf = if !rel_prefix.is_empty() && is_dir {
+            let mut s = String::with_capacity(rel_prefix.len() + 64);
+            s.push_str(rel_prefix);
+            s.push('/');
+            s
+        } else {
+            String::new()
+        };
+        let full_base = full_buf.len();
         for e in entries {
             if walk_cache.is_some() && !filter.accepts(&e.rel) {
                 continue;
@@ -346,8 +377,9 @@ fn plan_targets_with_req(
             let hit = if rel_prefix.is_empty() {
                 ix.advance_cursors(&mut cursors, e.rel.as_bytes())
             } else if is_dir {
-                let full = format!("{rel_prefix}/{}", e.rel);
-                ix.advance_cursors(&mut cursors, full.as_bytes())
+                full_buf.truncate(full_base);
+                full_buf.push_str(&e.rel);
+                ix.advance_cursors(&mut cursors, full_buf.as_bytes())
             } else {
                 ix.lookup_live(rel_prefix.as_bytes())
             };
