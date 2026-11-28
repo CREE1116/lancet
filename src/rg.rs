@@ -590,16 +590,31 @@ fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Op
     let lines = line_table(data, if o.null_data { 0 } else { b'\n' });
     let mut sel: Vec<(usize, Vec<(usize, usize)>)> = Vec::new();
     let mut matches_total: u64 = 0;
+    // What `-c` counts when it isn't lines (multiline blocks).
+    let mut count_units: Option<u64> = None;
     let limit = o.max_count.unwrap_or(u64::MAX);
     if o.multiline {
         let mut spans = Vec::new();
         cx.eng.spans(data, &mut spans);
         matches_total = spans.len() as u64;
-        // Lines touched by a match (a zero-width match touches its own line).
-        let mut hit = vec![false; lines.len()];
+        // As ripgrep: a match is reported as the block of lines it covers, and
+        // matches sharing a line join one block. `-c` and `-m` count blocks.
+        let mut blocks: Vec<(usize, usize)> = Vec::new();
         for &(s, e) in spans.iter().filter(|_| !lines.is_empty()) {
             let first = line_of(&lines, s);
             let last = line_of(&lines, e.saturating_sub(1).max(s));
+            match blocks.last_mut() {
+                Some(b) if first <= b.1 => b.1 = b.1.max(last),
+                _ => blocks.push((first, last)),
+            }
+        }
+        if !o.invert {
+            blocks.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+            count_units = Some(blocks.len() as u64);
+        }
+        // Lines touched by a match (a zero-width match touches its own line).
+        let mut hit = vec![false; lines.len()];
+        for &(first, last) in &blocks {
             for h in &mut hit[first..=last] {
                 *h = true;
             }
@@ -612,7 +627,7 @@ fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Op
                     .map(|&(s, e)| (s.max(ls) - ls, e.min(le).max(s.max(ls)) - ls))
                     .collect();
                 sel.push((i, if o.invert { Vec::new() } else { per }));
-                if sel.len() as u64 >= limit {
+                if o.invert && sel.len() as u64 >= limit {
                     break;
                 }
             }
@@ -652,6 +667,14 @@ fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Op
     }
     fo.selected = sel.len() as u64;
     fo.matches = matches_total;
+    // Stopped by -m: ripgrep reads no further than the last line it reports
+    // (trailing context isn't counted), and counts only that in bytes searched.
+    if o.max_count.is_some_and(|m| fo.selected >= m) && !o.invert {
+        if let Some(&(last, _)) = sel.last() {
+            let stop = last.min(lines.len().saturating_sub(1));
+            fo.bytes = ((lines[stop].1 + 1).min(data.len())) as u64;
+        }
+    }
 
     if o.quiet {
         return Some(fo);
@@ -667,7 +690,7 @@ fn search_file(cx: &Ctx<'_>, path: &Path, display: String, explicit: bool) -> Op
             let n = if o.count_matches && !o.invert {
                 matches_total
             } else {
-                fo.selected
+                count_units.unwrap_or(fo.selected)
             };
             emit_count(&mut fo, cx, n);
         }
@@ -1040,6 +1063,8 @@ fn render_json(
     binary_offset: Option<usize>,
 ) {
     let path = json!({ "text": fo.display });
+    // ripgrep's per-file `bytes_printed`: the begin and line events written for it.
+    let printed_from = fo.out.len();
     let w = |v: serde_json::Value, out: &mut Vec<u8>| {
         out.extend_from_slice(v.to_string().as_bytes());
         out.push(b'\n');
@@ -1049,27 +1074,27 @@ fn render_json(
         &mut fo.out,
     );
     let mut emitted = std::collections::BTreeSet::new();
+    // ripgrep's "arbitrary data": text when it is UTF-8, else base64 bytes.
+    let arb = |b: &[u8]| match std::str::from_utf8(b) {
+        Ok(t) => json!({ "text": t }),
+        Err(_) => json!({ "bytes": crate::output::base64(b) }),
+    };
     let line_ev = |i: usize, kind: &str, subs: &[(usize, usize)]| {
         let (s, e) = lines[i];
         let text = &data[s..e];
-        let mut t = String::from_utf8_lossy(text).into_owned();
-        if e < data.len() {
-            t.push('\n');
-        }
+        let full = &data[s..(e + 1).min(data.len())];
         let submatches: Vec<_> = subs
             .iter()
             .map(|&(a, b)| {
                 let m = match &eng.replace {
-                    Some(r) => {
-                        String::from_utf8_lossy(&eng.expand_one(text, (a, b), r)).into_owned()
-                    }
-                    None => String::from_utf8_lossy(&text[a..b]).into_owned(),
+                    Some(r) => arb(&eng.expand_one(text, (a, b), r)),
+                    None => arb(&text[a..b]),
                 };
-                json!({"match": {"text": m}, "start": a, "end": b})
+                json!({"match": m, "start": a, "end": b})
             })
             .collect();
         json!({"type": kind, "data": {
-            "path": {"text": fo.display}, "lines": {"text": t},
+            "path": {"text": fo.display}, "lines": arb(full),
             "line_number": i + 1, "absolute_offset": s, "submatches": submatches}})
     };
     let ctx_ev = |c: usize| {
@@ -1124,11 +1149,12 @@ fn render_json(
     for e in evs {
         w(e, &mut fo.out);
     }
+    let printed = fo.out.len() - printed_from;
     w(
         json!({"type": "end", "data": {"path": path, "binary_offset": binary_offset, "stats": {
             "elapsed": {"secs": 0, "nanos": 0, "human": "0s"},
             "searches": 1, "searches_with_match": 1,
-            "bytes_searched": data.len(), "bytes_printed": 0,
+            "bytes_searched": fo.bytes, "bytes_printed": printed,
             "matched_lines": fo.selected, "matches": matches_total}}}),
         &mut fo.out,
     );
@@ -1278,13 +1304,12 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
     let w = &mut w;
     for r in &results {
         if r.selected > 0 {
-            any = true;
             searches_with_match += 1;
             matched_lines += r.selected;
         }
-        if o.files_without_match && r.selected == 0 {
-            any = true;
-        }
+        // Success means something was found; with --files-without-match, that a
+        // file without a match was (as in ripgrep).
+        any |= (r.selected > 0) != o.files_without_match;
         if r.out.is_empty() {
             continue;
         }
@@ -1308,11 +1333,26 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
         }
         let _ = w.write_all(&r.out);
     }
-    if o.json && !o.quiet {
-        let summary = json!({"type": "summary", "data": {
-            "elapsed_total": {"secs": 0, "nanos": 0, "human": "0s"},
-            "stats": {"searches": results.len(), "searches_with_match": searches_with_match,
-                      "matched_lines": matched_lines}}});
+    if o.json {
+        // ripgrep writes the summary (with -q, only the summary) with its keys sorted; its bytes_printed is the
+        // sum of the files' (begin, match and context events, not `end`).
+        let printed: usize = results
+            .iter()
+            .flat_map(|r| r.out.split(|&b| b == b'\n'))
+            .filter(|l| !l.is_empty() && !l.starts_with(br#"{"type":"end""#))
+            .map(|l| l.len() + 1)
+            .sum();
+        let zero = json!({"human": "0s", "nanos": 0, "secs": 0});
+        let summary = json!({"data": {
+            "elapsed_total": zero,
+            "stats": {"bytes_printed": printed,
+                      "bytes_searched": results.iter().map(|r| r.bytes).sum::<u64>(),
+                      "elapsed": zero,
+                      "matched_lines": matched_lines,
+                      "matches": results.iter().map(|r| r.matches).sum::<u64>(),
+                      "searches": searched,
+                      "searches_with_match": searches_with_match}},
+            "type": "summary"});
         let _ = writeln!(w, "{summary}");
     }
     if o.stats && !o.json {

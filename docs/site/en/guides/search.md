@@ -19,7 +19,7 @@ lancet rg --json 'TODO' src                # ripgrep's JSON events
 lancet rg -c ThreadPoolBuilder a/ b/ c.rs  # several paths in one call
 ```
 
-Every supported flag and its exact behaviour is listed in the [ripgrep parity reference](../reference/rg-parity.md). Output is compared with ripgrep 16.0 byte for byte on 150 cases in CI.
+Every supported flag and its exact behaviour is listed in the [ripgrep parity reference](../reference/rg-parity.md). Output is compared with ripgrep 16.0 byte for byte on 167 cases in CI.
 
 ## How the index is used {#index-modes}
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -197,6 +198,28 @@ FILE_ARG_CASES: list[list[str]] = [
     ["-z", "foo", "zip/x.txt.gz"],
     ["foo", "nope", "a.txt"],
     ["--no-messages", "foo", "nope", "a.txt"],
+    # JSON events: key order, per-file and summary stats, -m stopping early.
+    ["--json", "foo"],
+    ["--json", "-C1", "foo", "sub/y.txt"],
+    ["--json", "-m1", "foo"],
+    ["--json", "-i", "-v", "foo", "multi.txt"],
+    ["--json", "-q", "foo", "a.txt"],
+    # The last of --json / -c / --count-matches / -l / --files-without-match wins.
+    ["--json", "-c", "foo"],
+    ["-c", "--json", "foo"],
+    ["-l", "-c", "foo"],
+    ["-c", "-l", "foo"],
+    ["--json", "--files-without-match", "foo"],
+    # A selected -t type admits hidden files (ripgrep applies types in the walker).
+    ["-t", "txt", "foo"],
+    ["-t", "txt", "-T", "md", "-l", "foo"],
+    # --files-without-match succeeds only if it printed a file.
+    ["--files-without-match", "foo", "a.txt"],
+    # Multiline: -c and -m count blocks of lines, not lines.
+    ["-U", "-c", "foo\nbar", "multi.txt"],
+    ["-U", "-c", "o\n[bf]", "multi.txt"],
+    ["-U", "-m", "1", "foo\nbar", "multi.txt"],
+    ["-U", "-c", "-v", "foo\nbar", "multi.txt"],
     ["--stats", "foo", "a.txt", "sub", "enc"],
     ["--stats", "-c", "foo", "a.txt", "sub", "enc"],
     ["--crlf", "-l", "foo", "a.txt", "crlf.txt"],
@@ -255,6 +278,8 @@ def main() -> int:
         rc_la, out_la = run([args.lancet, "rg", "-n", *flags], cwd)
         if "--stats" in flags:  # timings differ run to run
             out_rg, out_la = (b"\n".join(l for l in o.split(b"\n") if b"seconds" not in l) for o in (out_rg, out_la))
+        if "--json" in flags:  # so do the elapsed times in the events
+            out_rg, out_la = (re.sub(rb'"(elapsed|elapsed_total)":\{[^}]*\}', b"", o) for o in (out_rg, out_la))
         if (rc_rg, out_rg) == (rc_la, out_la):
             return
         failed += 1

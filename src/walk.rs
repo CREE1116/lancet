@@ -66,15 +66,19 @@ pub struct FileFilter {
     overrides: Option<ignore::overrides::Override>,
     /// ripgrep `-t/-T` file types (ripgrep's default definitions).
     rg_types: Option<ignore::types::Types>,
+    /// `-t` selected a type: like a whitelist glob, it admits hidden files.
+    rg_select: bool,
 }
 
 impl FileFilter {
     /// A `-g` glob that whitelists files: like ripgrep, it overrides the hidden and
     /// ignore rules, so it can add files the default walk skips.
     pub fn whitelists(&self) -> bool {
-        self.overrides
-            .as_ref()
-            .is_some_and(|o| o.num_whitelists() > 0)
+        self.rg_select
+            || self
+                .overrides
+                .as_ref()
+                .is_some_and(|o| o.num_whitelists() > 0)
     }
 }
 
@@ -106,6 +110,7 @@ impl FileFilter {
             globs: None,
             overrides: None,
             rg_types: None,
+            rg_select: false,
         }
     }
 
@@ -148,6 +153,7 @@ impl FileFilter {
         Ok(FileFilter {
             overrides,
             rg_types,
+            rg_select: !select.is_empty(),
             ..FileFilter::all()
         })
     }
@@ -175,6 +181,7 @@ impl FileFilter {
             globs,
             overrides: None,
             rg_types: None,
+            rg_select: false,
         })
     }
 
@@ -351,6 +358,10 @@ pub fn walk(root: &Path, opts: &WalkOpts, filter: &FileFilter, need_meta: bool) 
         // In the walker, as in ripgrep: whitelist globs win over hidden/ignore rules
         // and `!dir/` prunes whole directories.
         b.overrides(ov.clone());
+    }
+    if let Some(t) = &filter.rg_types {
+        // Also in the walker, as in ripgrep: a selected type admits hidden files.
+        b.types(t.clone());
     }
     b.build_parallel().run(|| {
         // Per-thread buffer, flushed into `out` when the visitor is dropped.

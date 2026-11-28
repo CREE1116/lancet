@@ -25,6 +25,9 @@ pub(crate) struct RgCli {
     /// listed paths keep their place among the others (filled after parsing).
     #[arg(skip)]
     arg_order: Vec<(usize, ArgKind, usize)>,
+    /// The output flag given last (filled after parsing).
+    #[arg(skip)]
+    output_last: Option<&'static str>,
     /// A pattern to search for (repeatable)
     #[arg(short = 'e', long = "regexp", allow_hyphen_values = true)]
     regexp: Vec<String>,
@@ -372,8 +375,25 @@ pub(crate) fn parse_rg(args: &[OsString]) -> RgCli {
         }
     }
     cli.arg_order.sort_unstable_by_key(|a| a.0);
+    // As in ripgrep, the last of --json / -c / --count-matches / -l /
+    // --files-without-match picks the output.
+    cli.output_last = OUTPUT_MODES
+        .iter()
+        // A bool flag's default value has an index too: only count flags given.
+        .filter(|id| m.value_source(id) == Some(clap::parser::ValueSource::CommandLine))
+        .filter_map(|id| m.indices_of(id).and_then(|ix| ix.max()).map(|i| (i, *id)))
+        .max()
+        .map(|(_, id)| id);
     cli
 }
+
+const OUTPUT_MODES: [&str; 5] = [
+    "json",
+    "count",
+    "count_matches",
+    "files_with_matches",
+    "files_without_match",
+];
 
 pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
     use lancet::rg::{list_files, parse_filesize, run, Case, RgOptions};
@@ -528,6 +548,13 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
     o.column = cli.column;
     o.vimgrep = cli.vimgrep;
     o.json = cli.json;
+    if let Some(last) = cli.output_last {
+        o.json = last == "json";
+        o.count = last == "count";
+        o.count_matches = last == "count_matches";
+        o.files_with_matches = last == "files_with_matches";
+        o.files_without_match = last == "files_without_match";
+    }
     let max_filesize = match cli.max_filesize.as_deref() {
         Some(s) => match parse_filesize(s) {
             Ok(v) => Some(v),

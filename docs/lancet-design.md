@@ -15,7 +15,7 @@ This piece explains why lancet is fast (the index, compression, memory), why bei
 | Finding files, text search, structural search, renames | each tool scans the whole disk again | **one** index shared by four commands |
 | Rare literal search (29,792 files, 703 MiB) | ripgrep 432 ms | **77.6 ms** (5.6×), `--trust-index` **6.8 ms** (63.5×) |
 | Cost of the index | — | 2.9 s to build, **5.9%** of the source (41 MiB), 0.24 s to sync when nothing changed |
-| Results | — | **byte-identical to ripgrep** with or without the index (150 parity cases, CI) |
+| Results | — | **byte-identical to ripgrep** with or without the index (167 parity cases, CI) |
 | Searching right after editing files | indexed tools (zoekt) return stale results until reindexed | **fresh immediately**, no daemon |
 | Changing several files | half-applied changes, or another agent's edit overwritten | all files or none; conflicts refused |
 
@@ -174,7 +174,7 @@ The five write commands (`edit`, `write`, `patch`, `rename`, `ast --rewrite`) wr
 ## 7. Why lancet
 
 **Nothing to learn.**
-`lancet rg` takes ripgrep's flags and output as they are (byte-identical on 150 cases). `edit` takes the `old_string` / `new_string` / `replace_all` of other agents' edit tools, and `patch` takes unified diffs and Codex `apply_patch`. These are formats models already know.
+`lancet rg` takes ripgrep's flags and output as they are (byte-identical on 167 cases). `edit` takes the `old_string` / `new_string` / `replace_all` of other agents' edit tools, and `patch` takes unified diffs and Codex `apply_patch`. These are formats models already know.
 
 **No loss without the index.**
 With `--no-index`, text search runs within a few percent of ripgrep (interleaved: −1% to +5%). The index is pure bonus.

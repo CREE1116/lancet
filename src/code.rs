@@ -681,6 +681,28 @@ mod imp {
         })
     }
 
+    /// `.h` is shared by C and C++: a header with C++-only lines (`namespace`,
+    /// `template`, an access specifier, `class X : public Y`) is parsed as C++.
+    /// Only the start of the file is read.
+    pub fn is_cpp_header(path: &Path, src: &[u8]) -> bool {
+        if !path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("h"))
+        {
+            return false;
+        }
+        let head = &src[..src.len().min(64 * 1024)];
+        String::from_utf8_lossy(head).lines().any(|l| {
+            let t = l.trim_start();
+            t.starts_with("namespace ")
+                || t.starts_with("template<")
+                || t.starts_with("template <")
+                || matches!(t.trim_end(), "public:" | "private:" | "protected:")
+                || (t.starts_with("class ") && t.contains(" : public "))
+                || t.starts_with("extern \"C++\"")
+        })
+    }
+
     /// Number of Tree-sitter ERROR / MISSING nodes in `tree`.
     pub fn error_count(tree: &Tree) -> usize {
         let root = tree.root_node();
@@ -703,7 +725,10 @@ mod imp {
 
     /// `None` for a file whose language lancet doesn't parse.
     pub fn parse(path: &Path, src: &[u8]) -> Option<Syntax> {
-        let lang = Lang::from_path(path)?;
+        let mut lang = Lang::from_path(path)?;
+        if lang == Lang::C && is_cpp_header(path, src) {
+            lang = Lang::Cpp;
+        }
         Some(Syntax {
             lang,
             tree: parse_tree(lang, src)?,
@@ -1074,6 +1099,31 @@ mod imp {
 mod tests {
     use super::imp::Lang;
     use std::path::Path;
+
+    #[test]
+    fn cpp_headers_are_told_from_c_headers() {
+        use super::imp::is_cpp_header;
+        let h = Path::new("x.h");
+        assert!(is_cpp_header(
+            h,
+            b"#pragma once\nnamespace llvm {\nclass A;\n}\n"
+        ));
+        assert!(is_cpp_header(
+            h,
+            b"class B : public A {\npublic:\n  int x;\n};\n"
+        ));
+        assert!(is_cpp_header(h, b"template <typename T> struct V;\n"));
+        // C headers, including ones that use C++ keywords as names.
+        assert!(!is_cpp_header(
+            h,
+            b"struct list_head *new;\nstatic inline void f(void) {}\n"
+        ));
+        assert!(!is_cpp_header(
+            h,
+            b"#ifdef __cplusplus\nextern \"C\" {\n#endif\n"
+        ));
+        assert!(!is_cpp_header(Path::new("x.c"), b"namespace x {}"));
+    }
 
     #[test]
     fn lang_table_matches_the_enum_and_old_names() {
