@@ -1497,28 +1497,43 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
             m: Matcher::Regex { pattern: full },
         })
     };
-    // Fast path for `-q` without an index: search directly on the parallel walker
-    // threads and quit on the very first match instead of walking & sorting the tree.
-    let quiet_fast = o.quiet
-        && !o.stats
+    // Single-phase parallel walk+search when no index is used: searches directly on
+    // the walker threads and sorts only matching files afterwards, avoiding 80k+
+    // FileEntry/Candidate allocations and full-tree sorting while preserving
+    // deterministic path-sorted output (and instant quit for `-q`).
+    let direct_ok = !o.stats
         && !o.json
         && !o.files_without_match
         && !o.invert
         && !o.passthru
-        && !o.multiline
-        && o.max_count != Some(0);
-    if quiet_fast {
-        let can_stream = o.index == IndexMode::Off
+        && !o.include_zero
+        && o.index != IndexMode::Trust
+        && !matches!(
+            o.sort,
+            Some((SortBy::Modified | SortBy::Accessed | SortBy::Created, _))
+        );
+    if direct_ok {
+        let no_index = o.index == IndexMode::Off
             || o.text
-            || o.paths.iter().all(|p| {
-                !p.is_dir()
-                    || crate::index::discover(p, o.index_dir.as_deref())
-                        .ok()
-                        .flatten()
-                        .is_none()
-            });
-        if can_stream {
-            return run_quiet_scan(o, &eng);
+            || !o.walk.ignore.is_default()
+            || o.walk.one_file_system
+            || {
+                let dot = [PathBuf::from(".")];
+                let roots = if o.paths.is_empty() {
+                    &dot[..]
+                } else {
+                    &o.paths
+                };
+                roots.iter().all(|p| {
+                    !p.is_dir()
+                        || crate::index::discover(p, o.index_dir.as_deref())
+                            .ok()
+                            .flatten()
+                            .is_none()
+                })
+            };
+        if no_index {
+            return run_direct_scan(o, &eng, w);
         }
     }
     let (ts, dir_search, missing) = targets(o, &req)?;
@@ -1600,31 +1615,7 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
                     .map(|l| l.len() + 1)
                     .sum::<usize>();
             }
-            let mut write_err = None;
-            if heading {
-                if !first_group {
-                    write_err = w.write_all(b"\n").err();
-                }
-                first_group = false;
-                if write_err.is_none() {
-                    let hdr = if o.color {
-                        format!("\x1b[35m{}\x1b[0m\n", r.display)
-                    } else {
-                        format!("{}\n", r.display)
-                    };
-                    write_err = w.write_all(hdr.as_bytes()).err();
-                }
-            } else if r.has_output_group && (o.before > 0 || o.after > 0) && !o.json && !o.passthru
-            {
-                // --passthru prints whole files, which ripgrep never separates with `--`.
-                if let (false, Some(sep)) = (first_group, &o.context_separator) {
-                    write_err = w.write_all(sep).and_then(|_| w.write_all(b"\n")).err();
-                }
-                first_group = false;
-            }
-            if write_err.is_none() {
-                write_err = w.write_all(&r.out).err();
-            }
+            let write_err = write_file_out(w, o, heading, &mut first_group, r);
             wrote_in_chunk = true;
             if let Some(e) = write_err {
                 if e.kind() == std::io::ErrorKind::BrokenPipe {
@@ -1688,38 +1679,86 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
     Ok(any)
 }
 
-/// Streamed parallel walk + search for `-q` when no index is in use: quits the
-/// walker as soon as any file matches.
-fn run_quiet_scan(o: &RgOptions, eng: &Engine) -> Result<bool, String> {
+fn write_file_out(
+    w: &mut dyn Write,
+    o: &RgOptions,
+    heading: bool,
+    first_group: &mut bool,
+    r: &FileOut,
+) -> Option<std::io::Error> {
+    let mut write_err = None;
+    if heading {
+        if !*first_group {
+            write_err = w.write_all(b"\n").err();
+        }
+        *first_group = false;
+        if write_err.is_none() {
+            let hdr = if o.color {
+                format!("\x1b[35m{}\x1b[0m\n", r.display)
+            } else {
+                format!("{}\n", r.display)
+            };
+            write_err = w.write_all(hdr.as_bytes()).err();
+        }
+    } else if r.has_output_group && (o.before > 0 || o.after > 0) && !o.json && !o.passthru {
+        // --passthru prints whole files, which ripgrep never separates with `--`.
+        if let (false, Some(sep)) = (*first_group, &o.context_separator) {
+            write_err = w.write_all(sep).and_then(|_| w.write_all(b"\n")).err();
+        }
+        *first_group = false;
+    }
+    if write_err.is_none() {
+        write_err = w.write_all(&r.out).err();
+    }
+    write_err
+}
+
+/// Single-phase parallel walk+search when no index is used: searches each file
+/// directly on the walker threads (quitting immediately under `-q`), then sorts
+/// only the matching files in deterministic path order before emitting output.
+fn run_direct_scan(o: &RgOptions, eng: &Engine, w: &mut dyn Write) -> Result<bool, String> {
     let dot = [PathBuf::from(".")];
-    let roots = if o.paths.is_empty() {
-        &dot[..]
-    } else {
-        &o.paths
-    };
+    let implicit = o.paths.is_empty();
+    let roots = if implicit { &dot[..] } else { &o.paths };
     let (globs, iglobs) = if o.glob_case_insensitive {
         (Vec::new(), [o.globs.clone(), o.iglobs.clone()].concat())
     } else {
         (o.globs.clone(), o.iglobs.clone())
     };
+    let dir_search = o.paths.len() > 1 || roots.iter().any(|p| p.is_dir());
+    let show_name = o.with_filename.unwrap_or(dir_search);
+    let heading = o.heading
+        && show_name
+        && !(o.count || o.count_matches || o.files_with_matches)
+        && !(o.quiet || o.vimgrep);
+    let is_quiet = o.quiet && o.max_count != Some(0);
     let stop = AtomicBool::new(false);
     let cx = Ctx {
         o,
         eng,
-        show_name: false,
-        stop: Some(&stop),
+        show_name: show_name && !heading,
+        stop: if is_quiet { Some(&stop) } else { None },
     };
     let mut missing = Vec::new();
     let mut buf = Vec::new();
+    let mut all_hits: Vec<(String, FileOut)> = Vec::new();
     for root in roots {
         if root.is_file() {
             if !stop.load(Ordering::Relaxed)
                 && o.walk
                     .max_filesize
                     .is_none_or(|max| root.metadata().is_ok_and(|m| m.len() <= max))
-                && search_file(&cx, root, "", true, &mut buf).is_some_and(|fo| fo.selected > 0)
             {
-                stop.store(true, Ordering::Relaxed);
+                let shown = root.to_string_lossy().replace('\\', "/");
+                if let Some(fo) = search_file(&cx, root, &shown, true, &mut buf) {
+                    if fo.selected > 0 {
+                        if is_quiet {
+                            stop.store(true, Ordering::Relaxed);
+                        } else {
+                            all_hits.push((shown, fo));
+                        }
+                    }
+                }
             }
             continue;
         }
@@ -1742,28 +1781,113 @@ fn run_quiet_scan(o: &RgOptions, eng: &Engine) -> Result<bool, String> {
             &o.types,
             &o.types_not,
         )?;
+        let base_str = root.to_string_lossy().replace('\\', "/");
+        let base = base_str.trim_end_matches('/');
+        let shared: std::sync::Mutex<Vec<(String, FileOut)>> = std::sync::Mutex::new(Vec::new());
+        struct Worker<'a> {
+            shared: &'a std::sync::Mutex<Vec<(String, FileOut)>>,
+            hits: Vec<(String, FileOut)>,
+            read_buf: Vec<u8>,
+            shown_buf: String,
+            shown_base: usize,
+        }
+        impl Drop for Worker<'_> {
+            fn drop(&mut self) {
+                if !self.hits.is_empty() {
+                    if let Ok(mut g) = self.shared.lock() {
+                        g.append(&mut self.hits);
+                    }
+                }
+            }
+        }
         crate::walk::visit_files(
             root,
             &o.walk,
             &filter,
-            Vec::new,
-            |tbuf, ent, _rel, _is_sym| {
+            || {
+                let shown_buf = if implicit {
+                    String::new()
+                } else {
+                    let mut s = String::with_capacity(base.len() + 64);
+                    s.push_str(base);
+                    s.push('/');
+                    s
+                };
+                let shown_base = shown_buf.len();
+                Worker {
+                    shared: &shared,
+                    hits: Vec::new(),
+                    read_buf: Vec::new(),
+                    shown_buf,
+                    shown_base,
+                }
+            },
+            |wk, ent, rel, _is_sym| {
                 if stop.load(Ordering::Relaxed) {
                     return ignore::WalkState::Quit;
                 }
-                if search_file(&cx, ent.path(), "", false, tbuf).is_some_and(|fo| fo.selected > 0) {
-                    stop.store(true, Ordering::Relaxed);
-                    return ignore::WalkState::Quit;
+                let shown: &str = if implicit {
+                    rel
+                } else {
+                    wk.shown_buf.truncate(wk.shown_base);
+                    wk.shown_buf.push_str(rel);
+                    &wk.shown_buf
+                };
+                if let Some(fo) = search_file(&cx, ent.path(), shown, false, &mut wk.read_buf) {
+                    if fo.selected > 0 {
+                        if is_quiet {
+                            stop.store(true, Ordering::Relaxed);
+                            return ignore::WalkState::Quit;
+                        }
+                        wk.hits.push((shown.to_string(), fo));
+                    }
+                }
+                if wk.read_buf.capacity() > 256 * 1024 {
+                    wk.read_buf.clear();
+                    wk.read_buf.shrink_to(256 * 1024);
                 }
                 ignore::WalkState::Continue
             },
         );
+        if !is_quiet {
+            let mut root_hits = shared.into_inner().unwrap();
+            root_hits.sort_unstable_by(|a, b| {
+                crate::scope::cmp_path_components(a.0.as_bytes(), b.0.as_bytes())
+            });
+            all_hits.extend(root_hits);
+        }
     }
     report_missing(o, &missing);
+    if is_quiet {
+        if !missing.is_empty() {
+            return Err(String::new());
+        }
+        return Ok(stop.load(Ordering::Relaxed));
+    }
+    if roots.len() > 1 {
+        let mut seen = std::collections::HashSet::with_capacity(all_hits.len());
+        all_hits.retain(|(s, _)| seen.insert(s.clone()));
+    }
+    if matches!(o.sort, Some((_, true))) {
+        all_hits.reverse();
+    }
+    let any = !all_hits.is_empty();
+    let mut first_group = true;
+    for (_, r) in &all_hits {
+        if r.out.is_empty() {
+            continue;
+        }
+        if let Some(e) = write_file_out(w, o, heading, &mut first_group, r) {
+            if e.kind() == std::io::ErrorKind::BrokenPipe {
+                break;
+            }
+        }
+    }
+    let _ = w.flush();
     if !missing.is_empty() {
         return Err(String::new());
     }
-    Ok(stop.load(Ordering::Relaxed))
+    Ok(any)
 }
 
 /// Counts what is written, for `--stats`' "bytes printed".
