@@ -239,7 +239,7 @@ pub fn plan(
 /// Component-wise path order (`a/b.txt` before `a.txt`), identical to
 /// `a.split('/').cmp(b.split('/'))` without iterator overhead.
 #[inline]
-fn cmp_path_components(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+pub(crate) fn cmp_path_components(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
     let n = a.len().min(b.len());
     for i in 0..n {
         if a[i] != b[i] {
