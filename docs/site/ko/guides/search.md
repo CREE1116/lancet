@@ -19,7 +19,7 @@ lancet rg --json 'TODO' src                # ripgrep의 JSON 이벤트
 lancet rg -c ThreadPoolBuilder a/ b/ c.rs  # 경로 여러 개를 한 번에
 ```
 
-지원하는 플래그와 정확한 동작은 [ripgrep 호환 레퍼런스](../reference/rg-parity.md)에 모두 있습니다. CI에서 150개 케이스의 출력을 ripgrep 16.0과 바이트 단위로 비교합니다.
+지원하는 플래그와 정확한 동작은 [ripgrep 호환 레퍼런스](../reference/rg-parity.md)에 모두 있습니다. CI에서 167개 케이스의 출력을 ripgrep 16.0과 바이트 단위로 비교합니다.
 
 ## 인덱스를 쓰는 방식 {#index-modes}
 

@@ -242,7 +242,7 @@ These must keep passing through any structural change.
 | Asset | Protects | Where | When |
 |---|---|---|---|
 | Unit and integration tests | each command's behaviour, index = scan, freshness, fuzzing | `tests/`, in modules | CI (all OSes) |
-| rg parity, 150 cases | stdout and exit code byte-identical to ripgrep 16.0 | `bench/rg_parity.py` | CI (ripgrep 16.0.0 pinned) |
+| rg parity, 167 cases | stdout and exit code byte-identical to ripgrep 16.0 | `bench/rg_parity.py` | CI (ripgrep 16.0.0 pinned) |
 | diff ↔ patch round trip | printed diffs apply back with lancet `patch` and `patch(1)` (CRLF, final newline, big files) | `tests/integration.rs` `printed_diffs_apply_back_with_patch` | CI |
 | Real-repository comparison | same as rg on 8 repositories, speed | `bench/suite.py` | every step |
 | rename oracle (Rust, Python, Go) | after a rename, code still compiles and symbol tables match | `bench/rename_oracle.py` | when `rename` or `Syntax` changes |
@@ -296,6 +296,6 @@ Why this order: step 1 (Scope) had the most duplication and underlies the others
 - CI passes on Linux, macOS and Windows, rg parity included.
 - The agent A/B (`bench/agents/`) is repeated across several models and runs, and lancet is at least as accurate as the built-in tools.
 - Every command is timed on the largest corpora (Linux, LLVM) and none has a pathological case like the `refs --rank` one fixed in step 5.
-- Each replaced tool has a measured comparison: ripgrep (150 parity cases), fd (133 parity cases), ast-grep (match-by-match on real code, `docs/ast-grep-parity.md`), apply_patch / git apply (round-trip tests).
+- Each replaced tool has a measured comparison: ripgrep (167 parity cases), fd (133 parity cases), ast-grep (match-by-match on real code, `docs/ast-grep-parity.md`), apply_patch / git apply (round-trip tests).
 
 Progress (0.2.0): the parity rows above are done; the `--json` schema test, the multi-model A/B and the Linux/Windows CI runs are not yet.

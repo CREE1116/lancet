@@ -266,24 +266,6 @@ fn read_images(argv: &[String], cfg: &McpConfig) -> Vec<(PathBuf, &'static str)>
     out
 }
 
-fn base64(data: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::with_capacity(data.len().div_ceil(3) * 4);
-    for c in data.chunks(3) {
-        let n = (c[0] as u32) << 16
-            | (*c.get(1).unwrap_or(&0) as u32) << 8
-            | *c.get(2).unwrap_or(&0) as u32;
-        for (i, shift) in [18, 12, 6, 0].into_iter().enumerate() {
-            s.push(if i <= c.len() {
-                T[(n >> shift & 63) as usize] as char
-            } else {
-                '='
-            });
-        }
-    }
-    s
-}
-
 fn handle_tools_call(req_id: Value, params: &Map<String, Value>, cfg: &McpConfig) -> Value {
     let name = params.get("name").and_then(Value::as_str).unwrap_or("");
     if name != "lancet" {
@@ -451,7 +433,9 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
     let mut content = vec![json!({ "type": "text", "text": text })];
     for (path, mime) in read_images(&argv, cfg) {
         if let Ok(data) = std::fs::read(&path) {
-            content.push(json!({ "type": "image", "data": base64(&data), "mimeType": mime }));
+            content.push(
+                json!({ "type": "image", "data": crate::output::base64(&data), "mimeType": mime }),
+            );
         }
     }
     Ok((content, error))
@@ -460,6 +444,7 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::output::base64;
 
     fn v(xs: &[&str]) -> Vec<String> {
         xs.iter().map(|s| s.to_string()).collect()

@@ -39,7 +39,16 @@ The MCP server's `--read-only` refuses `write` too. The docs site page `referenc
 
 ### ripgrep parity
 
-- `lancet rg` accepts every ripgrep 16.0 flag it can honour, including `--in`, `--in0`, `--max-bytes` and `--no-pre`. 150 cases are compared with ripgrep 16.0.0 byte for byte in CI.
+- `lancet rg` accepts every ripgrep 16.0 flag it can honour, including `--in`, `--in0`, `--max-bytes` and `--no-pre`. 167 cases are compared with ripgrep 16.0.0 byte for byte in CI.
+
+### Found by comparing with ripgrep and fd on Linux and LLVM
+
+- `rg -U -c` / `-U -m` counted lines instead of match blocks (double ripgrep's count for two-line matches).
+- `rg --json` wrote keys in sorted order, `bytes_printed: 0`, a short summary, lossy text for non-UTF-8 lines (ripgrep writes `{"bytes": base64}`), and whole-file `bytes_searched` after `-m` stopped early; it now matches ripgrep event for event.
+- The last of `--json` / `-c` / `--count-matches` / `-l` / `--files-without-match` decides the output, as in ripgrep; `--json -q` prints the summary.
+- `rg --files-without-match` exited 0 when it printed nothing; it now exits 1, as ripgrep does.
+- `rg -t TYPE` admits hidden files of that type, as ripgrep does (types apply in the walker).
+- C++ headers named `.h` (LLVM's) are parsed as C++ when they contain `namespace`, `template`, access specifiers or `class X : public Y`, so `outline`, `refs` and syntax checks see classes; C headers stay C.
 
 ### Safety
 

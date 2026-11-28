@@ -6,7 +6,7 @@ Every flag of ripgrep 16.0's `--help` is listed below: **supported**, **accepted
 
 ## Verification
 
-- **Fixture parity (`bench/rg_parity.py`, run in CI):** 150 cases — every supported flag below plus Unicode case folding, CRLF, missing final newline, UTF-8/UTF-16 BOMs, latin1, NUL-separated data, binary files named and in directories, `.gz`, hidden / ignored / `.ignore` / `.rgignore` / `.git/info/exclude` / `--ignore-file` rules, missing paths — compare stdout and exit code with `ripgrep 16.0` byte for byte (`--stats` timing lines excluded).
+- **Fixture parity (`bench/rg_parity.py`, run in CI):** 167 cases — every supported flag below plus Unicode case folding, CRLF, missing final newline, UTF-8/UTF-16 BOMs, latin1, NUL-separated data, binary files named and in directories, `.gz`, hidden / ignored / `.ignore` / `.rgignore` / `.git/info/exclude` / `--ignore-file` rules, missing paths — compare stdout and exit code with `ripgrep 16.0` byte for byte, `--json` events included (`--stats` timing lines and JSON elapsed times excluded).
 - **Real trees:** Linux v6.12, LLVM, rust, kubernetes, VS Code, Django, CPython and Spring queries match `ripgrep 15.2` byte for byte with and without `.lancet` (see [`bench/results/SUITE.md`](../bench/results/SUITE.md)).
 
 ---
