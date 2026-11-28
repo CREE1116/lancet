@@ -15,7 +15,7 @@ AI coding agents can drive Lancet via shell CLI or its zero-dependency stdio **M
 | Flag | Default | Exact Behavior |
 | --- | --- | --- |
 | `--root <DIR>` | `.` | Directory commands run in, so relative paths resolve against it (**not** a chroot/sandbox; absolute or `..` paths still resolve like the CLI) |
-| `--read-only` | `false` | Refuses commands that write: `edit`, `patch`, `rename`, `index`, and anything with `--apply` |
+| `--read-only` | `false` | Refuses commands that write: `edit`, `write`, `patch`, `rename`, `index` (except `index --status`), and anything with `--apply` |
 | `--trust-index` | `false` | Adds `--trust-index` to searches (`rg`, `fd`, `ast`, `refs`) that don't pick an index mode themselves |
 | `-j, --threads <NUM>` | CPU count | Adds `-j NUM` to those searches unless they set it |
 

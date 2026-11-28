@@ -9,9 +9,14 @@ This directory contains the source Markdown guides and SVG diagrams for **Lancet
 | Document | Topic |
 |---|---|
 | [`rg-parity.md`](./rg-parity.md) | `lancet rg` flag compatibility matrix, intentional differences, and `--docs` / `--passthru` / `--type-add` |
-| [`mcp.md`](./mcp.md) | Built-in `lancet mcp` stdio server setup, 11 tools, client configs, and skill installation |
+| [`fd-parity.md`](./fd-parity.md) | `lancet fd` compatibility matrix against fd 10.5 (133 CI cases) and lancet additions |
+| [`ast-grep-parity.md`](./ast-grep-parity.md) | Measured match comparison against ast-grep across 6 languages and comment-safety rules |
+| [`mcp.md`](./mcp.md) | Built-in `lancet mcp` stdio server setup (single `lancet` tool), client configs, and skill installation |
 | [`agent-instructions.md`](./agent-instructions.md) | Drop-in agent workflow rules (`fd`, `outline`, `read`, `refs`, `ast`, `edit`, `patch`, `rename`, `mcp`) |
+| [`benchmarks.md`](./benchmarks.md) ([한국어](./benchmarks.ko.md)) | Full benchmark tables across 8 codebases (338k files) and competitor comparisons |
+| [`how-it-works.md`](./how-it-works.md) ([한국어](./how-it-works.ko.md)) | Trigram index layout, LSM compaction, daemonless freshness, and AST prefiltering |
 | [`why-one-tool.md`](./why-one-tool.md) ([한국어](./why-one-tool.ko.md)) | Design rationale, failure-mode prevention, and honest tradeoffs vs existing tools |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) ([한국어](./ARCHITECTURE.ko.md)) | Product principles, architecture rules, and module boundaries |
 
 ## Agent Skill Package & Benchmarks
 

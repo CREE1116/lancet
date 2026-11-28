@@ -19,7 +19,7 @@ source: "https://github.com/CREE1116/lancet/blob/main/docs/agent-instructions.md
 
 ```bash title="터미널"
 # 1. 줄 범위 교체
-lancet edit src/net.rs --lines 12:15 --with '    timeout_ms: 5000,' \
+lancet edit src/net.rs --lines 12:15 --new-string '    timeout_ms: 5000,' \
   --rev e70d5a898f122a62 --apply
 
 # 2. AST 심볼 교체 (위쪽 문서 주석과 어트리뷰트도 범위에 포함됨!)
