@@ -21,7 +21,7 @@ pub(crate) struct AstCli {
     /// Directories or files to search
     #[arg(default_value = ".", value_name = "PATH")]
     roots: Vec<PathBuf>,
-    /// Source language: rs, py, js, ts, tsx, go, c, cpp, zig, java, cs, kt, scala, swift, rb, php, sh, lua, hcl, html, css, json, yaml, toml
+    /// Source language: rs, py, js, ts, tsx, go, c, cpp, zig, java, cs, kt, scala, swift, rb, php, sh, lua, hcl, html, css, json, yaml, toml, sql, proto, nix
     #[arg(short = 'l', long)]
     lang: Option<String>,
     /// Rewrite matched AST nodes using captured metavariables (dry-run unified diff by default)

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.1 — 2026-11-29
+
+### Faster
+
+- **In-process MCP execution:** `lancet mcp` dispatches CLI commands directly in-process instead of spawning a subprocess per tool call (33× faster: 50 consecutive `read` calls drop from 122.5 ms to 3.7 ms).
+- **Unindexed `rg` parity with ripgrep:** unified match-driven scanner, deferred tail binary-NUL checks, zero-copy UTF-8 BOM/`--max-bytes` slicing, 2,048-file chunked streaming with `BrokenPipe` early stop (`head` 5.3× faster, -46% RAM), and streamed parallel early exit for `rg -q` (217× faster on Linux v6.12).
+
+### Languages & diagnostics
+
+- **27 AST languages (up from 24):** added Tree-sitter support for **SQL** (`.sql`), **Protobuf** (`.proto`), and **Nix** (`.nix`) across `ast`, `outline`, `refs`, `read --symbol`, and syntax-error guards.
+- **Actionable mismatch hints:** both `lancet edit` (multi-line `--old-string`) and `lancet patch` (unified diff hunks & Codex `*** Begin Patch` chunks) now pinpoint missing `@@` anchors and the exact line where the hunk diverges from the file.
+
+### Safety & MCP fixes
+
+- `lancet mcp --read-only` and flag injection (`--trust-index`, `-j`) now respect `--` argument separators so patterns like `rg -- --apply` are never misclassified as write operations.
+- `change::commit` now uses locked CAS deletion and canonical-path deduplication so symlinks or relative aliases to the same file cannot bypass the duplicate-target guard.
+
 ## 0.2.0 — 2026-11-28
 
 lancet's goal is now one thing: replace the tools agents and people use to find, read and change files (ripgrep, fd, the built-in Read/Grep/Glob/Edit/Write tools, ast-grep, apply_patch) with one binary that takes the same arguments. This release removes what didn't serve that goal and rebuilds the internals around it. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules and the decisions.

@@ -11,7 +11,7 @@ Use `lancet` as your unified CLI (or single `lancet` MCP tool) instead of `rg`, 
 | Search text | `lancet rg -w plan_targets src` (ripgrep flags; add `--docs` for PDF/Office/HWP/archives) |
 | Read slice / symbol | `lancet read src/rg.rs --offset 100 --limit 60` · `src/rg.rs:100-160` · `--symbol run` · `paper.pdf --page 2:3` |
 | Definitions & uses | `lancet refs SearchOptions src` · `lancet refs --rank '*Service' --kind class . --limit 10` |
-| AST search / rewrite | `lancet ast '$X.unwrap()' src --lang rs` (`--rewrite '$X?' --apply`; 24 languages) |
+| AST search / rewrite | `lancet ast '$X.unwrap()' src --lang rs` (`--rewrite '$X?' --apply`; 27 languages) |
 | Edit exact text / lines | `lancet edit src/x.rs --old-string 'retries = 3' --new-string 'retries = 5' --apply` (`--replace-all`) |
 | Edit multiple files | `lancet edit --edits - --apply` (JSON array on stdin, all-or-nothing) |
 | Create / replace file | `lancet write docs/new.md --with-file - --apply <<'EOF' ... EOF` (existing file needs `--rev`) |

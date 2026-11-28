@@ -69,7 +69,7 @@ Index format, compaction, AST prefiltering and the full benchmark tables: [docs/
 |---|---|
 | `lancet rg` | ripgrep's flags and output on lancet's index and document extractors ([parity](./docs/rg-parity.md)) |
 | `lancet fd` | fd's flags, output and exit codes, plus `--tree` and `--type-class` ([parity](./docs/fd-parity.md)) |
-| `lancet ast` | Tree-sitter search and `--rewrite` in 24 languages ([vs ast-grep](./docs/ast-grep-parity.md)) |
+| `lancet ast` | Tree-sitter search and `--rewrite` in 27 languages ([vs ast-grep](./docs/ast-grep-parity.md)) |
 | `lancet read` | Line ranges, `--symbol`, PDF pages, spreadsheet cells, archive entries, token budgets |
 | `lancet edit` / `write` | Change lines, a symbol, exact text or many hunks at once; guarded by `--rev` |
 | `lancet patch` | Apply `git diff` / `diff -u` across files, all or nothing |

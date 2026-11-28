@@ -2,7 +2,7 @@
 nav_title: "설치 · 빠른 시작"
 title: "Lancet 공식 문서 — 설치 · 빠른 시작 · 치트시트"
 description: "macOS, Linux, Windows 설치, 60초 워크스루, 12개 명령 한 화면 치트시트."
-lede: "탐색, 트라이그램 인덱스 검색, 24개 언어 AST 치환, 정밀 읽기, CAS 편집을 하나의 Rust 바이너리로 통합합니다."
+lede: "탐색, 트라이그램 인덱스 검색, 27개 언어 AST 치환, 정밀 읽기, CAS 편집을 하나의 Rust 바이너리로 통합합니다."
 keywords: "설치 homebrew curl windows cargo binstall no-default-features 치트시트 빠른시작"
 source: "https://github.com/CREE1116/lancet/blob/main/README.ko.md"
 ---
@@ -32,7 +32,7 @@ irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex
 # cargo-binstall로 바이너리 바로 받기
 cargo binstall --git https://github.com/CREE1116/lancet lancet
 
-# 전체 기능 소스 빌드 (~40 MB: Tree-sitter 24개 문법 + PDF/오피스/HWP/압축 어댑터)
+# 전체 기능 소스 빌드 (~40 MB: Tree-sitter 27개 문법 + PDF/오피스/HWP/압축 어댑터)
 cargo install --git https://github.com/CREE1116/lancet lancet
 
 # 경량 빌드 (~4 MB: 문서/압축 어댑터 제외, 순수 코드·텍스트 전용)
@@ -76,7 +76,7 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 | 심볼 읽기 | `lancet read f.rs --symbol my_fn` | 문서 주석·어트리뷰트 포함 |
 | 문서·압축파일 | `lancet read r.pdf -p 2:3` · `a.zip!app.log` | 검색과 1:1 동일 줄 번호; 읽기 전용 |
 | 참조 순위 | `lancet refs --rank '*Service' --kind class src` | 어휘 AST 참조 수 내림차순 |
-| AST 검색·치환 | `lancet ast '$X.unwrap()' src -l rs -r '$X?'` | 24개 언어; `--apply` 전엔 dry-run |
+| AST 검색·치환 | `lancet ast '$X.unwrap()' src -l rs -r '$X?'` | 27개 언어; `--apply` 전엔 dry-run |
 | 정확한 텍스트 고치기 | `lancet edit f.rs --old-string OLD --new-string NEW --apply` | OLD가 한 번만 나와야 함(`--replace-all`) |
 | 여러 파일 한 번에 | `lancet edit --edits - --apply` | 전부 쓰거나 하나도 안 씀, CAS |
 | 파일 통째로 | `lancet write f.rs --with-file - --rev REV --apply` | 새 파일, 또는 읽은 파일 교체 |
@@ -89,7 +89,7 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 
 :::cards
 - 시작하기 | 도구 전환 가이드 & 필터 규칙 | rg/fd/sg/sed/patch 1:1 대조표와 .gitignore, 글롭, 파일 타입 평가 규칙. | migration.md
-- 탐색과 검색 | 탐색 · rg · AST · 문서 읽기 | fd/outline/refs 랭킹, ripgrep 호환 검색, 24개 언어 AST, PDF/HWP/압축파일. | guides/explore.md
+- 탐색과 검색 | 탐색 · rg · AST · 문서 읽기 | fd/outline/refs 랭킹, ripgrep 호환 검색, 27개 언어 AST, PDF/HWP/압축파일. | guides/explore.md
 - 편집과 에이전트 | 편집 · 패치 · 이름 변경 · MCP | --rev CAS 동시성 제어, patch 롤백, 스코프 증명 기반 rename, MCP 연동. | guides/edit.md
 - 내부 구조 & 레퍼런스 | LANCET04 · 쓰기 안전성 · 스키마 | 바이너리 세그먼트 포맷, racy 검사, OS 잠금, CLI/JSON/MCP 명세 및 문제 해결. | reference/cli.md
 :::

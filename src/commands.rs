@@ -41,7 +41,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     cmd("patch", "patch [DIFF|-]", "apply a unified diff or a Codex patch, all files or none", true, false),
     cmd("refs", "refs SYMBOL [PATH...]", "definitions and references (`--rank` for the most used)", false, true),
     cmd("outline", "outline [PATH...]", "declarations, headings, sheets, archive contents", false, false),
-    cmd("ast", "ast PATTERN [PATH...]", "structural search and rewrite (24 languages)", false, true),
+    cmd("ast", "ast PATTERN [PATH...]", "structural search and rewrite (27 languages)", false, true),
     cmd("rename", "rename FILE:LINE OLD NEW", "rename a local variable and its uses", true, false),
     cmd("index", "index [PATH]", "build or update the index (optional; results are always fresh; `--status`)", true, false),
     cmd("mcp", "mcp", "MCP server with one `lancet` tool taking these arguments", false, false),

@@ -77,7 +77,7 @@ pub(crate) struct RefsCli {
     /// Directories or files to search
     #[arg(default_value = ".", value_name = "PATH")]
     roots: Vec<PathBuf>,
-    /// Restrict to one AST language: rs, py, js, ts, tsx, go, c, cpp, zig, java, cs, kt, scala, swift, rb, php, sh, lua, hcl, html, css, json, yaml, toml
+    /// Restrict to one AST language: rs, py, js, ts, tsx, go, c, cpp, zig, java, cs, kt, scala, swift, rb, php, sh, lua, hcl, html, css, json, yaml, toml, sql, proto, nix
     #[arg(short = 'l', long)]
     lang: Option<String>,
     /// Filter by file extension (comma-separated or repeatable)

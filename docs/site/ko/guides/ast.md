@@ -1,12 +1,12 @@
 ---
 nav_title: "구조적 AST 검색 · 치환"
-title: "구조적 AST 검색 & 안전한 치환 (24개 언어)"
+title: "구조적 AST 검색 & 안전한 치환 (27개 언어)"
 description: "$VAR, $_, $$$ARGS, 문장 메타변수, 구조 동등성, dry-run diff, 중첩 건너뛰기(skipped_overlaps)."
-lede: "트라이그램 프리필터와 dry-run diff 위에서 24개 Tree-sitter 언어의 구문 트리를 검색·변환합니다."
+lede: "트라이그램 프리필터와 dry-run diff 위에서 27개 Tree-sitter 언어의 구문 트리를 검색·변환합니다."
 keywords: "ast tree-sitter 메타변수 rewrite apply limit skipped_overlaps if else cpp 헤더"
 source: "https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/rg-and-ast.md"
 ---
-`lancet ast`는 내장된 24개 Tree-sitter 문법으로 구문 트리를 매치합니다. 공백, 개행, 주석, 문자열 내용 차이를 무시하고 실제 코드 구조만 겨냥합니다.
+`lancet ast`는 내장된 27개 Tree-sitter 문법으로 구문 트리를 매치합니다. 공백, 개행, 주석, 문자열 내용 차이를 무시하고 실제 코드 구조만 겨냥합니다.
 
 ## 메타변수와 구조 동등성 제약 {#metavariables}
 

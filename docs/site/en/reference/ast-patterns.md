@@ -1,6 +1,6 @@
 ---
-nav_title: "AST Patterns & 24 Languages"
-title: "AST Pattern Syntax & the 24 Tree-sitter Languages"
+nav_title: "AST Patterns & 27 Languages"
+title: "AST Pattern Syntax & the 27 Tree-sitter Languages"
 description: "Metavariables, structural equality, rewrite templates, rewrite rules, and every --lang alias shared by lancet ast and lancet refs."
 lede: "What a pattern matches, what a rewrite writes, and which languages and aliases are compiled in."
 keywords: "ast pattern metavariable $VAR $_ $$$ARGS rewrite template lang aliases tree-sitter"
@@ -35,7 +35,7 @@ A pattern must parse in the target language (lancet wraps it as an expression, s
 
 Literals in the pattern (identifiers, keywords of 3+ bytes) are looked up in the index and checked with a byte search before any file is parsed, so only files that can match are parsed. A pattern with no literal (`$X == $X`) has to parse every file of the language. Backtracking in `$$$` is bounded by memoization and a per-node step budget; a pattern that exceeds it finishes with a warning instead of running forever.
 
-## 24 Tree-sitter languages (--lang) {#langs-24}
+## 27 Tree-sitter languages (--lang) {#langs-24}
 
 | Language | `--lang` Aliases | Language | `--lang` Aliases |
 | --- | --- | --- | --- |
@@ -51,5 +51,7 @@ Literals in the pattern (identifiers, keywords of 3+ bytes) are looked up in the
 | Java | `java` | JSON | `json`, `jsonc` |
 | C# | `cs`, `csharp`, `c#` | YAML | `yaml`, `yml` |
 | Kotlin | `kt`, `kts`, `kotlin` | TOML | `toml` |
+| SQL | `sql` | Protobuf | `proto`, `protobuf` |
+| Nix | `nix` | | |
 
 `--lang cpp` also searches `.h` headers. `lancet refs` and `lancet outline` use the same grammars; `lancet rename` resolves scopes for Rust, Python, JavaScript, TypeScript/TSX and Go.

@@ -2,7 +2,7 @@
 nav_title: "Installation & Quickstart"
 title: "Lancet Documentation — Installation & Cheat Sheet"
 description: "Install Lancet on macOS, Linux, or Windows, run a 60-second walkthrough, and reference all 12 commands."
-lede: "One Rust binary for discovery, trigram-indexed search, 24-language AST rewrites, exact reads, and CAS edits."
+lede: "One Rust binary for discovery, trigram-indexed search, 27-language AST rewrites, exact reads, and CAS edits."
 keywords: "install homebrew curl windows cargo binstall no-default-features cheat sheet walkthrough"
 source: "https://github.com/CREE1116/lancet/blob/main/README.md"
 ---
@@ -32,7 +32,7 @@ irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex
 # Prebuilt binary via cargo-binstall
 cargo binstall --git https://github.com/CREE1116/lancet lancet
 
-# Compile full build (~40 MB: 24 Tree-sitter grammars + PDF/Office/HWP/archive adapters)
+# Compile full build (~40 MB: 27 Tree-sitter grammars + PDF/Office/HWP/archive adapters)
 cargo install --git https://github.com/CREE1116/lancet lancet
 
 # Lean build (~4 MB: pure source/text/code, strips document & archive adapters)
@@ -76,7 +76,7 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 | Symbol read | `lancet read f.rs --symbol my_fn` | Includes doc comments & attributes |
 | Document / archive | `lancet read r.pdf -p 2:3` · `a.zip!app.log` | 1-to-1 line numbers with search; read-only |
 | Ranked declarations | `lancet refs --rank '*Service' --kind class src` | Sorted by lexical AST reference count |
-| AST search/rewrite | `lancet ast '$X.unwrap()' src -l rs -r '$X?'` | 24 languages; dry-run until `--apply` |
+| AST search/rewrite | `lancet ast '$X.unwrap()' src -l rs -r '$X?'` | 27 languages; dry-run until `--apply` |
 | Exact-text edit | `lancet edit f.rs --old-string OLD --new-string NEW --apply` | Refused unless OLD occurs once (`--replace-all`) |
 | Several files at once | `lancet edit --edits - --apply` | All files or none, compare-and-swap |
 | Whole file | `lancet write f.rs --with-file - --rev REV --apply` | New file, or replace one you have read |
@@ -89,7 +89,7 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 
 :::cards
 - Getting Started | Migration & Filtering Rules | Exact Rosetta Stone from rg/fd/sg/sed/patch plus how .gitignore, globs, and file types evaluate. | migration.md
-- Search & Discovery | Explore, rg, AST & Documents | Low-context exploration funnel, ripgrep-compatible search, 24-language AST rewrites, PDF/HWP/ZIP reading. | guides/explore.md
+- Search & Discovery | Explore, rg, AST & Documents | Low-context exploration funnel, ripgrep-compatible search, 27-language AST rewrites, PDF/HWP/ZIP reading. | guides/explore.md
 - Editing & Agents | Edit, Patch, Rename & MCP | Locked --rev CAS editing, multi-file patch rollback, tier-1 scope-proven rename, MCP setup. | guides/edit.md
 - Internals & Reference | LANCET04, Write Safety & Schemas | Index segment format, racy-timestamp rules, OS locking, CLI flags, JSON structs, and troubleshooting. | reference/cli.md
 :::

@@ -1,6 +1,6 @@
 # `lancet ast` and ast-grep: measured differences
 
-`lancet ast PATTERN [PATH...]` takes ast-grep's pattern language (`$X`, `$_`, `$$$ARGS`, code in the target language) and its `--rewrite` templates, on 24 Tree-sitter grammars. This page says where the two tools find the same matches and where they don't, measured rather than guessed.
+`lancet ast PATTERN [PATH...]` takes ast-grep's pattern language (`$X`, `$_`, `$$$ARGS`, code in the target language) and its `--rewrite` templates, on 27 Tree-sitter grammars. This page says where the two tools find the same matches and where they don't, measured rather than guessed.
 
 ## How it was measured
 

@@ -2,7 +2,7 @@
 nav_title: "AST Search & Rewrite"
 title: "Structural AST Search & Safe Rewrites (24 Languages)"
 description: "Pattern matching with $VAR, $_, $$$ARGS, C-like statements, structural equality, dry-run diffs, and overlap skipping."
-lede: "Match and transform syntax trees across 24 Tree-sitter languages with trigram prefiltering and dry-run diffs."
+lede: "Match and transform syntax trees across 27 Tree-sitter languages with trigram prefiltering and dry-run diffs."
 keywords: "ast tree-sitter metavariables rewrite apply limit skipped_overlaps if else cpp header"
 source: "https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/rg-and-ast.md"
 ---
