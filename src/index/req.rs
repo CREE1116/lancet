@@ -151,7 +151,7 @@ impl Req {
                     if acc.is_empty() {
                         break;
                     }
-                    acc = intersect(&acc, &seg.decode(range));
+                    seg.intersect_into(&mut acc, range);
                     trace.grams_decoded += 1;
                 }
                 Some(acc)

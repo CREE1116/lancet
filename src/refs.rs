@@ -323,9 +323,9 @@ fn plan_files(opts: &RefsOptions, req: &Req) -> Result<Planned, (Status, String)
         targets: p
             .files
             .into_iter()
-            .map(|c| Target {
-                path: c.path,
-                rel: c.shown,
+            .map(|c| {
+                let (path, rel) = c.into_parts();
+                Target { path, rel }
             })
             .collect(),
         mode: p.summary.mode,

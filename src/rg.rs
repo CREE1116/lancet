@@ -667,7 +667,7 @@ fn scan_single_line(
 fn search_file(
     cx: &Ctx<'_>,
     path: &Path,
-    display: String,
+    display: &str,
     explicit: bool,
     buf: &mut Vec<u8>,
 ) -> Option<FileOut> {
@@ -746,7 +746,7 @@ fn search_file(
         }
         let display = match &o.path_separator {
             Some(sep) => display.replace('/', sep),
-            None => display,
+            None => display.to_string(),
         };
         let mut fo = FileOut {
             matches: 0,
@@ -770,7 +770,7 @@ fn search_file(
 
     let display = match &o.path_separator {
         Some(sep) => display.replace('/', sep),
-        None => display,
+        None => display.to_string(),
     };
     let mut fo = FileOut {
         matches: 0,
@@ -1391,7 +1391,7 @@ fn render_json(
 
 /// Every file `lancet rg` would search, as `(path, display)`, sorted by display.
 /// `(path, display, explicitly named)` triples.
-type TargetList = Vec<(PathBuf, String, bool)>;
+type TargetList = Vec<crate::scope::Candidate>;
 
 /// Files to search, whether file names are shown, and the paths that don't exist
 /// (reported, like ripgrep, without stopping the search of the others).
@@ -1429,11 +1429,7 @@ fn targets(o: &RgOptions, req: &Req) -> Result<(TargetList, bool, Vec<String>), 
     for w in &p.summary.warnings {
         eprintln!("lancet rg: {w}");
     }
-    let mut out: TargetList = p
-        .files
-        .into_iter()
-        .map(|c| (c.path, c.shown, c.explicit))
-        .collect();
+    let mut out: TargetList = p.files;
     if let Some((by, reverse)) = o.sort {
         if matches!(by, SortBy::Modified | SortBy::Accessed | SortBy::Created) {
             let time = |p: &Path| {
@@ -1445,7 +1441,7 @@ fn targets(o: &RgOptions, req: &Req) -> Result<(TargetList, bool, Vec<String>), 
                 })
             };
             // Stable: equal times keep path order.
-            out.sort_by_cached_key(|t| time(&t.0));
+            out.sort_by_cached_key(|t| time(t.path()));
         }
         if reverse {
             out.reverse();
@@ -1471,10 +1467,10 @@ fn report_missing(o: &RgOptions, missing: &[String]) {
 pub fn list_files(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
     let (ts, _, missing) = targets(o, &Req::All)?;
     report_missing(o, &missing);
-    for (_, d, _) in &ts {
-        let d = match &o.path_separator {
-            Some(sep) => d.replace('/', sep),
-            None => d.clone(),
+    for c in &ts {
+        let d: Cow<'_, str> = match &o.path_separator {
+            Some(sep) => Cow::Owned(c.shown.replace('/', sep)),
+            None => Cow::Borrowed(&c.shown),
         };
         let _ = w.write_all(d.as_bytes());
         let _ = w.write_all(if o.null { b"\0" } else { b"\n" });
@@ -1570,10 +1566,10 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
         }
         let results: Vec<FileOut> = chunk
             .par_iter()
-            .filter_map(|(p, d, explicit)| {
+            .filter_map(|c| {
                 READ_BUF.with(|cell| {
                     let mut buf = cell.borrow_mut();
-                    let res = search_file(&cx, p, d.clone(), *explicit, &mut buf);
+                    let res = search_file(&cx, c.path(), &c.shown, c.explicit, &mut buf);
                     if buf.capacity() > 256 * 1024 {
                         buf.clear();
                         buf.shrink_to(256 * 1024);
@@ -1721,8 +1717,7 @@ fn run_quiet_scan(o: &RgOptions, eng: &Engine) -> Result<bool, String> {
                 && o.walk
                     .max_filesize
                     .is_none_or(|max| root.metadata().is_ok_and(|m| m.len() <= max))
-                && search_file(&cx, root, String::new(), true, &mut buf)
-                    .is_some_and(|fo| fo.selected > 0)
+                && search_file(&cx, root, "", true, &mut buf).is_some_and(|fo| fo.selected > 0)
             {
                 stop.store(true, Ordering::Relaxed);
             }
@@ -1756,9 +1751,7 @@ fn run_quiet_scan(o: &RgOptions, eng: &Engine) -> Result<bool, String> {
                 if stop.load(Ordering::Relaxed) {
                     return ignore::WalkState::Quit;
                 }
-                if search_file(&cx, ent.path(), String::new(), false, tbuf)
-                    .is_some_and(|fo| fo.selected > 0)
-                {
+                if search_file(&cx, ent.path(), "", false, tbuf).is_some_and(|fo| fo.selected > 0) {
                     stop.store(true, Ordering::Relaxed);
                     return ignore::WalkState::Quit;
                 }

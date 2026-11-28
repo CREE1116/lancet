@@ -97,7 +97,7 @@ impl Deref for SliceContent<'_> {
 }
 
 /// Read `path` into a caller-owned reusable buffer (or mmap when >= 4 MiB),
-/// avoiding per-file heap allocation and the extra EOF `read()` syscall on regular files.
+/// avoiding per-file heap allocation and zero-fill via `File::read_to_end`.
 pub fn read_into<'a>(path: &Path, buf: &'a mut Vec<u8>) -> std::io::Result<SliceContent<'a>> {
     let mut f = File::open(path)?;
     let meta = f.metadata()?;

@@ -279,12 +279,26 @@ pub fn display_diff(root: &Path, rel: &str, diff: &str) -> String {
 }
 
 pub fn rel_path(root: &Path, path: &Path) -> String {
-    match path.strip_prefix(root) {
-        Ok(r) if !r.as_os_str().is_empty() => r.to_string_lossy().replace('\\', "/"),
-        _ => path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default(),
+    rel_path_cow(root, path).into_owned()
+}
+
+/// Borrow `path` relative to `root` without allocating on Unix UTF-8 paths.
+pub fn rel_path_cow<'a>(root: &Path, path: &'a Path) -> std::borrow::Cow<'a, str> {
+    use std::borrow::Cow;
+    let sub = match path.strip_prefix(root) {
+        Ok(r) if !r.as_os_str().is_empty() => r,
+        _ => match path.file_name() {
+            Some(n) => Path::new(n),
+            None => return Cow::Borrowed(""),
+        },
+    };
+    #[cfg(not(windows))]
+    if let Some(s) = sub.to_str() {
+        return Cow::Borrowed(s);
+    }
+    match sub.to_string_lossy() {
+        Cow::Borrowed(s) if !s.contains('\\') => Cow::Borrowed(s),
+        other => Cow::Owned(other.replace('\\', "/")),
     }
 }
 
@@ -371,7 +385,7 @@ pub fn visit_files<S: Send, Init, Visit>(
     visit: Visit,
 ) where
     Init: Fn() -> S + Sync,
-    Visit: Fn(&mut S, &ignore::DirEntry, String, bool) -> WalkState + Sync,
+    Visit: Fn(&mut S, &ignore::DirEntry, &str, bool) -> WalkState + Sync,
 {
     let mut b = builder(root, opts);
     filter.apply_to(&mut b);
@@ -393,11 +407,11 @@ pub fn visit_files<S: Send, Init, Visit>(
             if !is_file {
                 return WalkState::Continue;
             }
-            let rel = rel_path(root, ent.path());
-            if !filter.accepts(&rel) {
+            let rel = rel_path_cow(root, ent.path());
+            if !filter.accepts(rel.as_ref()) {
                 return WalkState::Continue;
             }
-            visit(&mut state, &ent, rel, is_sym)
+            visit(&mut state, &ent, rel.as_ref(), is_sym)
         })
     });
 }
@@ -435,7 +449,7 @@ pub fn walk_unsorted(
             };
             g.buf.push(FileEntry {
                 path: ent.path().to_path_buf(),
-                rel,
+                rel: rel.to_string(),
                 size,
                 mtime_ns: mtime,
                 ctime_ns: ctime,
