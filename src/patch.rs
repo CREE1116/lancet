@@ -503,10 +503,11 @@ fn plan_file(o: &PatchOptions, fp: &FilePatch) -> Result<Vec<Planned>, (Status, 
             match found {
                 Located::At(_) => {}
                 Located::Missing => {
+                    let hint = mismatch_hint(&file_lines, h, want, min_line);
                     return Err((
                         Status::Conflict,
                         format!(
-                            "{rel}: chunk {} does not match the file{}; nothing applied",
+                            "{rel}: chunk {} does not match the file{}; nothing applied{hint}",
                             n + 1,
                             h.anchor.as_ref().map(|a| format!(" after `@@ {a}`")).unwrap_or_default()
                         ),
@@ -528,10 +529,11 @@ fn plan_file(o: &PatchOptions, fp: &FilePatch) -> Result<Vec<Planned>, (Status, 
         let at = match found {
             Located::At(at) => at,
             Located::Missing => {
+                let hint = mismatch_hint(&file_lines, h, want, min_line);
                 return Err((
                     Status::Conflict,
                     format!(
-                        "{rel}: hunk {} (@@ -{} @@) does not match the file; nothing applied",
+                        "{rel}: hunk {} (@@ -{} @@) does not match the file; nothing applied{hint}",
                         n + 1,
                         h.old_start
                     ),
@@ -725,6 +727,118 @@ fn locate_floating(file: &[String], h: &Hunk, min: usize) -> Located {
     }
 }
 
+/// Pinpoint why a hunk or Codex chunk failed to match `file`: missing anchor,
+/// or the nearest candidate line and the first line inside the hunk that differs.
+fn mismatch_hint(file: &[String], h: &Hunk, want: usize, min: usize) -> String {
+    let mut from = min;
+    if h.floating {
+        if let Some(a) = &h.anchor {
+            match (from..file.len()).find(|&i| file[i].trim() == a.trim()) {
+                Some(i) => from = i + 1,
+                None => {
+                    return if min > 0 {
+                        format!(" (anchor `{}` not found after line {min})", clip(a, 60))
+                    } else {
+                        format!(" (anchor `{}` not found in file)", clip(a, 60))
+                    };
+                }
+            }
+        }
+    }
+    if h.old.is_empty() || file.is_empty() || from >= file.len() {
+        return String::new();
+    }
+    let (lead_idx, lead_trim) = h
+        .old
+        .iter()
+        .enumerate()
+        .find(|(_, l)| !l.trim().is_empty())
+        .map(|(i, l)| (i, l.trim()))
+        .unwrap_or((0, h.old[0].trim()));
+
+    let mut best: Option<(usize, usize)> = None; // (score, start_line)
+    for i in from..file.len() {
+        if file[i].trim() != lead_trim {
+            continue;
+        }
+        let Some(at) = i.checked_sub(lead_idx) else {
+            continue;
+        };
+        if at < from {
+            continue;
+        }
+        let mut score = 0usize;
+        for (k, expected) in h.old.iter().enumerate() {
+            let Some(actual) = file.get(at + k) else {
+                break;
+            };
+            if actual == expected {
+                score += 2;
+            } else if actual.trim() == expected.trim() {
+                score += 1;
+            }
+        }
+        let better = match best {
+            None => true,
+            Some((bs, bat)) => {
+                score > bs || (score == bs && !h.floating && at.abs_diff(want) < bat.abs_diff(want))
+            }
+        };
+        if better {
+            best = Some((score, at));
+        }
+    }
+
+    let best_at = best
+        .map(|(_, at)| at)
+        .or((!h.floating && want >= from && want < file.len()).then_some(want));
+    let Some(at) = best_at else {
+        return String::new();
+    };
+    for (k, expected) in h.old.iter().enumerate() {
+        match file.get(at + k) {
+            Some(actual) if actual == expected => {}
+            Some(actual) => {
+                return format!(
+                    " (nearest match at line {}: hunk line {} expected `{}` but file line {} has `{}`)",
+                    at + 1,
+                    k + 1,
+                    clip(expected, 60),
+                    at + k + 1,
+                    clip(actual, 60),
+                );
+            }
+            None => {
+                return format!(
+                    " (nearest match at line {}: hunk extends past end of file at line {})",
+                    at + 1,
+                    file.len(),
+                );
+            }
+        }
+    }
+    if h.floating && h.at_eof && at + h.old.len() != file.len() {
+        return format!(
+            " (matched at line {} but `*** End of File` requires it to end at line {})",
+            at + 1,
+            file.len(),
+        );
+    }
+    String::new()
+}
+
+fn clip(s: &str, max_chars: usize) -> String {
+    let mut out = String::new();
+    for (i, ch) in s.chars().enumerate() {
+        if i >= max_chars {
+            out.push('…');
+            break;
+        }
+        out.push(ch);
+    }
+    out
+}
+
 /// Codex's `apply_patch` envelope:
 /// `*** Begin Patch` / `*** Add File: P` (`+` lines) / `*** Delete File: P` /
 /// `*** Update File: P` [`*** Move to: Q`] with `@@ [anchor]` chunks of ` `/`-`/`+`
@@ -897,5 +1011,45 @@ mod tests {
             .map(|s| s.to_string())
             .collect();
         assert_eq!(locate(&g, &old, 2, 0), Located::Ambiguous(0, 4));
+    }
+
+    #[test]
+    fn mismatch_hint_pinpoints_diverging_line_and_missing_anchor() {
+        let file: Vec<String> = ["fn main() {", "    let a = 1;", "    let b = 2;", "}"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let h = Hunk {
+            old_start: 1,
+            old: vec![
+                "fn main() {".into(),
+                "    let a = 1;".into(),
+                "    let b = 999;".into(),
+            ],
+            new: vec![],
+            old_no_eol: false,
+            new_no_eol: false,
+            floating: false,
+            anchor: None,
+            at_eof: false,
+        };
+        let hint = mismatch_hint(&file, &h, 0, 0);
+        assert!(
+            hint.contains("nearest match at line 1")
+                && hint.contains("hunk line 3 expected `    let b = 999;`")
+                && hint.contains("file line 3 has `    let b = 2;`"),
+            "got: {hint}"
+        );
+
+        let h_anchor = Hunk {
+            floating: true,
+            anchor: Some("fn nonexistent()".into()),
+            ..h
+        };
+        let ahint = mismatch_hint(&file, &h_anchor, 0, 0);
+        assert!(
+            ahint.contains("anchor `fn nonexistent()` not found in file"),
+            "got: {ahint}"
+        );
     }
 }

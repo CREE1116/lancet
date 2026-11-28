@@ -1,5 +1,5 @@
 //! Polyglot Tree-sitter code structure extraction (`in function`, `symbol(...)`,
-//! `lancet outline`, `lancet read --symbol`, `lancet refs`) across 24 languages.
+//! `lancet outline`, `lancet read --symbol`, `lancet refs`) across 27 languages.
 //! Enabled by the default `ast` Cargo feature; compile with
 //! `--no-default-features` for a small pure-Rust core binary.
 
@@ -60,10 +60,13 @@ mod imp {
         Json,
         Yaml,
         Toml,
+        Sql,
+        Proto,
+        Nix,
     }
 
     impl Lang {
-        pub const ALL: [Lang; 24] = [
+        pub const ALL: [Lang; 27] = [
             Lang::Rust,
             Lang::Python,
             Lang::Js,
@@ -88,6 +91,9 @@ mod imp {
             Lang::Json,
             Lang::Yaml,
             Lang::Toml,
+            Lang::Sql,
+            Lang::Proto,
+            Lang::Nix,
         ];
 
         pub fn spec(self) -> &'static LangSpec {
@@ -214,7 +220,7 @@ mod imp {
     ];
 
     /// In `Lang` order (checked by a test).
-    static LANGS: [LangSpec; 24] = [
+    static LANGS: [LangSpec; 27] = [
         LangSpec {
             lang: Lang::Rust,
             name: "rust",
@@ -659,6 +665,57 @@ mod imp {
             scopes: None,
             pattern_wrappers_semi: None,
         },
+        LangSpec {
+            lang: Lang::Sql,
+            name: "sql",
+            aliases: &[],
+            exts: &["sql"],
+            grammar: || tree_sitter_sequel::LANGUAGE.into(),
+            functions: &["create_function"],
+            symbols: &[
+                ("create_table", "table"),
+                ("create_view", "view"),
+                ("create_function", "function"),
+                ("create_index", "index"),
+                ("create_trigger", "trigger"),
+                ("create_type", "type"),
+            ],
+            symbol_if: None,
+            pattern_wrappers: NO_WRAP,
+            scopes: None,
+            pattern_wrappers_semi: None,
+        },
+        LangSpec {
+            lang: Lang::Proto,
+            name: "proto",
+            aliases: &["protobuf"],
+            exts: &["proto"],
+            grammar: || tree_sitter_proto::LANGUAGE.into(),
+            functions: &["rpc"],
+            symbols: &[
+                ("message", "message"),
+                ("enum", "enum"),
+                ("service", "service"),
+                ("rpc", "rpc"),
+            ],
+            symbol_if: None,
+            pattern_wrappers: NO_WRAP,
+            scopes: None,
+            pattern_wrappers_semi: None,
+        },
+        LangSpec {
+            lang: Lang::Nix,
+            name: "nix",
+            aliases: &[],
+            exts: &["nix"],
+            grammar: || tree_sitter_nix::LANGUAGE.into(),
+            functions: &["function_expression"],
+            symbols: &[("binding", "binding")],
+            symbol_if: None,
+            pattern_wrappers: NO_WRAP,
+            scopes: None,
+            pattern_wrappers_semi: None,
+        },
     ];
 
     pub fn supports_path(path: &Path) -> bool {
@@ -981,7 +1038,7 @@ mod imp {
         None
     }
 
-    /// Universal declaration name resolver across 24 grammars.
+    /// Universal declaration name resolver across 27 grammars.
     fn resolve_decl_name(lang: Lang, node: Node<'_>, src: &[u8]) -> Option<(String, usize, usize)> {
         if let Some(n) = node.child_by_field_name("name") {
             return node_text_clean(n, src);
@@ -993,6 +1050,9 @@ mod imp {
         }
         if let Some(k) = node.child_by_field_name("key") {
             return node_text_clean(k, src);
+        }
+        if let Some(a) = node.child_by_field_name("attrpath") {
+            return node_text_clean(a, src);
         }
         // Fallback: inspect direct named children for identifier-like nodes (used by Kotlin, Zig, Swift, HCL, etc.)
         let mut cur = node.walk();
@@ -1027,6 +1087,11 @@ mod imp {
                     | "bare_key"
                     | "dotted_key"
                     | "selectors"
+                    | "object_reference"
+                    | "message_name"
+                    | "enum_name"
+                    | "service_name"
+                    | "rpc_name"
             ) {
                 return node_text_clean(c, src);
             }
@@ -1152,6 +1217,9 @@ mod tests {
             ("jsonc", Lang::Json),
             ("yml", Lang::Yaml),
             ("TOML", Lang::Toml),
+            ("sql", Lang::Sql),
+            ("protobuf", Lang::Proto),
+            ("nix", Lang::Nix),
         ] {
             assert_eq!(Lang::parse(w), Some(l), "{w}");
         }
@@ -1159,6 +1227,51 @@ mod tests {
         // `.h` is C (C++ lists it too, for `--lang cpp` directory searches).
         assert_eq!(Lang::from_path(Path::new("x.h")), Some(Lang::C));
         assert!(Lang::Cpp.extensions().contains(&"h"));
+    }
+
+    #[test]
+    fn sql_proto_nix_symbol_extraction() {
+        let sql =
+            b"CREATE TABLE users (id INT);\nCREATE VIEW active_users AS SELECT * FROM users;\n";
+        let syms = super::parse(Path::new("schema.sql"), sql)
+            .unwrap()
+            .symbols(sql);
+        let names: Vec<(&str, &str)> = syms
+            .iter()
+            .map(|s| (s.kind, s.name.as_deref().unwrap_or("")))
+            .collect();
+        assert!(names.contains(&("table", "users")), "sql: {names:?}");
+        assert!(names.contains(&("view", "active_users")), "sql: {names:?}");
+
+        let proto = b"syntax = \"proto3\";\nmessage User { string id = 1; }\nenum Role { ADMIN = 0; }\nservice Auth { rpc Login(User) returns (User); }\n";
+        let syms = super::parse(Path::new("auth.proto"), proto)
+            .unwrap()
+            .symbols(proto);
+        let names: Vec<(&str, &str)> = syms
+            .iter()
+            .map(|s| (s.kind, s.name.as_deref().unwrap_or("")))
+            .collect();
+        assert!(names.contains(&("message", "User")), "proto: {names:?}");
+        assert!(names.contains(&("enum", "Role")), "proto: {names:?}");
+        assert!(names.contains(&("service", "Auth")), "proto: {names:?}");
+        assert!(names.contains(&("rpc", "Login")), "proto: {names:?}");
+
+        let nix = b"{ pkgs }: { packages.default = pkgs.hello; buildInputs = []; }\n";
+        let syms = super::parse(Path::new("flake.nix"), nix)
+            .unwrap()
+            .symbols(nix);
+        let names: Vec<(&str, &str)> = syms
+            .iter()
+            .map(|s| (s.kind, s.name.as_deref().unwrap_or("")))
+            .collect();
+        assert!(
+            names.contains(&("binding", "packages.default")),
+            "nix: {names:?}"
+        );
+        assert!(
+            names.contains(&("binding", "buildInputs")),
+            "nix: {names:?}"
+        );
     }
 }
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lancet — find, read and change code at index speed</title>
-<meta name="description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 24 languages, exact reads, and rev-guarded edits that never overwrite another agent.">
+<meta name="description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 27 languages, exact reads, and rev-guarded edits that never overwrite another agent.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
@@ -18,7 +18,7 @@
 <meta property="og:locale:alternate" content="ko_KR">
 <meta property="og:url" content="https://cree1116.github.io/lancet/">
 <meta property="og:title" content="lancet — find, read and change code at index speed">
-<meta property="og:description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 24 languages, exact reads, and rev-guarded edits.">
+<meta property="og:description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 27 languages, exact reads, and rev-guarded edits.">
 <meta property="og:image" content="https://cree1116.github.io/lancet/assets/og-image.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -26,7 +26,7 @@
 <meta property="og:image:alt" content="lancet — Find, read and change code at index speed. Terminal preview of lancet rg, read, and rev-guarded edit.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="lancet — find, read and change code at index speed">
-<meta name="twitter:description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 24 languages, exact reads, and rev-guarded edits.">
+<meta name="twitter:description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 27 languages, exact reads, and rev-guarded edits.">
 <meta name="twitter:image" content="https://cree1116.github.io/lancet/assets/og-image.png?v=2">
 <meta name="twitter:image:alt" content="lancet — Find, read and change code at index speed.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 27 L19 5 h3.5 L10.5 27 Z' fill='%2336c2a0'/%3E%3Crect x='20' y='23' width='7' height='4' rx='1' fill='%2336c2a0' opacity='.55'/%3E%3C/svg%3E">
@@ -41,7 +41,7 @@
   "url": "https://cree1116.github.io/lancet/",
   "downloadUrl": "https://github.com/CREE1116/lancet/releases",
   "license": "https://opensource.org/licenses/MIT",
-  "description": "One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 24 languages, exact reads, and rev-guarded edits that never overwrite another agent.",
+  "description": "One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 27 languages, exact reads, and rev-guarded edits that never overwrite another agent.",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -82,7 +82,7 @@
       <p class="lede">One Rust binary replaces the <code>rg</code> + <code>fd</code> + <code>ast-grep</code> + <code>cat</code> + <code>sed</code> chain. Every step shares one index and one coordinate system, results are always fresh, and edits from two agents never silently overwrite each other.</p>
       <div class="badges">
         <span class="badge">ripgrep-compatible output, byte for byte</span>
-        <span class="badge">24 Tree-sitter languages</span>
+        <span class="badge">27 Tree-sitter languages</span>
         <span class="badge">PDF · Office · HWP · archives</span>
         <span class="badge">MIT / Apache-2.0</span>
         <a class="badge badge-star" href="https://github.com/CREE1116/lancet" target="_blank" rel="noopener" aria-label="GitHub stars" hidden><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span data-gh-stars></span></a>
@@ -264,7 +264,7 @@
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg></div>
         <h3>Structural search &amp; rewrite</h3>
-        <p><code>lancet ast '$X.unwrap()' --rewrite '$X?'</code> in 24 Tree-sitter languages, with <code>$$$ARGS</code> and statement metavariables. A rewrite is a dry-run diff until <code>--apply</code>.</p>
+        <p><code>lancet ast '$X.unwrap()' --rewrite '$X?'</code> in 27 Tree-sitter languages, with <code>$$$ARGS</code> and statement metavariables. A rewrite is a dry-run diff until <code>--apply</code>.</p>
       </div>
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 10v10"/></svg></div>

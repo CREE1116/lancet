@@ -974,7 +974,7 @@ mod imp {
     }
 
     const SUPPORTED_LANGS: &str =
-        "rs, py, js, ts, tsx, go, c, cpp, zig, java, cs, kt, scala, swift, rb, php, bash, lua, hcl, html, css, json, yaml, toml";
+        "rs, py, js, ts, tsx, go, c, cpp, zig, java, cs, kt, scala, swift, rb, php, bash, lua, hcl, html, css, json, yaml, toml, sql, proto, nix";
 
     fn resolve_lang(opts: &AstOptions) -> Result<Lang, String> {
         if let Some(raw) = &opts.lang {

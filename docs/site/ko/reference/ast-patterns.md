@@ -1,6 +1,6 @@
 ---
-nav_title: "AST 패턴 & 24개 언어"
-title: "AST 패턴 문법과 24개 Tree-sitter 언어"
+nav_title: "AST 패턴 & 27개 언어"
+title: "AST 패턴 문법과 27개 Tree-sitter 언어"
 description: "메타변수, 구조적 동일성, 리라이트 템플릿과 규칙, lancet ast와 lancet refs가 함께 쓰는 --lang 별칭 전체."
 lede: "패턴이 무엇에 맞는지, 리라이트가 무엇을 쓰는지, 어떤 언어와 별칭이 들어 있는지."
 keywords: "ast 패턴 메타변수 $VAR $_ $$$ARGS 리라이트 템플릿 lang 별칭 tree-sitter"
@@ -35,7 +35,7 @@ source: "https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/r
 
 패턴 속 리터럴(3바이트 이상의 식별자, 키워드)로 인덱스를 찾고 바이트 검색으로 확인한 뒤에만 파싱하므로, 맞을 수 있는 파일만 파싱합니다. 리터럴이 없는 패턴(`$X == $X`)은 그 언어의 모든 파일을 파싱해야 합니다. `$$$`의 백트래킹은 메모이제이션과 노드당 시도 예산으로 묶여 있어서, 예산을 넘는 패턴은 끝없이 돌지 않고 경고와 함께 끝납니다.
 
-## 24개 Tree-sitter 언어 (--lang) {#langs-24}
+## 27개 Tree-sitter 언어 (--lang) {#langs-24}
 
 | 언어 | `--lang` 별칭 | 언어 | `--lang` 별칭 |
 | --- | --- | --- | --- |
@@ -51,5 +51,7 @@ source: "https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/r
 | Java | `java` | JSON | `json`, `jsonc` |
 | C# | `cs`, `csharp`, `c#` | YAML | `yaml`, `yml` |
 | Kotlin | `kt`, `kts`, `kotlin` | TOML | `toml` |
+| SQL | `sql` | Protobuf | `proto`, `protobuf` |
+| Nix | `nix` | | |
 
 `--lang cpp`는 `.h` 헤더도 찾습니다. `lancet refs`와 `lancet outline`도 같은 문법을 쓰고, `lancet rename`은 Rust, Python, JavaScript, TypeScript/TSX, Go의 스코프를 해석합니다.
