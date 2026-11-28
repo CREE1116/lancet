@@ -165,11 +165,16 @@ impl DocMeta {
     /// True if the indexed content still describes `e`; otherwise the file must be
     /// read from disk. Every freshness decision goes through here.
     pub fn matches(&self, e: &FileEntry) -> bool {
+        self.matches_stat(e.mtime_ns, e.size, e.ctime_ns, e.ino)
+    }
+
+    #[inline]
+    pub fn matches_stat(&self, mtime_ns: u64, size: u64, ctime_ns: u64, ino: u64) -> bool {
         self.flags & FLAG_RACY == 0
-            && self.mtime_ns == e.mtime_ns
-            && self.size == e.size
-            && self.ctime_ns == e.ctime_ns
-            && self.ino == e.ino
+            && self.mtime_ns == mtime_ns
+            && self.size == size
+            && self.ctime_ns == ctime_ns
+            && self.ino == ino
     }
 }
 
@@ -558,6 +563,43 @@ impl Segment {
             out.push(id);
         }
         out
+    }
+
+    /// Zero-allocation in-place intersection of a sorted `acc` with the posting list
+    /// at `(off, len)`. Decodes directly from the mmap and stops early once decoded
+    /// doc ids pass `acc`'s maximum element.
+    pub fn intersect_into(&self, acc: &mut Vec<u32>, (off, len): (usize, usize)) {
+        let Some(&max_want) = acc.last() else {
+            return;
+        };
+        let s = &self.mmap[off..off + len];
+        let mut cur = 0usize;
+        let n = get_varint(s, &mut cur) as usize;
+        let mut id = 0u32;
+        let mut ai = 0usize;
+        let mut write = 0usize;
+        let alen = acc.len();
+        for _ in 0..n {
+            id += get_varint(s, &mut cur);
+            if id > max_want {
+                break;
+            }
+            while ai < alen && acc[ai] < id {
+                ai += 1;
+            }
+            if ai >= alen {
+                break;
+            }
+            if acc[ai] == id {
+                acc[write] = id;
+                write += 1;
+                ai += 1;
+                if ai >= alen {
+                    break;
+                }
+            }
+        }
+        acc.truncate(write);
     }
 
     pub fn disk_bytes(&self) -> usize {

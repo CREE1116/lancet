@@ -4,7 +4,7 @@
 
 use crate::index::{EvalTrace, Index, Req, FLAG_BINARY, FLAG_ERROR, FLAG_OVERSIZE};
 use crate::output::Stats;
-use crate::walk::{walk, walk_unsorted, FileEntry, FileFilter, WalkOpts};
+use crate::walk::{walk_unsorted, FileEntry, FileFilter, WalkOpts};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,11 +45,41 @@ pub struct Request<'a> {
 
 /// A file to look at.
 pub struct Candidate {
-    pub path: PathBuf,
     /// The path as output shows it (see [`Shown`]).
     pub shown: String,
+    /// Only allocated when the filesystem path differs from `shown`.
+    path_override: Option<PathBuf>,
     /// Named on the command line (not found by walking a directory).
     pub explicit: bool,
+}
+
+impl Candidate {
+    fn new(path: PathBuf, shown: String, explicit: bool) -> Self {
+        let path_override = if path.as_os_str() == shown.as_str() {
+            None
+        } else {
+            Some(path)
+        };
+        Self {
+            shown,
+            path_override,
+            explicit,
+        }
+    }
+
+    #[inline]
+    pub fn path(&self) -> &Path {
+        self.path_override
+            .as_deref()
+            .unwrap_or_else(|| Path::new(&self.shown))
+    }
+
+    pub fn into_parts(self) -> (PathBuf, String) {
+        let path = self
+            .path_override
+            .unwrap_or_else(|| PathBuf::from(&self.shown));
+        (path, self.shown)
+    }
 }
 
 /// The files for a request, in output order: each given path in turn, its files
@@ -119,11 +149,11 @@ pub fn plan(
                 .is_none_or(|max| root.metadata().is_ok_and(|m| m.len() <= max))
             {
                 p.stats.files_considered += 1;
-                files.push(Candidate {
-                    path: root.clone(),
-                    shown: root.to_string_lossy().replace('\\', "/"),
-                    explicit: true,
-                });
+                files.push(Candidate::new(
+                    root.clone(),
+                    root.to_string_lossy().replace('\\', "/"),
+                    true,
+                ));
             }
             continue;
         }
@@ -191,11 +221,7 @@ pub fn plan(
                 (false, Shown::AsGiven) => format!("{base}/{}", t.rel),
                 (false, Shown::Clean) => crate::walk::display_path(root, &t.rel),
             };
-            Candidate {
-                path: t.path,
-                shown,
-                explicit: false,
-            }
+            Candidate::new(t.path, shown, false)
         }));
         files[group..]
             .sort_unstable_by(|a, b| cmp_path_components(a.shown.as_bytes(), b.shown.as_bytes()));
@@ -345,71 +371,203 @@ fn plan_targets_with_req(
         }
         out.sort_by(|a, b| a.rel.cmp(&b.rel));
     } else {
-        let ok = |si: usize, id: u32| {
-            allowed[si]
-                .as_ref()
-                .is_none_or(|ids| ids.binary_search(&id).is_ok())
-        };
-        let mut cursors = vec![0u32; ix.segs.len()];
-        let mut stale = 0usize;
-        let owned;
-        let entries: &[FileEntry] = match walk_cache {
-            Some(w) => w,
-            None => {
-                owned = walk(root, walk_opts, filter, true);
-                &owned
+        // Compact O(1) bitset per segment for fast membership checks (10 KiB for 80k docs).
+        let allowed_bits: Vec<Option<Vec<u64>>> = allowed
+            .iter()
+            .enumerate()
+            .map(|(si, opt)| {
+                opt.as_ref().map(|ids| {
+                    let mut bits = vec![0u64; ix.segs[si].ndocs().div_ceil(64)];
+                    for &id in ids {
+                        let idx = (id as usize) >> 6;
+                        if idx < bits.len() {
+                            bits[idx] |= 1u64 << (id & 63);
+                        }
+                    }
+                    bits
+                })
+            })
+            .collect();
+        let ok = |si: usize, id: u32| -> bool {
+            match &allowed_bits[si] {
+                None => true,
+                Some(bits) => {
+                    let idx = (id as usize) >> 6;
+                    idx < bits.len() && (bits[idx] & (1u64 << (id & 63))) != 0
+                }
             }
         };
-        let mut full_buf = if !rel_prefix.is_empty() && is_dir {
-            let mut s = String::with_capacity(rel_prefix.len() + 64);
-            s.push_str(rel_prefix);
-            s.push('/');
-            s
-        } else {
-            String::new()
-        };
-        let full_base = full_buf.len();
-        for e in entries {
-            if walk_cache.is_some() && !filter.accepts(&e.rel) {
-                continue;
-            }
-            stats.files_considered += 1;
-            let hit = if rel_prefix.is_empty() {
-                ix.advance_cursors(&mut cursors, e.rel.as_bytes())
-            } else if is_dir {
-                full_buf.truncate(full_base);
-                full_buf.push_str(&e.rel);
-                ix.advance_cursors(&mut cursors, full_buf.as_bytes())
+        if let Some(entries) = walk_cache {
+            let mut cursors = vec![0u32; ix.segs.len()];
+            let mut stale = 0usize;
+            let mut full_buf = if !rel_prefix.is_empty() && is_dir {
+                let mut s = String::with_capacity(rel_prefix.len() + 64);
+                s.push_str(rel_prefix);
+                s.push('/');
+                s
             } else {
-                ix.lookup_live(rel_prefix.as_bytes())
+                String::new()
             };
-            let keep = match hit {
-                Some((si, id)) => {
-                    let meta = ix.segs[si].doc_meta(id);
-                    let flags = meta.flags;
-                    if meta.matches(e) {
-                        let k = flags & FLAG_BINARY == 0
-                            && (flags & (FLAG_ERROR | FLAG_OVERSIZE) != 0 || ok(si, id));
-                        cands += k as usize;
-                        k
-                    } else {
+            let full_base = full_buf.len();
+            for e in entries {
+                if !filter.accepts(&e.rel) {
+                    continue;
+                }
+                stats.files_considered += 1;
+                let hit = if rel_prefix.is_empty() {
+                    ix.advance_cursors(&mut cursors, e.rel.as_bytes())
+                } else if is_dir {
+                    full_buf.truncate(full_base);
+                    full_buf.push_str(&e.rel);
+                    ix.advance_cursors(&mut cursors, full_buf.as_bytes())
+                } else {
+                    ix.lookup_live(rel_prefix.as_bytes())
+                };
+                let keep = match hit {
+                    Some((si, id)) => {
+                        let meta = ix.segs[si].doc_meta(id);
+                        let flags = meta.flags;
+                        if meta.matches(e) {
+                            let k = flags & FLAG_BINARY == 0
+                                && (flags & (FLAG_ERROR | FLAG_OVERSIZE) != 0 || ok(si, id));
+                            cands += k as usize;
+                            k
+                        } else {
+                            stale += 1;
+                            true
+                        }
+                    }
+                    None => {
                         stale += 1;
                         true
                     }
+                };
+                if keep {
+                    out.push(Target {
+                        path: e.path.clone(),
+                        rel: e.rel.clone(),
+                    });
                 }
-                None => {
-                    stale += 1;
-                    true
-                }
-            };
-            if keep {
-                out.push(Target {
-                    path: e.path.clone(),
-                    rel: e.rel.clone(),
-                });
             }
+            stats.stale_files = Some(stale);
+        } else {
+            // Parallel in-flight freshness check: validate each walked entry directly
+            // on the walker threads so non-matching clean files never allocate a Target
+            // and the full tree is never materialized or sorted in memory.
+            use std::sync::Mutex;
+            struct Acc {
+                out: Vec<Target>,
+                considered: usize,
+                cands: usize,
+                stale: usize,
+            }
+            struct Worker<'a> {
+                shared: &'a Mutex<Acc>,
+                out: Vec<Target>,
+                full_buf: String,
+                full_base: usize,
+                considered: usize,
+                cands: usize,
+                stale: usize,
+            }
+            impl Drop for Worker<'_> {
+                fn drop(&mut self) {
+                    if let Ok(mut g) = self.shared.lock() {
+                        g.out.append(&mut self.out);
+                        g.considered += self.considered;
+                        g.cands += self.cands;
+                        g.stale += self.stale;
+                    }
+                }
+            }
+            let shared = Mutex::new(Acc {
+                out: Vec::new(),
+                considered: 0,
+                cands: 0,
+                stale: 0,
+            });
+            crate::walk::visit_files(
+                root,
+                walk_opts,
+                filter,
+                || {
+                    let full_buf = if !rel_prefix.is_empty() && is_dir {
+                        let mut s = String::with_capacity(rel_prefix.len() + 64);
+                        s.push_str(rel_prefix);
+                        s.push('/');
+                        s
+                    } else {
+                        String::new()
+                    };
+                    let full_base = full_buf.len();
+                    Worker {
+                        shared: &shared,
+                        out: Vec::new(),
+                        full_buf,
+                        full_base,
+                        considered: 0,
+                        cands: 0,
+                        stale: 0,
+                    }
+                },
+                |w, ent, rel, is_sym| {
+                    w.considered += 1;
+                    let hit = if rel_prefix.is_empty() {
+                        ix.lookup_live(rel.as_bytes())
+                    } else if is_dir {
+                        w.full_buf.truncate(w.full_base);
+                        w.full_buf.push_str(rel);
+                        ix.lookup_live(w.full_buf.as_bytes())
+                    } else {
+                        ix.lookup_live(rel_prefix.as_bytes())
+                    };
+                    let keep = match hit {
+                        Some((si, id)) => {
+                            let meta = ix.segs[si].doc_meta(id);
+                            let fs_meta = if walk_opts.follow && is_sym {
+                                std::fs::metadata(ent.path())
+                            } else {
+                                ent.metadata().map_err(std::io::Error::other)
+                            };
+                            let (size, mtime, (ctime, ino)) = match fs_meta {
+                                Ok(m) => (
+                                    m.len(),
+                                    crate::walk::mtime_ns(&m),
+                                    crate::walk::change_stamp(&m),
+                                ),
+                                Err(_) => (0, 0, (0, 0)),
+                            };
+                            if meta.matches_stat(mtime, size, ctime, ino) {
+                                let flags = meta.flags;
+                                let k = flags & FLAG_BINARY == 0
+                                    && (flags & (FLAG_ERROR | FLAG_OVERSIZE) != 0 || ok(si, id));
+                                w.cands += k as usize;
+                                k
+                            } else {
+                                w.stale += 1;
+                                true
+                            }
+                        }
+                        None => {
+                            w.stale += 1;
+                            true
+                        }
+                    };
+                    if keep {
+                        w.out.push(Target {
+                            path: ent.path().to_path_buf(),
+                            rel: rel.to_string(),
+                        });
+                    }
+                    ignore::WalkState::Continue
+                },
+            );
+            let acc = shared.into_inner().unwrap();
+            stats.files_considered += acc.considered;
+            stats.stale_files = Some(acc.stale);
+            cands = acc.cands;
+            out = acc.out;
         }
-        stats.stale_files = Some(stale);
     }
     stats.index_candidates = Some(cands);
     out

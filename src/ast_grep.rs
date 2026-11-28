@@ -1371,9 +1371,9 @@ mod imp {
         let targets: Vec<Target> = planned
             .files
             .into_iter()
-            .map(|c| Target {
-                path: c.path,
-                rel: c.shown,
+            .map(|c| {
+                let (path, rel) = c.into_parts();
+                Target { path, rel }
             })
             .collect();
 
