@@ -33,6 +33,9 @@ pub(crate) struct PatchCli {
     /// Print machine-readable JSON
     #[arg(long)]
     json: bool,
+    /// Omit unified diffs and print only the compact per-file summary (and new rev)
+    #[arg(short = 'q', long)]
+    quiet: bool,
 }
 
 pub(crate) fn run_patch(cli: PatchCli, cli_io: &mut CliIo<'_>) -> u8 {
@@ -51,14 +54,21 @@ pub(crate) fn run_patch(cli: PatchCli, cli_io: &mut CliIo<'_>) -> u8 {
     o.strip = cli.strip;
     o.apply = cli.apply;
     o.allow_syntax_errors = cli.allow_syntax_errors;
-    let resp = crate::patch::apply_patch(&o);
+    let mut resp = crate::patch::apply_patch(&o);
     if cli.json {
+        if cli.quiet {
+            for f in &mut resp.files {
+                f.diff.clear();
+            }
+        }
         let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
     } else {
-        for f in &resp.files {
-            let _ = write!(cli_io.out, "{}", f.diff);
+        if !cli.quiet {
+            for f in &resp.files {
+                let _ = write!(cli_io.out, "{}", f.diff);
+            }
         }
         let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
@@ -86,6 +96,15 @@ pub(crate) fn run_patch(cli: PatchCli, cli_io: &mut CliIo<'_>) -> u8 {
                 resp.mode,
                 resp.files.len()
             );
+            if cli.quiet {
+                for f in &resp.files {
+                    let (r, a) = (
+                        f.rev.as_deref().unwrap_or("-"),
+                        f.rev_after.as_deref().unwrap_or("-"),
+                    );
+                    let _ = writeln!(cli_io.err, "  {} ({}, rev {r} -> {a})", f.path, f.action);
+                }
+            }
         }
     }
     let _ = cli_io.out.flush();

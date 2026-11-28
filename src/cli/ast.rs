@@ -60,6 +60,9 @@ pub(crate) struct AstCli {
     /// Print machine-readable JSON
     #[arg(long)]
     json: bool,
+    /// Omit unified diffs on --rewrite and print only the compact summary
+    #[arg(short = 'q', long)]
+    quiet: bool,
     /// Print execution statistics to stderr
     #[arg(long, hide = true)]
     stats: bool,
@@ -84,13 +87,20 @@ pub(crate) fn run_ast(cli: AstCli, cli_io: &mut CliIo<'_>) -> u8 {
     opts.index = index_mode(cli.no_index, cli.trust_index);
     opts.index_dir = cli.index_dir;
 
-    let resp = search_ast(&opts);
+    let mut resp = search_ast(&opts);
     let _ = if cli.json {
+        if cli.quiet {
+            for d in &mut resp.diffs {
+                d.diff.clear();
+            }
+        }
         serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out))
-    } else {
+    } else if !(cli.quiet && !resp.diffs.is_empty()) {
         print_ast_human(&resp, &mut cli_io.out)
+    } else {
+        Ok(())
     };
     let _ = cli_io.out.flush();
 

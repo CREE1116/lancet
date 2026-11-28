@@ -80,6 +80,9 @@ pub(crate) struct EditCli {
     /// Print machine-readable JSON
     #[arg(long)]
     json: bool,
+    /// Omit unified diffs and print only the compact summary (and new rev)
+    #[arg(short = 'q', long)]
+    quiet: bool,
 }
 
 pub(crate) fn run_edit(cli: EditCli, cli_io: &mut CliIo<'_>) -> u8 {
@@ -99,11 +102,11 @@ pub(crate) fn run_edit(cli: EditCli, cli_io: &mut CliIo<'_>) -> u8 {
                 opts.rev = one.rev.clone();
                 opts.apply = cli.apply;
                 opts.allow_syntax_errors = cli.allow_syntax_errors;
-                return report_edit(&edit_file(&opts), cli.json, cli_io);
+                return report_edit(edit_file(&opts), cli.json, cli.quiet, cli_io);
             }
         }
         let resp = crate::edit_cmd::edit_files(&files, cli.apply, cli.allow_syntax_errors);
-        return report_multi_edit(&resp, cli.json, cli_io);
+        return report_multi_edit(resp, cli.json, cli.quiet, cli_io);
     }
     let Some(path) = cli.path.clone() else {
         return cli_invalid(
@@ -156,21 +159,29 @@ pub(crate) fn run_edit(cli: EditCli, cli_io: &mut CliIo<'_>) -> u8 {
     opts.rev = cli.rev;
     opts.apply = cli.apply;
     opts.allow_syntax_errors = cli.allow_syntax_errors;
-    report_edit(&edit_file(&opts), cli.json, cli_io)
+    report_edit(edit_file(&opts), cli.json, cli.quiet, cli_io)
 }
 
 pub(crate) fn report_multi_edit(
-    resp: &crate::edit_cmd::MultiEditResponse,
+    mut resp: crate::edit_cmd::MultiEditResponse,
     json: bool,
+    quiet: bool,
     cli_io: &mut CliIo<'_>,
 ) -> u8 {
     if json {
-        let _ = serde_json::to_writer(&mut *cli_io.out, resp)
+        if quiet {
+            for f in &mut resp.files {
+                f.diff.clear();
+            }
+        }
+        let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
     } else {
-        for f in &resp.files {
-            let _ = write!(cli_io.out, "{}", f.diff);
+        if !quiet {
+            for f in &resp.files {
+                let _ = write!(cli_io.out, "{}", f.diff);
+            }
         }
         let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
@@ -207,16 +218,20 @@ pub(crate) fn report_multi_edit(
 }
 
 pub(crate) fn report_edit(
-    resp: &crate::edit_cmd::EditResponse,
+    mut resp: crate::edit_cmd::EditResponse,
     json: bool,
+    quiet: bool,
     cli_io: &mut CliIo<'_>,
 ) -> u8 {
     if json {
-        let _ = serde_json::to_writer(&mut *cli_io.out, resp)
+        if quiet {
+            resp.diff.clear();
+        }
+        let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
     } else {
-        if !resp.diff.is_empty() {
+        if !quiet && !resp.diff.is_empty() {
             let _ = write!(cli_io.out, "{}", resp.diff);
         }
         let _ = cli_io.out.flush();

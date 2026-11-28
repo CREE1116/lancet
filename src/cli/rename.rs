@@ -32,6 +32,9 @@ pub(crate) struct RenameCli {
     /// Print machine-readable JSON
     #[arg(long)]
     json: bool,
+    /// Omit unified diff and print only the compact summary (and new rev)
+    #[arg(short = 'q', long)]
+    quiet: bool,
 }
 
 pub(crate) fn run_rename(cli: RenameCli, cli_io: &mut CliIo<'_>) -> u8 {
@@ -60,13 +63,18 @@ pub(crate) fn run_rename(cli: RenameCli, cli_io: &mut CliIo<'_>) -> u8 {
         rev: cli.rev,
         apply: cli.apply,
     };
-    let resp = crate::rename::rename(&o);
+    let mut resp = crate::rename::rename(&o);
     if cli.json {
+        if cli.quiet {
+            resp.diff.clear();
+        }
         let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
     } else {
-        let _ = write!(cli_io.out, "{}", resp.diff);
+        if !cli.quiet {
+            let _ = write!(cli_io.out, "{}", resp.diff);
+        }
         let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
             let _ = writeln!(cli_io.err, "error: {}", err.message);
