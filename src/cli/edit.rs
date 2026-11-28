@@ -2,14 +2,18 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_edit(EditCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<EditCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_edit(cli, cli_io)
 }
 
 #[derive(Parser)]
 #[command(
     name = "lancet edit",
-    about = "Replace, delete, or insert lines addressed like `lancet read`, or exact text with --find (dry-run diff unless --apply)",
+    about = "Replace, delete, or insert lines addressed like `lancet read`, or exact text with --old-string (dry-run diff unless --apply)",
     group(ArgGroup::new("target").required(true).args(["lines", "symbol", "find", "edits"])),
     group(ArgGroup::new("op").args(["with", "with_file", "delete", "insert_before", "insert_after"]).conflicts_with("edits"))
 )]
@@ -78,15 +82,15 @@ pub(crate) struct EditCli {
     json: bool,
 }
 
-pub(crate) fn run_edit(cli: EditCli) -> ExitCode {
+pub(crate) fn run_edit(cli: EditCli, cli_io: &mut CliIo<'_>) -> u8 {
     if let Some(f) = &cli.edits {
-        let files = match read_text_arg(f)
+        let files = match read_text_arg(f, cli_io)
             .map_err(|e| format!("cannot read {}: {e}", f.display()))
             .and_then(|j| {
-                lancet::edit_cmd::parse_file_hunks(&j, cli.path.as_deref(), cli.rev.as_deref())
+                crate::edit_cmd::parse_file_hunks(&j, cli.path.as_deref(), cli.rev.as_deref())
             }) {
             Ok(fs) => fs,
-            Err(msg) => return cli_invalid(cli.json, &msg),
+            Err(msg) => return cli_invalid(cli.json, &msg, cli_io),
         };
         if let ([one], Some(p)) = (files.as_slice(), &cli.path) {
             if one.path == *p {
@@ -95,22 +99,23 @@ pub(crate) fn run_edit(cli: EditCli) -> ExitCode {
                 opts.rev = one.rev.clone();
                 opts.apply = cli.apply;
                 opts.allow_syntax_errors = cli.allow_syntax_errors;
-                return report_edit(&edit_file(&opts), cli.json);
+                return report_edit(&edit_file(&opts), cli.json, cli_io);
             }
         }
-        let resp = lancet::edit_cmd::edit_files(&files, cli.apply, cli.allow_syntax_errors);
-        return report_multi_edit(&resp, cli.json);
+        let resp = crate::edit_cmd::edit_files(&files, cli.apply, cli.allow_syntax_errors);
+        return report_multi_edit(&resp, cli.json, cli_io);
     }
     let Some(path) = cli.path.clone() else {
         return cli_invalid(
             cli.json,
             "give the file to edit (or --edits with a \"path\" in every hunk)",
+            cli_io,
         );
     };
     let target = match (&cli.lines, cli.symbol, cli.find) {
         (Some(l), _, _) => match parse_line_spec(l) {
             Ok((a, b)) => Target::Lines(a, b),
-            Err(msg) => return cli_invalid(cli.json, &msg),
+            Err(msg) => return cli_invalid(cli.json, &msg, cli_io),
         },
         (None, Some(s), _) => Target::Symbol(s),
         (None, None, Some(text)) => Target::Find {
@@ -125,9 +130,15 @@ pub(crate) fn run_edit(cli: EditCli) -> ExitCode {
     } else if let Some(t) = cli.with {
         Op::Replace(t)
     } else if let Some(f) = cli.with_file {
-        match read_text_arg(&f) {
+        match read_text_arg(&f, cli_io) {
             Ok(t) => Op::Replace(t),
-            Err(e) => return cli_invalid(cli.json, &format!("cannot read {}: {e}", f.display())),
+            Err(e) => {
+                return cli_invalid(
+                    cli.json,
+                    &format!("cannot read {}: {e}", f.display()),
+                    cli_io,
+                )
+            }
         }
     } else if let Some(t) = cli.insert_before {
         Op::InsertBefore(t)
@@ -136,7 +147,8 @@ pub(crate) fn run_edit(cli: EditCli) -> ExitCode {
     } else {
         return cli_invalid(
             cli.json,
-            "give one of --with, --with-file, --delete, --insert-before, --insert-after (or --edits)",
+            "give one of --new-string, --with-file, --delete, --insert-before, --insert-after (or --edits)",
+            cli_io,
         );
     };
 
@@ -144,30 +156,30 @@ pub(crate) fn run_edit(cli: EditCli) -> ExitCode {
     opts.rev = cli.rev;
     opts.apply = cli.apply;
     opts.allow_syntax_errors = cli.allow_syntax_errors;
-    report_edit(&edit_file(&opts), cli.json)
+    report_edit(&edit_file(&opts), cli.json, cli_io)
 }
 
 pub(crate) fn report_multi_edit(
-    resp: &lancet::edit_cmd::MultiEditResponse,
+    resp: &crate::edit_cmd::MultiEditResponse,
     json: bool,
-) -> ExitCode {
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
+    cli_io: &mut CliIo<'_>,
+) -> u8 {
     if json {
-        let _ = serde_json::to_writer(&mut out, resp)
+        let _ = serde_json::to_writer(&mut *cli_io.out, resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out));
+            .and_then(|_| writeln!(cli_io.out));
     } else {
         for f in &resp.files {
-            let _ = write!(out, "{}", f.diff);
+            let _ = write!(cli_io.out, "{}", f.diff);
         }
-        let _ = out.flush();
+        let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
-            eprintln!("error: {}", err.message);
+            let _ = writeln!(cli_io.err, "error: {}", err.message);
         } else if resp.status == Status::Empty {
-            eprintln!("[lancet edit] no change");
+            let _ = writeln!(cli_io.err, "[lancet edit] no change");
         } else {
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet edit] {}: {} file(s){}",
                 resp.mode,
                 resp.files.len(),
@@ -183,40 +195,43 @@ pub(crate) fn report_multi_edit(
                     f.rev_after.as_deref().unwrap_or("-"),
                 );
                 if resp.applied {
-                    eprintln!("  {}: rev {r} -> {a}", f.path);
+                    let _ = writeln!(cli_io.err, "  {}: rev {r} -> {a}", f.path);
                 } else {
-                    eprintln!("  {}: at rev {r} (afterwards {a})", f.path);
+                    let _ = writeln!(cli_io.err, "  {}: at rev {r} (afterwards {a})", f.path);
                 }
             }
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     exit(resp.status)
 }
 
-pub(crate) fn report_edit(resp: &lancet::edit_cmd::EditResponse, json: bool) -> ExitCode {
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
+pub(crate) fn report_edit(
+    resp: &crate::edit_cmd::EditResponse,
+    json: bool,
+    cli_io: &mut CliIo<'_>,
+) -> u8 {
     if json {
-        let _ = serde_json::to_writer(&mut out, resp)
+        let _ = serde_json::to_writer(&mut *cli_io.out, resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out));
+            .and_then(|_| writeln!(cli_io.out));
     } else {
         if !resp.diff.is_empty() {
-            let _ = write!(out, "{}", resp.diff);
+            let _ = write!(cli_io.out, "{}", resp.diff);
         }
-        let _ = out.flush();
+        let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
-            eprintln!("error: {}", err.message);
+            let _ = writeln!(cli_io.err, "error: {}", err.message);
         } else if resp.status == Status::Empty {
-            eprintln!("[lancet edit] no change");
+            let _ = writeln!(cli_io.err, "[lancet edit] no change");
         } else {
             let what = if resp.hunks.len() > 1 {
                 format!("{} hunks", resp.hunks.len())
             } else {
                 format!("lines {}-{}", resp.start_line, resp.end_line)
             };
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet edit] {}: {what} of {}; {}",
                 resp.mode,
                 resp.path,
@@ -224,6 +239,6 @@ pub(crate) fn report_edit(resp: &lancet::edit_cmd::EditResponse, json: bool) -> 
             );
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     exit(resp.status)
 }

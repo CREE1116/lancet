@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_rg(parse_rg(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_rg(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_rg(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -360,10 +364,12 @@ pub(crate) enum ArgKind {
 pub(crate) const PATH_MARK: &str = "\u{0}in:";
 
 /// `RgCli` plus the command-line position of every positional / --in / --in0 value.
-pub(crate) fn parse_rg(args: &[OsString]) -> RgCli {
+pub(crate) fn parse_rg(args: &[OsString], cli_io: &mut CliIo<'_>) -> Result<RgCli, u8> {
     use clap::{CommandFactory, FromArgMatches};
-    let m = RgCli::command().get_matches_from(args);
-    let mut cli = RgCli::from_arg_matches(&m).unwrap_or_else(|e| e.exit());
+    let m = RgCli::command()
+        .try_get_matches_from(args)
+        .map_err(|e| write_clap_error(e, cli_io))?;
+    let mut cli = RgCli::from_arg_matches(&m).map_err(|e| write_clap_error(e, cli_io))?;
     for (id, kind) in [
         ("args", ArgKind::Positional),
         ("in_files", ArgKind::In),
@@ -384,7 +390,7 @@ pub(crate) fn parse_rg(args: &[OsString]) -> RgCli {
         .filter_map(|id| m.indices_of(id).and_then(|ix| ix.max()).map(|i| (i, *id)))
         .max()
         .map(|(_, id)| id);
-    cli
+    Ok(cli)
 }
 
 const OUTPUT_MODES: [&str; 5] = [
@@ -395,19 +401,24 @@ const OUTPUT_MODES: [&str; 5] = [
     "files_without_match",
 ];
 
-pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
-    use lancet::rg::{list_files, parse_filesize, run, Case, RgOptions};
-    let fail = |msg: &str| {
-        eprintln!("lancet rg: {msg}");
-        ExitCode::from(2)
-    };
+pub(crate) fn run_rg(cli: RgCli, cli_io: &mut CliIo<'_>) -> u8 {
+    use crate::rg::{list_files, parse_filesize, run, Case, RgOptions};
+    macro_rules! fail {
+        ($msg:expr) => {{
+            let _ = writeln!(cli_io.err, "lancet rg: {}", $msg);
+            return 2;
+        }};
+    }
     if cli.version {
-        println!("lancet {}", env!("CARGO_PKG_VERSION"));
-        return ExitCode::SUCCESS;
+        let _ = writeln!(cli_io.out, "lancet {}", env!("CARGO_PKG_VERSION"));
+        return 0;
     }
     if cli.pcre2_version {
-        println!("PCRE2 is not available in this build of lancet.");
-        return ExitCode::from(1);
+        let _ = writeln!(
+            cli_io.out,
+            "PCRE2 is not available in this build of lancet."
+        );
+        return 1;
     }
     let refused = if cli.pcre2 || cli.engine.as_deref() == Some("pcre2") {
         Some("-P/--pcre2: lancet uses Rust regex only, which keeps matching linear-time and lets the index derive a sound trigram filter")
@@ -425,7 +436,7 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
         None
     };
     if let Some(why) = refused {
-        return fail(&format!("not supported: {why} (see docs/rg-parity.md)"));
+        fail!(format!("not supported: {why} (see docs/rg-parity.md)"));
     }
     let _ = (
         cli.auto_hybrid_regex,
@@ -453,25 +464,25 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
             && label != "none"
             && encoding_rs::Encoding::for_label(label.as_bytes()).is_none()
         {
-            return fail(&format!("unknown encoding '{label}'"));
+            fail!(format!("unknown encoding '{label}'"));
         }
     }
     if cli.type_list {
-        let b = match lancet::walk::types_builder(&cli.type_clear, &cli.type_add) {
+        let b = match crate::walk::types_builder(&cli.type_clear, &cli.type_add) {
             Ok(b) => b,
-            Err(e) => return fail(&e),
+            Err(e) => fail!(e),
         };
         for d in b.definitions() {
-            println!("{}: {}", d.name(), d.globs().join(", "));
+            let _ = writeln!(cli_io.out, "{}: {}", d.name(), d.globs().join(", "));
         }
-        return ExitCode::SUCCESS;
+        return 0;
     }
     init_threads(cli.threads);
     let mut patterns = cli.regexp.clone();
     for f in &cli.pattern_file {
-        match read_text_arg(f) {
+        match read_text_arg(f, cli_io) {
             Ok(t) => patterns.extend(t.lines().map(str::to_string)),
-            Err(e) => return fail(&format!("{}: {e}", f.display())),
+            Err(e) => fail!(format!("{}: {e}", f.display())),
         }
     }
     // Positional arguments and the paths listed by --in / --in0, in command-line order.
@@ -485,9 +496,9 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
                 } else {
                     &cli.in0_files[n]
                 };
-                let text = match read_text_arg(f) {
+                let text = match read_text_arg(f, cli_io) {
                     Ok(t) => t,
-                    Err(e) => return fail(&format!("{}: {e}", f.display())),
+                    Err(e) => fail!(format!("{}: {e}", f.display())),
                 };
                 let sep = if kind == ArgKind::In { '\n' } else { '\0' };
                 positional.extend(
@@ -503,7 +514,7 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
         // The first argument typed on the command line; a listed path is never the pattern.
         match positional.iter().position(|a| !a.starts_with(PATH_MARK)) {
             Some(i) => patterns.push(positional.remove(i)),
-            None => return fail("a pattern is required (or use --files / --type-list)"),
+            None => fail!("a pattern is required (or use --files / --type-list)"),
         }
     }
     let mut o = RgOptions::new(patterns);
@@ -558,21 +569,21 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
     let max_filesize = match cli.max_filesize.as_deref() {
         Some(s) => match parse_filesize(s) {
             Ok(v) => Some(v),
-            Err(e) => return fail(&e),
+            Err(e) => fail!(e),
         },
         None => None,
     };
     let color = match cli.color.as_deref() {
         None if cli.pretty => true,
         None | Some("auto") => {
-            io::stdout().is_terminal()
+            cli_io.is_tty
                 && std::env::var_os("NO_COLOR").is_none()
                 && std::env::var("TERM").as_deref() != Ok("dumb")
         }
         Some("always") | Some("ansi") => true,
         Some("never") => false,
         Some(other) => {
-            return fail(&format!(
+            fail!(format!(
                 "invalid --color value '{other}'; expected auto, always, ansi, or never"
             ))
         }
@@ -613,13 +624,13 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
     o.include_zero = cli.include_zero;
     o.stats = cli.stats;
     o.sort = match (cli.sort.as_deref(), cli.sortr.as_deref(), cli.sort_files) {
-        (_, Some(k), _) => match lancet::rg::SortBy::parse(k) {
+        (_, Some(k), _) => match crate::rg::SortBy::parse(k) {
             Ok(b) => Some((b, true)),
-            Err(e) => return fail(&e),
+            Err(e) => fail!(e),
         },
-        (Some(k), None, _) => match lancet::rg::SortBy::parse(k) {
+        (Some(k), None, _) => match crate::rg::SortBy::parse(k) {
             Ok(b) => Some((b, false)),
-            Err(e) => return fail(&e),
+            Err(e) => fail!(e),
         },
         (None, None, _) => None,
     };
@@ -640,7 +651,7 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
         follow: cli.follow,
         max_depth: cli.max_depth,
         max_filesize,
-        ignore: lancet::walk::IgnoreOpts {
+        ignore: crate::walk::IgnoreOpts {
             files: cli.ignore_file,
             no_vcs: cli.no_ignore_vcs,
             no_dot: cli.no_ignore_dot,
@@ -656,19 +667,17 @@ pub(crate) fn run_rg(cli: RgCli) -> ExitCode {
     o.index = index_mode(cli.no_index, cli.trust_index);
     o.index_dir = cli.index_dir;
 
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
     let res = if cli.files {
-        list_files(&o, &mut out)
+        list_files(&o, &mut *cli_io.out)
     } else {
-        run(&o, &mut out)
+        run(&o, &mut *cli_io.out)
     };
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     match res {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::from(1),
+        Ok(true) => 0,
+        Ok(false) => 1,
         // Already reported (paths that don't exist), like ripgrep: exit 2.
-        Err(msg) if msg.is_empty() => ExitCode::from(2),
-        Err(msg) => fail(&msg),
+        Err(msg) if msg.is_empty() => 2,
+        Err(msg) => fail!(msg),
     }
 }

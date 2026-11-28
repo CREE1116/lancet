@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_ast(AstCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<AstCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_ast(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -61,7 +65,7 @@ pub(crate) struct AstCli {
     stats: bool,
 }
 
-pub(crate) fn run_ast(cli: AstCli) -> ExitCode {
+pub(crate) fn run_ast(cli: AstCli, cli_io: &mut CliIo<'_>) -> u8 {
     init_threads(cli.threads);
     let mut opts = AstOptions::new(&cli.pattern, ".");
     opts.roots = cli.roots;
@@ -81,16 +85,14 @@ pub(crate) fn run_ast(cli: AstCli) -> ExitCode {
     opts.index_dir = cli.index_dir;
 
     let resp = search_ast(&opts);
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
     let _ = if cli.json {
-        serde_json::to_writer(&mut out, &resp)
+        serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out))
+            .and_then(|_| writeln!(cli_io.out))
     } else {
-        print_ast_human(&resp, &mut out)
+        print_ast_human(&resp, &mut cli_io.out)
     };
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
 
     if !cli.json && !resp.diffs.is_empty() {
         let total_rep: usize = resp.diffs.iter().map(|d| d.replacements).sum();
@@ -106,21 +108,24 @@ pub(crate) fn run_ast(cli: AstCli) -> ExitCode {
         } else {
             String::new()
         };
-        eprintln!(
+        let _ = writeln!(
+            cli_io.err,
             "[lancet ast] {action}: {total_rep} replacement(s) across {} file(s){skip_note}{hint}",
             resp.diffs.len()
         );
     } else if !cli.json && resp.truncated {
-        eprintln!(
+        let _ = writeln!(
+            cli_io.err,
             "[lancet ast] showing {} of {} matches",
             resp.returned, resp.matched
         );
     }
     for w in &resp.warnings {
-        eprintln!("[lancet ast] warning: {w}");
+        let _ = writeln!(cli_io.err, "[lancet ast] warning: {w}");
     }
     if cli.stats {
-        eprintln!(
+        let _ = writeln!(
+            cli_io.err,
             "[lancet ast] mode={} lang={} {}",
             resp.mode,
             resp.lang.as_deref().unwrap_or("-"),

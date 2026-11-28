@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_patch(PatchCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<PatchCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_patch(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -31,30 +35,34 @@ pub(crate) struct PatchCli {
     json: bool,
 }
 
-pub(crate) fn run_patch(cli: PatchCli) -> ExitCode {
+pub(crate) fn run_patch(cli: PatchCli, cli_io: &mut CliIo<'_>) -> u8 {
     let src = cli.patch.as_deref().unwrap_or(Path::new("-"));
-    let text = match read_text_arg(src) {
+    let text = match read_text_arg(src, cli_io) {
         Ok(t) => t,
-        Err(e) => return cli_invalid(cli.json, &format!("cannot read {}: {e}", src.display())),
+        Err(e) => {
+            return cli_invalid(
+                cli.json,
+                &format!("cannot read {}: {e}", src.display()),
+                cli_io,
+            )
+        }
     };
-    let mut o = lancet::patch::PatchOptions::new(text, &cli.root);
+    let mut o = crate::patch::PatchOptions::new(text, &cli.root);
     o.strip = cli.strip;
     o.apply = cli.apply;
     o.allow_syntax_errors = cli.allow_syntax_errors;
-    let resp = lancet::patch::apply_patch(&o);
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
+    let resp = crate::patch::apply_patch(&o);
     if cli.json {
-        let _ = serde_json::to_writer(&mut out, &resp)
+        let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out));
+            .and_then(|_| writeln!(cli_io.out));
     } else {
         for f in &resp.files {
-            let _ = write!(out, "{}", f.diff);
+            let _ = write!(cli_io.out, "{}", f.diff);
         }
-        let _ = out.flush();
+        let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
-            eprintln!("error: {}", err.message);
+            let _ = writeln!(cli_io.err, "error: {}", err.message);
         } else {
             let moved = resp
                 .files
@@ -72,13 +80,14 @@ pub(crate) fn run_patch(cli: PatchCli) -> ExitCode {
             } else {
                 " (re-run with --apply to write)"
             };
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet patch] {}: {} file(s){note}{hint}",
                 resp.mode,
                 resp.files.len()
             );
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     exit(resp.status)
 }

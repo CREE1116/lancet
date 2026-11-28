@@ -2,13 +2,17 @@
 //! lancet's `--tree`, `--dirs`, `--type-class`, `--json` and index modes.
 
 use super::*;
-use lancet::fd::{
+use crate::fd::{
     find_files, now_ns, parse_time, print_fd_human, CaseMode, FdEntry, FdOptions, OutputStyle,
     OwnerFilter, PatternMode, SizeFilter, Types,
 };
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_fd(FdCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<FdCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_fd(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -212,26 +216,28 @@ fn parse_size_arg(s: &str) -> Result<SizeFilter, String> {
 }
 
 /// An fd-style failure: message on stderr, exit 1 (fd's code for its own errors).
-fn fd_error(json: bool, msg: &str) -> ExitCode {
+fn fd_error(json: bool, msg: &str, cli_io: &mut CliIo<'_>) -> u8 {
     if json {
-        println!(
+        let _ = writeln!(
+            cli_io.out,
             "{}",
             serde_json::json!({ "status": "invalid_query", "error": { "message": msg } })
         );
     } else {
-        eprintln!("[lancet fd] error: {msg}");
+        let _ = writeln!(cli_io.err, "[lancet fd] error: {msg}");
     }
-    ExitCode::from(1)
+    1
 }
 
-pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
+pub(crate) fn run_fd(cli: FdCli, cli_io: &mut CliIo<'_>) -> u8 {
     init_threads(cli.threads);
     if cli.list_details || !cli.exec.is_empty() || !cli.exec_batch.is_empty() {
         let flag = if cli.list_details { "-l" } else { "-x/-X" };
-        eprintln!(
+        let _ = writeln!(
+            cli_io.err,
             "[lancet fd] error: {flag} is not supported: lancet doesn't run a process per result. Use `lancet fd -0 … | xargs -0 CMD` (or `xargs -0 ls -l`)."
         );
-        return ExitCode::from(2);
+        return 2;
     }
     if let Some(dir) = &cli.base_directory {
         if !dir.is_dir() || std::env::set_current_dir(dir).is_err() {
@@ -241,6 +247,7 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
                     "The '--base-directory' path '{}' is not a directory.",
                     dir.display()
                 ),
+                cli_io,
             );
         }
     }
@@ -254,6 +261,7 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
             return fd_error(
                 cli.json,
                 "with --search-path, only a pattern may be given as an argument",
+                cli_io,
             );
         }
         (cli.args.first().cloned(), cli.search_path.clone())
@@ -273,6 +281,7 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
                     "The search pattern '{p}' contains a path separator. fd matches names: use `lancet fd -g '{name}'{}` (or `--full-path` to match whole paths).",
                     if dir.is_empty() { String::new() } else { format!(" {dir}") }
                 ),
+                cli_io,
             );
         }
         if !cli.full_path && p.contains('/') {
@@ -281,6 +290,7 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
                 &format!(
                     "The search pattern '{p}' contains a path-separation character and will not lead to any search results.\n\nIf you want to search for all files inside the '{p}' directory, use a match-all pattern:\n\n  lancet fd . '{p}'\n\nInstead, if you want your pattern to match the full file path, use:\n\n  lancet fd --full-path '{p}'"
                 ),
+                cli_io,
             );
         }
     }
@@ -295,18 +305,21 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
         if pb.is_dir() {
             roots.push(pb);
         } else if !cli.json {
-            eprintln!("[lancet fd] error: Search path \"{p}\" is not a directory.");
+            let _ = writeln!(
+                cli_io.err,
+                "[lancet fd] error: Search path \"{p}\" is not a directory."
+            );
         }
     }
     if roots.is_empty() {
-        return fd_error(cli.json, "No valid search paths given.");
+        return fd_error(cli.json, "No valid search paths given.", cli_io);
     }
 
     let mut types = match Types::parse(&cli.types) {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("error: {e}");
-            return ExitCode::from(2);
+            let _ = writeln!(cli_io.err, "error: {e}");
+            return 2;
         }
     };
     if cli.dirs {
@@ -318,8 +331,8 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
         match FileType::parse(tc) {
             Some(ft) => file_types.push(ft),
             None => {
-                eprintln!("error: unknown --type-class `{tc}`");
-                return ExitCode::from(2);
+                let _ = writeln!(cli_io.err, "error: unknown --type-class `{tc}`");
+                return 2;
             }
         }
     }
@@ -327,11 +340,11 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
     let time = |s: &Option<String>| s.as_deref().map(|v| parse_time(v, now)).transpose();
     let (after, before) = match (time(&cli.changed_within), time(&cli.changed_before)) {
         (Ok(a), Ok(b)) => (a, b),
-        (Err(e), _) | (_, Err(e)) => return fd_error(cli.json, &e),
+        (Err(e), _) | (_, Err(e)) => return fd_error(cli.json, &e, cli_io),
     };
     let owner = match cli.owner.as_deref().map(OwnerFilter::parse).transpose() {
         Ok(o) => o,
-        Err(e) => return fd_error(cli.json, &e),
+        Err(e) => return fd_error(cli.json, &e, cli_io),
     };
 
     let mut opts = FdOptions::new(&roots[0]);
@@ -378,7 +391,7 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
         threads: cli.threads.unwrap_or(0),
         follow: cli.follow,
         one_file_system: cli.one_file_system,
-        ignore: lancet::walk::IgnoreOpts {
+        ignore: crate::walk::IgnoreOpts {
             files: cli.ignore_file.clone(),
             no_vcs: cli.no_ignore_vcs,
             no_parent: cli.no_ignore_parent,
@@ -391,7 +404,7 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
     opts.index_dir = cli.index_dir.clone();
     opts.need_meta = cli.json && cli.meta;
 
-    let resps: Vec<(PathBuf, lancet::fd::FdResponse)> = roots
+    let resps: Vec<(PathBuf, crate::fd::FdResponse)> = roots
         .iter()
         .map(|root| {
             let mut o = opts.clone();
@@ -401,10 +414,8 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
         .collect();
     let found = resps.iter().any(|(_, r)| r.total > 0);
     if cli.quiet {
-        return ExitCode::from(if found { 0 } else { 1 });
+        return if found { 0 } else { 1 };
     }
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
     let mut failed = false;
     if cli.json {
         let mut entries: Vec<FdEntry> = Vec::new();
@@ -416,7 +427,7 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
             truncated |= r.truncated;
             warnings.extend(r.warnings.iter().cloned());
             entries.extend(r.entries.iter().map(|e| FdEntry {
-                path: lancet::walk::display_path(root, &e.path),
+                path: crate::walk::display_path(root, &e.path),
                 ..e.clone()
             }));
         }
@@ -434,9 +445,9 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
             "warnings": warnings,
             "error": (!errors.is_empty()).then(|| serde_json::json!({ "message": errors.join("; ") })),
         });
-        let _ = serde_json::to_writer(&mut out, &body)
+        let _ = serde_json::to_writer(&mut *cli_io.out, &body)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out));
+            .and_then(|_| writeln!(cli_io.out));
     } else {
         let style = OutputStyle {
             explicit_root,
@@ -453,24 +464,29 @@ pub(crate) fn run_fd(cli: FdCli) -> ExitCode {
         for (root, r) in &resps {
             if let Some(err) = &r.error {
                 failed = true;
-                eprintln!("[lancet fd] error: {}", err.message);
+                let _ = writeln!(cli_io.err, "[lancet fd] error: {}", err.message);
             } else {
-                let _ = print_fd_human(r, root, cli.tree, &style, &mut out);
+                let _ = print_fd_human(r, root, cli.tree, &style, &mut cli_io.out);
             }
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     for (_, r) in &resps {
         for w in &r.warnings {
-            eprintln!("[lancet fd] warning: {w}");
+            let _ = writeln!(cli_io.err, "[lancet fd] warning: {w}");
         }
         if cli.stats {
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet fd] mode={} total={} returned={} elapsed_ms={:.2}",
                 r.mode, r.total, r.returned, r.elapsed_ms
             );
         }
     }
     // fd's exit codes: 0 whether or not anything matched, 1 for its own errors.
-    ExitCode::from(if failed { 1 } else { 0 })
+    if failed {
+        1
+    } else {
+        0
+    }
 }

@@ -11,9 +11,9 @@
 //! commands that write (`edit`, `patch`, `rename`, `index`, anything `--apply`).
 
 use serde_json::{json, Map, Value};
-use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
+use std::ffi::OsString;
+use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 
 const DEFAULT_PROTOCOL_VERSION: &str = "2025-03-26";
 const SUPPORTED_PROTOCOL_VERSIONS: &[&str] = &["2025-03-26", "2024-11-05"];
@@ -222,9 +222,20 @@ fn tool_result(content: Vec<Value>, is_error: bool) -> Value {
 /// Images a client can display, up to this size each (larger ones stay as their description).
 const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
 
+/// Arguments after the subcommand up to (and excluding) `--`.
+fn flags_before_sep(args: &[String]) -> &[String] {
+    let rest = args.get(1..).unwrap_or(&[]);
+    match rest.iter().position(|a| a == "--") {
+        Some(i) => &rest[..i],
+        None => rest,
+    }
+}
+
 /// The image files a `read` command names (without `--ocr`), with their MIME types.
 fn read_images(argv: &[String], cfg: &McpConfig) -> Vec<(PathBuf, &'static str)> {
-    if subcommand(argv).map(|c| c.name) != Some("read") || argv.iter().any(|a| a == "--ocr") {
+    if subcommand(argv).map(|c| c.name) != Some("read")
+        || flags_before_sep(argv).iter().any(|a| a == "--ocr")
+    {
         return Vec::new();
     }
     const TAKES_VALUE: &[&str] = &[
@@ -244,13 +255,23 @@ fn read_images(argv: &[String], cfg: &McpConfig) -> Vec<(PathBuf, &'static str)>
         "--budget-tokens",
     ];
     let mut out = Vec::new();
+    let mut after_sep = false;
     let mut it = argv.iter().skip(1);
     while let Some(a) = it.next() {
-        if TAKES_VALUE.contains(&a.as_str()) {
-            it.next();
-            continue;
+        if !after_sep {
+            if a == "--" {
+                after_sep = true;
+                continue;
+            }
+            if TAKES_VALUE.contains(&a.as_str()) {
+                it.next();
+                continue;
+            }
+            if a.starts_with('-') {
+                continue;
+            }
         }
-        if a.starts_with('-') || a.contains('!') {
+        if a.contains('!') {
             continue;
         }
         let path = cfg.root.join(a);
@@ -297,8 +318,9 @@ fn subcommand(args: &[String]) -> Option<&'static crate::commands::CommandSpec> 
 
 /// Why `args` is refused on a read-only server, if it is.
 fn read_only_refusal(args: &[String]) -> Option<String> {
-    let status_only =
-        subcommand(args).is_some_and(|c| c.name == "index") && args.iter().any(|a| a == "--status");
+    let flags = flags_before_sep(args);
+    let status_only = subcommand(args).is_some_and(|c| c.name == "index")
+        && flags.iter().any(|a| a == "--status");
     if let Some(cmd) = subcommand(args)
         .filter(|c| c.writes && !status_only)
         .map(|c| c.name)
@@ -307,9 +329,38 @@ fn read_only_refusal(args: &[String]) -> Option<String> {
             "`{cmd}` writes files; this MCP server is read-only"
         ));
     }
-    args.iter()
+    flags
+        .iter()
         .any(|a| a == "--apply")
         .then(|| "`--apply` writes files; this MCP server is read-only".to_string())
+}
+
+/// Build the final CLI argument list, injecting server defaults right after the
+/// subcommand so they stay ahead of any `--` separator.
+fn prepare_argv(argv: &[String], cfg: &McpConfig) -> Vec<String> {
+    let mut full = argv.to_vec();
+    if subcommand(argv).is_some_and(|c| c.searches) {
+        let flags = flags_before_sep(argv);
+        let has = |f: &str| flags.iter().any(|a| a == f);
+        let has_threads = flags.iter().any(|a| {
+            a == "-j"
+                || a == "--threads"
+                || a.starts_with("--threads=")
+                || (a.starts_with("-j") && a.len() > 2)
+        });
+        let mut inject = Vec::new();
+        if cfg.trust_index && !has("--trust-index") && !has("--no-index") {
+            inject.push("--trust-index".to_string());
+        }
+        if let Some(n) = cfg.threads.filter(|_| !has_threads) {
+            inject.push("-j".to_string());
+            inject.push(n.to_string());
+        }
+        if !inject.is_empty() {
+            full.splice(1..1, inject);
+        }
+    }
+    full
 }
 
 fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, bool), String> {
@@ -350,50 +401,39 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
             .ok_or("`max_output_bytes` must be a positive integer")?,
     };
 
-    let mut full = argv.clone();
-    let searching = subcommand(&argv).is_some_and(|c| c.searches);
-    if searching {
-        let has = |f: &str| argv.iter().any(|a| a == f);
-        if cfg.trust_index && !has("--trust-index") && !has("--no-index") {
-            full.push("--trust-index".into());
-        }
-        if let Some(n) = cfg.threads.filter(|_| !has("-j") && !has("--threads")) {
-            full.push("-j".into());
-            full.push(n.to_string());
-        }
-    }
+    let full = prepare_argv(&argv, cfg);
 
-    let mut child = Command::new(&cfg.exe)
-        .args(&full)
-        .current_dir(&cfg.root)
-        .stdin(if stdin.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("cannot run {}: {e}", cfg.exe.display()))?;
-    if let (Some(text), Some(mut pipe)) = (stdin, child.stdin.take()) {
-        // A separate thread so a command that writes before reading can't deadlock us.
-        std::thread::spawn(move || {
-            let _ = pipe.write_all(text.as_bytes());
-        });
+    // Run directly in-process (no fork/exec of the 40 MB binary per tool call).
+    // Switch cwd to `cfg.root` for the duration of the call and restore on drop
+    // so commands like `fd -C` never leak cwd across calls.
+    struct CwdGuard(Option<PathBuf>);
+    impl Drop for CwdGuard {
+        fn drop(&mut self) {
+            if let Some(orig) = &self.0 {
+                let _ = std::env::set_current_dir(orig);
+            }
+        }
     }
-    let mut stderr_pipe = child.stderr.take().unwrap();
-    let err_reader = std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        let _ = stderr_pipe.read_to_end(&mut buf);
-        buf
-    });
+    let orig_cwd = std::env::current_dir().ok();
+    if std::env::set_current_dir(&cfg.root).is_err() {
+        return Err(format!("cannot chdir to {}", cfg.root.display()));
+    }
+    let _guard = CwdGuard(orig_cwd);
+
+    let mut os_args = Vec::with_capacity(full.len() + 1);
+    os_args.push(OsString::from("lancet"));
+    os_args.extend(full.iter().map(OsString::from));
     let mut stdout = Vec::new();
-    if let Some(mut out) = child.stdout.take() {
-        let _ = out.read_to_end(&mut stdout);
-    }
-    let stderr = err_reader.join().unwrap_or_default();
-    let status = child.wait().map_err(|e| e.to_string())?;
-    let code = status.code().unwrap_or(2);
+    let mut stderr = Vec::new();
+    let code = {
+        let mut cli_io = crate::cli::CliIo {
+            out: &mut stdout,
+            err: &mut stderr,
+            stdin: stdin.as_deref(),
+            is_tty: false,
+        };
+        crate::cli::dispatch(&os_args, &mut cli_io) as i32
+    };
 
     let mut text = String::from_utf8_lossy(&stdout).into_owned();
     if text.len() > max_bytes {
@@ -417,7 +457,8 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
     // fd's codes differ: 0 even when nothing matched, 1 for its own errors
     // (except with -q, where 1 means nothing matched).
     let fd_quiet = |a: &String| matches!(a.as_str(), "-q" | "--quiet" | "--has-results");
-    let fd_error = argv.first().is_some_and(|c| c == "fd") && !argv.iter().any(fd_quiet);
+    let fd_error =
+        argv.first().is_some_and(|c| c == "fd") && !flags_before_sep(&argv).iter().any(fd_quiet);
     let error = code >= 2 || (code == 1 && fd_error);
     if code != 0 {
         text.push_str(&format!(
@@ -477,11 +518,27 @@ mod tests {
         }
         for r in [
             &["rg", "edit"][..],
+            &["rg", "--", "--apply", "src"],
             &["read", "a.rs"],
             &["ast", "$X", "--rewrite", "$X"],
             &["index", "--status"],
         ] {
             assert!(read_only_refusal(&v(r)).is_none(), "{r:?}");
         }
+    }
+
+    #[test]
+    fn prepare_argv_injects_flags_before_double_dash() {
+        let mut cfg = McpConfig::new(PathBuf::from("."));
+        cfg.trust_index = true;
+        cfg.threads = Some(4);
+        let got = prepare_argv(&v(&["rg", "--", "-foo", "src"]), &cfg);
+        assert_eq!(
+            got,
+            v(&["rg", "--trust-index", "-j", "4", "--", "-foo", "src"])
+        );
+        // Existing -j2 or --no-index before `--` is respected.
+        let got2 = prepare_argv(&v(&["rg", "-j2", "--no-index", "--", "-foo"]), &cfg);
+        assert_eq!(got2, v(&["rg", "-j2", "--no-index", "--", "-foo"]));
     }
 }

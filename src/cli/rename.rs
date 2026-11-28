@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_rename(RenameCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<RenameCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_rename(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -30,7 +34,7 @@ pub(crate) struct RenameCli {
     json: bool,
 }
 
-pub(crate) fn run_rename(cli: RenameCli) -> ExitCode {
+pub(crate) fn run_rename(cli: RenameCli, cli_io: &mut CliIo<'_>) -> u8 {
     // FILE:LINE[:COL]; the file name itself may contain ':'.
     let mut parts = cli.target.rsplitn(3, ':').collect::<Vec<_>>();
     parts.reverse();
@@ -43,10 +47,11 @@ pub(crate) fn run_rename(cli: RenameCli) -> ExitCode {
             return cli_invalid(
                 cli.json,
                 &format!("expected FILE:LINE or FILE:LINE:COL, got `{}`", cli.target),
+                cli_io,
             )
         }
     };
-    let o = lancet::rename::RenameOptions {
+    let o = crate::rename::RenameOptions {
         path: PathBuf::from(file),
         line,
         col,
@@ -55,18 +60,16 @@ pub(crate) fn run_rename(cli: RenameCli) -> ExitCode {
         rev: cli.rev,
         apply: cli.apply,
     };
-    let resp = lancet::rename::rename(&o);
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
+    let resp = crate::rename::rename(&o);
     if cli.json {
-        let _ = serde_json::to_writer(&mut out, &resp)
+        let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out));
+            .and_then(|_| writeln!(cli_io.out));
     } else {
-        let _ = write!(out, "{}", resp.diff);
-        let _ = out.flush();
+        let _ = write!(cli_io.out, "{}", resp.diff);
+        let _ = cli_io.out.flush();
         if let Some(err) = &resp.error {
-            eprintln!("error: {}", err.message);
+            let _ = writeln!(cli_io.err, "error: {}", err.message);
         } else {
             let comments = if resp.comment_mentions > 0 {
                 format!(
@@ -76,7 +79,8 @@ pub(crate) fn run_rename(cli: RenameCli) -> ExitCode {
             } else {
                 String::new()
             };
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet rename] {}: `{}` -> `{}`, {} site(s) in {}{comments}; {}",
                 resp.mode,
                 resp.old,
@@ -87,6 +91,6 @@ pub(crate) fn run_rename(cli: RenameCli) -> ExitCode {
             );
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
     exit(resp.status)
 }

@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_read(ReadCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<ReadCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_read(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -57,14 +61,14 @@ pub(crate) struct ReadCli {
     json: bool,
 }
 
-pub(crate) fn run_read(cli: ReadCli) -> ExitCode {
+pub(crate) fn run_read(cli: ReadCli, cli_io: &mut CliIo<'_>) -> u8 {
     let lines = match cli.lines.as_deref().map(parse_line_spec).transpose() {
         Ok(v) => v,
-        Err(msg) => return cli_invalid(cli.json, &msg),
+        Err(msg) => return cli_invalid(cli.json, &msg, cli_io),
     };
     let lines = match (cli.offset, cli.limit) {
         (None, None) => lines,
-        (_, Some(0)) => return cli_invalid(cli.json, "--limit must be at least 1"),
+        (_, Some(0)) => return cli_invalid(cli.json, "--limit must be at least 1", cli_io),
         (off, lim) => {
             let start = off.unwrap_or(1).max(1);
             Some((start, lim.map(|n| start + n - 1)))
@@ -73,17 +77,17 @@ pub(crate) fn run_read(cli: ReadCli) -> ExitCode {
     let pages = match cli.page.as_deref() {
         Some(raw) => match parse_line_spec(raw) {
             Ok((s, e_opt)) => Some((s, e_opt.unwrap_or(s))),
-            Err(msg) => return cli_invalid(cli.json, &msg),
+            Err(msg) => return cli_invalid(cli.json, &msg, cli_io),
         },
         None => None,
     };
     let rows = match cli.rows.as_deref().map(parse_line_spec).transpose() {
         Ok(v) => v,
-        Err(msg) => return cli_invalid(cli.json, &msg),
+        Err(msg) => return cli_invalid(cli.json, &msg, cli_io),
     };
     let cols = match cli.cols.as_deref().map(parse_col_spec).transpose() {
         Ok(v) => v,
-        Err(msg) => return cli_invalid(cli.json, &msg),
+        Err(msg) => return cli_invalid(cli.json, &msg, cli_io),
     };
 
     let mut opts = ReadOptions::new(&cli.target[0]);
@@ -107,8 +111,6 @@ pub(crate) fn run_read(cli: ReadCli) -> ExitCode {
             read_file_range(&o)
         })
         .collect();
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
     let multi = resps.len() > 1;
     let code = Status::exit_code;
     let worst = resps.iter().map(|r| code(r.status)).max().unwrap_or(0);
@@ -119,30 +121,31 @@ pub(crate) fn run_read(cli: ReadCli) -> ExitCode {
                 .max_by_key(|r| code(r.status))
                 .map(|r| r.status);
             serde_json::to_writer(
-                &mut out,
+                &mut *cli_io.out,
                 &serde_json::json!({"status": status, "results": resps}),
             )
         } else {
-            serde_json::to_writer(&mut out, &resps[0])
+            serde_json::to_writer(&mut *cli_io.out, &resps[0])
         }
         .map_err(io::Error::other)
-        .and_then(|_| writeln!(out));
+        .and_then(|_| writeln!(cli_io.out));
     } else {
         for (i, resp) in resps.iter().enumerate() {
             if multi && i > 0 {
-                let _ = writeln!(out);
+                let _ = writeln!(cli_io.out);
             }
-            let _ = print_read_human(resp, cli.raw, &mut out);
+            let _ = print_read_human(resp, cli.raw, &mut cli_io.out);
         }
     }
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
 
     if !cli.json {
         for (resp, img) in resps
             .iter()
             .filter_map(|r| r.image.as_ref().map(|i| (r, i)))
         {
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet read] {} is an image ({} KB). The CLI prints text: look at it with an image-capable tool (the `lancet` MCP tool returns it), or pass --ocr for its text",
                 resp.path,
                 img.bytes.div_ceil(1024)
@@ -152,7 +155,8 @@ pub(crate) fn run_read(cli: ReadCli) -> ExitCode {
             .iter()
             .filter(|r| r.status == Status::Empty && r.lines.is_empty())
         {
-            eprintln!(
+            let _ = writeln!(
+                cli_io.err,
                 "[lancet read] {}: nothing in that range (the file has {} lines)",
                 resp.path, resp.total_lines
             );
@@ -165,12 +169,14 @@ pub(crate) fn run_read(cli: ReadCli) -> ExitCode {
                     String::new()
                 };
                 if cli.budget_tokens.is_some() {
-                    eprintln!(
+                    let _ = writeln!(
+                        cli_io.err,
                         "[lancet read] {which}truncated at ~{} tokens (resume with --lines {next}:)",
                         resp.estimated_tokens
                     );
                 } else {
-                    eprintln!(
+                    let _ = writeln!(
+                        cli_io.err,
                         "[lancet read] {which}showing lines {}-{} of {}: continue with --offset {next}, or `lancet outline {}` to see its declarations",
                         resp.start_line, resp.end_line, resp.total_lines, resp.path
                     );
@@ -178,5 +184,5 @@ pub(crate) fn run_read(cli: ReadCli) -> ExitCode {
             }
         }
     }
-    ExitCode::from(worst)
+    worst
 }

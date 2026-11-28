@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_mcp(McpCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<McpCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_mcp(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -26,16 +30,16 @@ pub(crate) struct McpCli {
     threads: Option<usize>,
 }
 
-pub(crate) fn run_mcp(cli: McpCli) -> ExitCode {
-    let mut cfg = lancet::mcp::McpConfig::new(cli.root);
+pub(crate) fn run_mcp(cli: McpCli, cli_io: &mut CliIo<'_>) -> u8 {
+    let mut cfg = crate::mcp::McpConfig::new(cli.root);
     cfg.read_only = cli.read_only;
     cfg.trust_index = cli.trust_index;
     cfg.threads = cli.threads;
-    match lancet::mcp::serve_stdio(cfg) {
-        Ok(()) => ExitCode::SUCCESS,
+    match crate::mcp::serve_stdio(cfg) {
+        Ok(()) => 0,
         Err(e) => {
-            eprintln!("lancet mcp: {e}");
-            ExitCode::from(2)
+            let _ = writeln!(cli_io.err, "lancet mcp: {e}");
+            2
         }
     }
 }

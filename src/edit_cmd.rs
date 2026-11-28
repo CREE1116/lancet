@@ -615,21 +615,24 @@ fn find_edits(
     let fix = |t: &str| t.replace("\r\n", "\n").replace('\n', eol);
     let needle = fix(text);
     if needle.is_empty() {
-        return Err("--find text is empty".into());
+        return Err("--old-string text is empty".into());
     }
     let line_of = |byte: usize| starts.partition_point(|&s| s <= byte);
     let hits: Vec<usize> = src.match_indices(&needle).map(|(at, _)| at).collect();
     if let Some(n) = count {
         if hits.len() != n {
             return Err(format!(
-                "expected {n} occurrence(s) of the --find text, found {}; nothing changed",
+                "expected {n} occurrence(s) of old_string, found {}; nothing changed",
                 hits.len()
             ));
         }
     }
     let all = all || count.is_some();
     match hits.len() {
-        0 => return Err("--find text does not occur in the file".into()),
+        0 => {
+            let hint = mismatch_hint(src, starts, &needle, eol);
+            return Err(format!("old_string does not occur in the file{hint}"));
+        }
         1 => {}
         n if !all => {
             let at: Vec<String> = hits
@@ -638,7 +641,7 @@ fn find_edits(
                 .map(|&h| line_of(h).to_string())
                 .collect();
             return Err(format!(
-                "--find text occurs {n} times (lines {}{}); add surrounding text to make it unique, or pass --all",
+                "old_string occurs {n} times (lines {}{}); add surrounding text to make it unique, or pass --replace-all",
                 at.join(", "),
                 if n > 5 { ", …" } else { "" }
             ));
@@ -666,6 +669,69 @@ fn find_edits(
             )
         })
         .collect())
+}
+
+/// For a multi-line `needle` that didn't match, locate its first non-empty line
+/// in `src` and pinpoint where it diverges so the caller doesn't have to re-read
+/// the file blind.
+fn mismatch_hint(src: &str, starts: &[usize], needle: &str, eol: &str) -> String {
+    let mut nlines = needle.split(eol);
+    let Some(first) = nlines.next() else {
+        return String::new();
+    };
+    if nlines.clone().next().is_none() || first.trim().is_empty() {
+        return String::new();
+    }
+    let line_of = |byte: usize| starts.partition_point(|&s| s <= byte);
+    let hits: Vec<usize> = src.match_indices(first).map(|(at, _)| at).take(6).collect();
+    match hits.len() {
+        0 => String::new(),
+        1 => {
+            let at = hits[0];
+            let start_line = line_of(at);
+            let mut pos = at + first.len();
+            for (idx, expected) in nlines.enumerate() {
+                let rest = match src[pos..].strip_prefix(eol) {
+                    Some(r) => {
+                        pos += eol.len();
+                        r
+                    }
+                    None => {
+                        return format!(
+                            " (first line matches at line {start_line}, diverges at line {})",
+                            start_line + idx + 1
+                        );
+                    }
+                };
+                let actual = rest.split(eol).next().unwrap_or(rest);
+                let matched = if expected.is_empty() {
+                    actual.is_empty()
+                } else {
+                    rest.starts_with(expected)
+                };
+                if !matched {
+                    return format!(
+                        " (first line matches at line {start_line}, diverges at line {})",
+                        start_line + idx + 1
+                    );
+                }
+                pos += expected.len();
+            }
+            format!(" (first line matches at line {start_line})")
+        }
+        _ => {
+            let lines: Vec<String> = hits
+                .iter()
+                .take(5)
+                .map(|&h| line_of(h).to_string())
+                .collect();
+            format!(
+                " (first line matches at lines {}{})",
+                lines.join(", "),
+                if hits.len() > 5 { ", …" } else { "" }
+            )
+        }
+    }
 }
 
 /// The byte edit for `op` on the whole lines `src[s..e]`, keeping the file's line
@@ -793,4 +859,31 @@ pub fn edit_files(
     }
     out.applied = true;
     finish(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn find_edits_reports_divergence_line_for_multiline_mismatch() {
+        let src = "fn alpha() {\n    let a = 1;\n    let b = 2;\n    let c = 3;\n}\n";
+        let starts = crate::change::line_starts(src);
+        let err = find_edits(
+            src,
+            &starts,
+            "fn alpha() {\n    let a = 1;\n    let b = 999;\n}",
+            false,
+            None,
+            &Op::Replace("".into()),
+            "\n",
+        )
+        .unwrap_err();
+        assert!(
+            err.contains("old_string does not occur")
+                && err.contains("first line matches at line 1")
+                && err.contains("diverges at line 3"),
+            "unexpected err: {err}"
+        );
+    }
 }

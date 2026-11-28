@@ -2,8 +2,12 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString]) -> ExitCode {
-    run_outline(OutlineCli::parse_from(args))
+pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+    let cli = match parse_cli::<OutlineCli>(args, cli_io) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    run_outline(cli, cli_io)
 }
 
 #[derive(Parser)]
@@ -41,7 +45,7 @@ pub(crate) struct OutlineCli {
     json: bool,
 }
 
-pub(crate) fn run_outline(cli: OutlineCli) -> ExitCode {
+pub(crate) fn run_outline(cli: OutlineCli, cli_io: &mut CliIo<'_>) -> u8 {
     init_threads(cli.threads);
     let resp = OutlineResponse::merge(
         cli.paths
@@ -62,19 +66,18 @@ pub(crate) fn run_outline(cli: OutlineCli) -> ExitCode {
             })
             .collect(),
     );
-    let stdout = io::stdout();
-    let mut out = io::BufWriter::new(stdout.lock());
     let _ = if cli.json {
-        serde_json::to_writer(&mut out, &resp)
+        serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
-            .and_then(|_| writeln!(out))
+            .and_then(|_| writeln!(cli_io.out))
     } else {
-        print_outline_human(&resp, &mut out)
+        print_outline_human(&resp, &mut cli_io.out)
     };
-    let _ = out.flush();
+    let _ = cli_io.out.flush();
 
     if !cli.json && resp.truncated {
-        eprintln!(
+        let _ = writeln!(
+            cli_io.err,
             "[lancet outline] output truncated to {} files",
             resp.files.len()
         );
