@@ -179,15 +179,16 @@ The five write commands (`edit`, `write`, `patch`, `rename`, `ast --rewrite`) wr
 **No loss without the index.**
 With `--no-index`, text search runs within a few percent of ripgrep (interleaved: −1% to +5%). The index is pure bonus.
 
-**Agents wander less.**
-In an A/B with the same model (big-pickle) on the same 8 tasks, the built-in side got ripgrep and a usage guide of the same length.
+**Agents get it right at least as often, and how much faster depends on the model.**
+The same 8 tasks were run with the built-in tools (plus ripgrep and a guide of about the same length) and with lancet, from the same model on each side ([results](https://github.com/CREE1116/lancet/blob/main/bench/results/agents-codex-0.2.0.md)):
 
-| | Correct | Time | Tool calls | Input tokens |
-|---|---|---|---|---|
-| Built-in tools + rg | 6/6 | 270 s | 105 | 985k |
-| lancet | 6/6 | **170 s** | **44** | **725k** |
+| Agent and model | Correct: built-in → lancet | Time | Tool calls |
+|---|---|---|---|
+| OpenCode, big-pickle (1 run per task) | 6/6 → 6/6 | 270 s → **170 s** | 105 → **44** |
+| Codex, gpt-5.6-sol and -luna (2 runs each) | 27/28 → **28/28** | 1,058 s → 1,060 s | 121 → 125 |
+| Codex, gpt-6.1-sol and -terra (2 runs each) | 28/28 → 28/28 | 1,014 s → 1,003 s | 102 → **92** |
 
-Finding one function's call sites among same-named methods and local variables went from 20 calls to 4; tracing a value went from 46 to 14. Each task ran once, so there is noise.
+With a weaker model lancet cut time by a third and tool calls by more than half. Strong models already use `rg` and `apply_patch` well, so time evens out; what remains is the trap tasks: finding one function's call sites among same-named methods and locals took lancet 2–5 tool calls per two runs (mostly one `refs` each) where the built-in side needed 4–7, and the built-in side once missed a site.
 
 **Accuracy is never given up.**
 The index only narrows candidates and the decision is made on the source. Freshness is checked every time. Writes refuse conflicts and change all files or none. The only path that can be wrong for the sake of speed is `--trust-index`, and it is on only when the caller names it.
