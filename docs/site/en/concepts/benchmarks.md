@@ -6,7 +6,7 @@ lede: "Every win and every loss measured on real repositories against ripgrep, z
 keywords: "benchmarks suite competitors zoekt tgrep grix aft tensor-grep probe linux llvm rust freshness"
 source: "https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.md"
 ---
-Measured on Apple M4 Pro (arm64 macOS), warm filesystem cache, median of 5 `hyperfine -N` runs. Text search outputs across `auto`, `--trust-index`, and `--no-index` were verified **byte-for-byte against `ripgrep 15.2`**.
+Measured on Apple M4 Pro (arm64 macOS), warm filesystem cache, median of 5 `hyperfine -N` runs. Text search outputs across `auto`, `--trust-index`, and `--no-index` were verified **byte-for-byte against `ripgrep 15.2`**. Re-run on 0.2.0 (2026-11-29, [`suite-0.2.0.json`](https://github.com/CREE1116/lancet/blob/main/bench/results/suite-0.2.0.json)): every mode still matched ripgrep on every query of all 8 codebases, with speedups within run-to-run noise of the charts below.
 
 ![Index build time, disk size, and peak RAM across 8 codebases: lancet vs zoekt.](diagram:bench-index-footprint.svg "4–25× faster index builds, 9–30× smaller disk footprint, 3.2–5.0× lower peak RAM than zoekt.")
 

@@ -146,6 +146,8 @@ lancet이 **이기지 못하는** 곳: 리터럴 없는 정규식(인덱스가 �
 
 위 차트들은 Apple M4 Pro(웜 캐시, `hyperfine` 5회 중앙값)에서 측정한 [`bench/results/suite-final.json`](./bench/results/suite-final.json)과 [`bench/results/failure_modes.json`](./bench/results/failure_modes.json) 데이터를 바탕으로 [`bench/readme_figures.py`](./bench/readme_figures.py)로 생성했습니다. 인덱스 없는 `--no-index` / `scan` 모드에서는 텍스트 검색이 ripgrep과 같은 속도이며, 위 배수는 인덱스에서 나옵니다.
 
+**0.2.0에서 다시 확인 (2026-11-29):** 0.2.0 빌드로 전체 스위트를 다시 돌렸습니다([`bench/results/suite-0.2.0.json`](./bench/results/suite-0.2.0.json)). 8개 코드베이스의 모든 쿼리에서 lancet의 모든 모드(auto, `--trust-index`, `--no-index`)가 ripgrep과 똑같이 출력했고, 희귀 리터럴의 ripgrep 대비 배수도 차트와 측정 잡음 범위 안에서 같았습니다(예: auto 모드 Linux 7.3배 → 7.1배, LLVM 7.7배 → 8.0배). 그 측정 중에는 기계가 더 바빴기 때문에 차트는 조용할 때 잰 값을 유지합니다. 인덱스 빌드 시간은 따로 번갈아 다시 쟀고 그대로입니다(Linux: 0.1.5와 0.2.0 모두 2.5초).
+
 <details>
 <summary><b>크레이트 소스 코퍼스 (파일 28,352개, 452.6 MiB) — 검색·탐색·AST·문서</b></summary>
 

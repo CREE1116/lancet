@@ -6,7 +6,7 @@ lede: "실제 저장소에서 ripgrep, zoekt, ast-grep, tgrep, grix, aft, probe�
 keywords: "벤치마크 suite competitors zoekt tgrep grix aft tensor-grep probe linux llvm rust 최신성"
 source: "https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.md"
 ---
-Apple M4 Pro(arm64 macOS), 웜 캐시, `hyperfine -N` 5회 중앙값 기준입니다. `auto`, `--trust-index`, `--no-index`의 모든 텍스트 출력은 **`ripgrep 15.2`와 바이트 단위로 대조**했습니다.
+Apple M4 Pro(arm64 macOS), 웜 캐시, `hyperfine -N` 5회 중앙값 기준입니다. `auto`, `--trust-index`, `--no-index`의 모든 텍스트 출력은 **`ripgrep 15.2`와 바이트 단위로 대조**했습니다. 0.2.0으로 다시 돌린 결과(2026-11-29, [`suite-0.2.0.json`](https://github.com/CREE1116/lancet/blob/main/bench/results/suite-0.2.0.json))에서도 8개 코드베이스의 모든 쿼리에서 모든 모드가 ripgrep과 같았고, 배수는 아래 차트와 측정 잡음 범위 안에서 같았습니다.
 
 ![8개 코드베이스에서 lancet과 zoekt의 인덱스 빌드 시간, 디스크 크기, 피크 메모리.](diagram:bench-index-footprint.ko.svg "zoekt 대비 빌드 4~25배 빠름, 디스크 9~30배 작음, 피크 RAM 3.2~5.0배 적음.")
 
