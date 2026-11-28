@@ -39,6 +39,8 @@ postings:       varint(count) + delta-varint 문서 ID
 > [!WARNING] Windows 플랫폼의 정직한 한계
 > Windows에서 Rust 표준 라이브러리는 `mtime`과 `size`만 안정적으로 노출합니다(`ctime_ns`, `ino`는 `0`). 따라서 Windows에서 파일 크기와 `mtime`을 함께 유지한 채 덮어쓰는 경우 `lancet index` 또는 `--no-index`를 실행해야 합니다.
 
+**auto 모드가 잡는 것과 놓칠 수 있는 것.** 평범한 편집, `git checkout`/`git stash`(파일을 새로 쓰므로 mtime과 ctime이 바뀜), 예전 mtime을 되돌리는 도구(`cp -p`, `tar -x`, `rsync -t`, ctime은 여전히 바뀜)는 모두 잡습니다. 놓칠 수 있는 경우는 위의 Windows 경우, ctime/inode를 고정값이나 재사용 값으로 주는 파일 시스템(일부 네트워크·FUSE·FAT 마운트, Windows와 같은 경우이며 클라이언트와 서버 시계가 다르면 racy 구간이 너무 짧을 수 있음), 그리고 의도적으로 디스크를 확인하지 않는 `--trust-index`입니다. 이럴 때는 변경 뒤 `lancet index`를 실행하거나 `--no-index`를 쓰세요.
+
 ## 동작 모드, 증분 동기화 & 자동 컴팩션 {#compaction}
 
 - **`auto` (기본값):** 메타데이터 stat 순회(8.7만 파일 약 100 ms) + 바뀐 파일만 라이브 스캔.
