@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://cree1116.github.io/lancet/">
 <meta property="og:title" content="lancet — find, read and change code at index speed">
 <meta property="og:description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 24 languages, exact reads, and rev-guarded edits.">
-<meta property="og:image" content="https://cree1116.github.io/lancet/assets/og-image.png">
+<meta property="og:image" content="https://cree1116.github.io/lancet/assets/og-image.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,10 +27,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="lancet — find, read and change code at index speed">
 <meta name="twitter:description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 24 languages, exact reads, and rev-guarded edits.">
-<meta name="twitter:image" content="https://cree1116.github.io/lancet/assets/og-image.png">
+<meta name="twitter:image" content="https://cree1116.github.io/lancet/assets/og-image.png?v=2">
 <meta name="twitter:image:alt" content="lancet — Find, read and change code at index speed.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 27 L24 6 l3 3 L8 28 Z' fill='%2336c2a0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 27 L19 5 h3.5 L10.5 27 Z' fill='%2336c2a0'/%3E%3Crect x='20' y='23' width='7' height='4' rx='1' fill='%2336c2a0' opacity='.55'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/site.css?v=10">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -55,20 +55,20 @@
 <nav>
   <div class="wrap">
     <a class="brand" href="#top" aria-label="lancet home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27 L24 6 l3 3 L8 28 Z" fill="currentColor" style="color:var(--accent)"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 27 L19 5 h3.5 L10.5 27 Z" fill="currentColor" style="color:var(--accent)"/><rect x="20" y="23" width="7" height="4" rx="1" fill="currentColor" style="color:var(--accent)" opacity=".55"/></svg>
       lancet
     </a>
     <div class="links">
-      <a href="#how">How it works</a>
-      <a href="#features" class="opt">Features</a>
+      <a href="#why" class="opt">Why lancet</a>
+      <a href="#try" class="opt">Try it</a>
       <a href="#bench" class="keep">Benchmarks</a>
       <a href="#start" class="opt">Get started</a>
       <a href="docs/" class="keep">Docs</a>
       <a href="ko/" class="keep" hreflang="ko" lang="ko">한국어</a>
     </div>
-    <a class="gh" href="https://github.com/CREE1116/lancet" target="_blank" rel="noopener">
+    <a class="gh" href="https://github.com/CREE1116/lancet" target="_blank" rel="noopener" aria-label="GitHub">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      GitHub
+      <span>GitHub</span>
     </a>
   </div>
 </nav>
@@ -104,93 +104,52 @@
   </div>
 </header>
 
-<section id="how">
+<section id="why">
   <div class="wrap">
-    <div class="eyebrow">How it works</div>
-    <h2>Three ideas, one binary.</h2>
-    <p class="lede">The index only decides which files <em>not</em> to open. Search, read and edit agree on every line number. Every write is a compare-and-swap.</p>
+    <div class="eyebrow">Why lancet</div>
+    <h2>Built for agents. Measured, not promised.</h2>
+    <p class="lede">Agents chain <code>rg</code>, <code>cat</code>, <code>sed</code> and <code>patch</code>, and the failures happen <em>between</em> the tools: line numbers drift, edits race, indexes go stale. lancet keeps every step in one process. Each number below comes from a script in the repository.</p>
+    <div class="stats">
+      <div class="stat"><b>0 / 800</b><span>updates lost</span><p>Four agents doing read → change → write back on the same files. With no lock or version check, 600 were lost. The same workflow with lancet's <code>--rev</code> check lost none: the loser gets <code>conflict</code> and retries.</p></div>
+      <div class="stat"><b>300 / 300</b><span>parity cases</span><p><code>lancet rg</code> and <code>lancet fd</code> print exactly what ripgrep and fd print (167 + 133 cases, in CI). The flags your model already knows just work.</p></div>
+      <div class="stat"><b>7–8×</b><span>faster than ripgrep</span><p>On Linux and LLVM, and never stale: files changed since indexing are scanned live. Up to 400× when you pass <code>--trust-index</code>.</p></div>
+      <div class="stat"><b>40 / 40</b><span>reads on the right line</span><p>Search a <code>.docx</code> with <code>rga</code>, read the hit's line with <code>pandoc</code>: 0 of 40 reads held the hit, because the two tools extract text differently. lancet's search and read share one extraction.</p></div>
+    </div>
+    <h3 class="sub-h">Tool chains fail between the steps</h3>
+    <table class="fail">
+      <thead><tr><th>Chain</th><th>What happened</th><th>lancet</th></tr></thead>
+      <tbody>
+        <tr><td><code>rg -n</code> → two <code>sed -i</code> edits</td><td>The second edit hit the <b class="bad">wrong line</b>; both exited 0</td><td><code>edit --edits</code> uses the original line numbers</td></tr>
+        <tr><td>4 agents: read → change → write back</td><td><b class="bad">600 of 800</b> updates lost, silently</td><td><code>edit --rev</code>: <b class="good">0 of 800</b> lost</td></tr>
+        <tr><td><code>patch -p1</code> with one stale hunk</td><td>One file changed, one rejected: <b class="bad">half-applied</b></td><td><code>patch</code>: nothing written, <code>conflict</code></td></tr>
+        <tr><td><code>sed</code> rename</td><td>Also rewrote comments and strings (<b class="bad">0.3–11.7%</b> of occurrences)</td><td><code>refs</code> / <code>ast</code> only touch code</td></tr>
+        <tr><td><code>rga</code> → <code>pandoc</code> on a <code>.docx</code></td><td><b class="bad">0 of 40</b> lines read held the hit</td><td><b class="good">40 of 40</b>: search and read share one extraction</td></tr>
+        <tr><td>zoekt right after editing 20 files</td><td>New text found in <b class="bad">0</b>, deleted text still found in <b class="bad">20</b></td><td>auto mode: <b class="good">20</b> and <b class="good">0</b></td></tr>
+        <tr><td><code>sed -i</code> / <code>perl -pi</code></td><td>Broke <b class="bad">hard links and symlinks</b>, lost mode <code>0640</code></td><td>Same file: links, mode and owner kept</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Each row was reproduced with the real tools by <a href="https://github.com/CREE1116/lancet/blob/main/bench/failure_modes.py"><code>bench/failure_modes.py</code></a>. <a href="https://github.com/CREE1116/lancet/blob/main/docs/why-one-tool.md">The full case for one tool →</a></p>
+  </div>
+</section>
 
-    <div class="explainer" id="explainer">
-      <div class="scene-tabs" role="tablist" aria-label="Explainer scenes">
-        <button class="scene-tab" role="tab" aria-selected="true" data-i="0"><b>01</b><span>Index speed, fresh results</span><i class="prog"></i></button>
-        <button class="scene-tab" role="tab" aria-selected="false" data-i="1"><b>02</b><span>One coordinate system</span><i class="prog"></i></button>
-        <button class="scene-tab" role="tab" aria-selected="false" data-i="2"><b>03</b><span>Agents never overwrite</span><i class="prog"></i></button>
+<section id="try">
+  <div class="wrap">
+    <div class="eyebrow">Try it</div>
+    <h2>Run it right here.</h2>
+    <p class="lede">A three-file Rust project and lancet's real output on it, recorded from the release binary by <a href="https://github.com/CREE1116/lancet/blob/main/scripts/record_playground.py"><code>scripts/record_playground.py</code></a>. Search, read, edit, then let a second agent write with the rev it read before.</p>
+    <div class="pg" id="pg" data-src="assets/playground.json" aria-label="Interactive lancet demo">
+      <div class="pg-files">
+        <div class="pg-tree" id="pg-tree" role="tablist" aria-label="Project files"></div>
+        <div class="pg-src" id="pg-src"></div>
+        <div class="pg-rev"><span id="pg-file"></span><span id="pg-rev"></span></div>
       </div>
-      <div class="stage">
-
-        <!-- Scene 1 -->
-        <div class="scene on" data-scene="0">
-          <div class="s-index">
-            <div>
-              <div class="q-pill"><span class="k">lancet</span> rg -l spin_lock</div><div style="font-size:12px;color:var(--text-3);margin-top:6px">Linux v6.12, measured</div>
-              <div class="grams" id="grams"></div>
-              <div class="counters">
-                <div class="counter"><span>files in the tree</span><b id="c-all">86,218</b></div>
-                <div class="counter"><span>opened and verified (9.1%)</span><b id="c-cand">0</b></div>
-                <div class="counter hit"><span>matching files (8.2%)</span><b id="c-hit">0</b></div>
-              </div>
-            </div>
-            <div>
-              <div class="files" id="files" aria-hidden="true"></div>
-              <div class="legend-row">
-                <span><i style="background:var(--bg-3)"></i>never opened</span>
-                <span><i style="background:color-mix(in srgb,var(--accent) 35%,var(--bg-3))"></i>opened, no match</span>
-                <span><i style="background:var(--accent)"></i>match</span>
-                <span><i style="background:var(--warn)"></i>edited after <code>lancet index</code></span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Scene 2 -->
-        <div class="scene" data-scene="1">
-          <div class="s-coord">
-            <div class="panel fade" data-at="1">
-              <h4>1 · search</h4>
-<pre><span class="dim2">$</span> lancet rg -w retries src
-<span class="t-path">src/net.rs</span>:<span class="mark">2</span>:    let retries = 3;
-<span class="t-path">src/net.rs</span>:3:    retries</pre>
-            </div>
-            <div class="panel fade" data-at="2">
-              <h4>2 · read — same line numbers</h4>
-<pre><span class="dim2">$</span> lancet read src/net.rs --json
-<span class="dim2">rev</span> e70d5a898f122a62
-<span class="ln">1 |</span> pub fn retry_limit() -> u32 {
-<span class="mark"><span class="ln">2 |</span>     let retries = 3;</span>
-<span class="ln">3 |</span>     retries
-<span class="ln">4 |</span> }</pre>
-            </div>
-            <div class="panel fade" data-at="3">
-              <h4>3 · edit — guarded by rev</h4>
-<pre><span class="dim2">$</span> lancet edit src/net.rs \
-    --old-string 'let retries = 3;' \
-    --new-string 'let retries = 5;' \
-    --rev e70d5a898f122a62 --apply
-<span class="del">-    let retries = 3;</span>
-<span class="add">+    let retries = 5;</span>
-<span class="dim2">applied: lines 2-2, rev</span> 1486bdffbc06c68f</pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Scene 3 -->
-        <div class="scene" data-scene="2">
-          <div class="s-agents">
-            <div class="filebox">src/net.rs <span class="rev" id="filerev">rev e70d…</span></div>
-            <div class="lanes">
-              <div class="lane"><div class="who">agent A</div><div class="track" id="laneA"></div></div>
-              <div class="lane"><div class="who">agent B</div><div class="track" id="laneB"></div></div>
-            </div>
-            <div class="versus fade" data-at="5">
-              <div class="vs badv"><small>4 agents, read → change → write back (plain files)</small><b>600 / 800</b><small>updates lost, every write exited 0</small></div>
-              <div class="vs goodv"><small>the same 4 agents with <code>lancet edit --rev</code></small><b>0 / 800</b><small>updates lost; losers got <code>conflict</code> and retried</small></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="caption" id="caption" aria-live="polite"></div>
-        <button class="play" id="play" aria-label="Pause animation">❚❚ pause</button>
+      <div class="term pg-term">
+        <div class="term-bar"><i></i><i></i><i></i><span>~/demo — lancet</span></div>
+        <pre id="pg-out" aria-live="polite"></pre>
+        <form class="pg-form" id="pg-form"><label for="pg-in">$</label><input id="pg-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type a command, or click one below"></form>
       </div>
+      <div class="pg-note" id="pg-note" aria-live="polite"></div>
+      <div class="pg-chips" id="pg-chips"></div>
     </div>
   </div>
 </section>
@@ -259,26 +218,6 @@
   </div>
 </section>
 
-<section id="why">
-  <div class="wrap">
-    <div class="eyebrow">Why one tool</div>
-    <h2>Tool chains fail between the steps.</h2>
-    <p class="lede">Each row was reproduced with the real tools by <a href="https://github.com/CREE1116/lancet/blob/main/bench/failure_modes.py"><code>bench/failure_modes.py</code></a>.</p>
-    <table class="fail">
-      <thead><tr><th>Chain</th><th>What happened</th><th>lancet</th></tr></thead>
-      <tbody>
-        <tr><td><code>rg -n</code> → two <code>sed -i</code> edits</td><td>The second edit hit the <b class="bad">wrong line</b>; both exited 0</td><td><code>edit --edits</code> uses the original line numbers</td></tr>
-        <tr><td>4 agents: read → change → write back</td><td><b class="bad">600 of 800</b> updates lost, silently</td><td><code>edit --rev</code>: <b class="good">0 of 800</b> lost</td></tr>
-        <tr><td><code>patch -p1</code> with one stale hunk</td><td>One file changed, one rejected: <b class="bad">half-applied</b></td><td><code>patch</code>: nothing written, <code>conflict</code></td></tr>
-        <tr><td><code>sed</code> rename</td><td>Also rewrote comments and strings (<b class="bad">0.3–11.7%</b> of occurrences)</td><td><code>refs</code> / <code>ast</code> only touch code</td></tr>
-        <tr><td><code>rga</code> → <code>pandoc</code> on a <code>.docx</code></td><td><b class="bad">0 of 40</b> lines read held the hit</td><td><b class="good">40 of 40</b>: search and read share one extraction</td></tr>
-        <tr><td>zoekt right after editing 20 files</td><td>New text found in <b class="bad">0</b>, deleted text still found in <b class="bad">20</b></td><td>auto mode: <b class="good">20</b> and <b class="good">0</b></td></tr>
-        <tr><td><code>sed -i</code> / <code>perl -pi</code></td><td>Broke <b class="bad">hard links and symlinks</b>, lost mode <code>0640</code></td><td>Same file: links, mode and owner kept</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
 <section id="start">
   <div class="wrap">
     <div class="eyebrow">Get started</div>
@@ -336,6 +275,6 @@ follow the lancet skill for read --rev -&gt; edit --apply.</pre>
 
 <!-- Optional zero-cookie analytics (GoatCounter): replace YOUR_CODE and uncomment -->
 <!-- <script data-goatcounter="https://YOUR_CODE.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script> -->
-<script src="assets/site.js?v=8"></script>
+<script src="assets/site.js?v=11"></script>
 </body>
 </html>

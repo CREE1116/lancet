@@ -534,7 +534,7 @@ def render_page(lang: str, page: dict, nav_order: list[str], groups: list[dict],
 <meta property="og:description" content="{esc(page['description'])}">
 <meta property="og:image" content="{og_img}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 27 L24 6 l3 3 L8 28 Z' fill='%2336c2a0'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 27 L19 5 h3.5 L10.5 27 Z' fill='%2336c2a0'/%3E%3Crect x='20' y='23' width='7' height='4' rx='1' fill='%2336c2a0' opacity='.55'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{rel_css}?v=1">
 </head>
 <body data-docs-root="{rel_docs_root}" data-search-url="{rel_search}">
@@ -545,7 +545,7 @@ def render_page(lang: str, page: dict, nav_order: list[str], groups: list[dict],
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 2.75Zm0 5A.75.75 0 0 1 1.75 7h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 7.75ZM1.75 12h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Z"/></svg>
     </button>
     <a class="doc-brand" href="{rel_home}">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27 L24 6 l3 3 L8 28 Z" fill="currentColor" style="color:var(--accent)"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 27 L19 5 h3.5 L10.5 27 Z" fill="currentColor" style="color:var(--accent)"/><rect x="20" y="23" width="7" height="4" rx="1" fill="currentColor" style="color:var(--accent)" opacity=".55"/></svg>
       lancet
     </a>
     <a class="doc-badge" href="{rel_url(out_file, docs_base / 'index.html')}">{docs_label}</a>
