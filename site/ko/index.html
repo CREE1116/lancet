@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://cree1116.github.io/lancet/assets/og-image-ko.png?v=2">
 <meta name="twitter:image:alt" content="lancet — 찾고, 읽고, 고치고. 인덱스로 훨씬 빠르게.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 27 L19 5 h3.5 L10.5 27 Z' fill='%2336c2a0'/%3E%3Crect x='20' y='23' width='7' height='4' rx='1' fill='%2336c2a0' opacity='.55'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../assets/site.css?v=10">
+<link rel="stylesheet" href="../assets/site.css?v=12">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -60,6 +60,7 @@
     </a>
     <div class="links">
       <a href="#why" class="opt">왜 lancet</a>
+      <a href="#how" class="opt">작동 원리</a>
       <a href="#try" class="opt">써 보기</a>
       <a href="#bench" class="keep">벤치마크</a>
       <a href="#start" class="opt">시작하기</a>
@@ -129,6 +130,97 @@
       </tbody>
     </table>
     <p class="note">모두 실제 도구로 재현한 결과입니다: <a href="https://github.com/CREE1116/lancet/blob/main/bench/failure_modes.py"><code>bench/failure_modes.py</code></a>. <a href="https://github.com/CREE1116/lancet/blob/main/docs/why-one-tool.ko.md">도구 하나여야 하는 이유 전체 →</a></p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">작동 원리</div>
+    <h2>핵심은 세 가지.</h2>
+    <p class="lede">인덱스는 <em>안 열어도 되는 파일</em>을 걸러낼 뿐입니다. 검색·읽기·편집은 줄 번호가 다 같습니다. 쓰기는 전부 compare-and-swap으로 합니다.</p>
+
+    <div class="explainer" id="explainer">
+      <div class="scene-tabs" role="tablist" aria-label="설명 장면">
+        <button class="scene-tab" role="tab" aria-selected="true" data-i="0"><b>01</b><span>빠른데 항상 최신</span><i class="prog"></i></button>
+        <button class="scene-tab" role="tab" aria-selected="false" data-i="1"><b>02</b><span>줄 번호가 어디서나 같다</span><i class="prog"></i></button>
+        <button class="scene-tab" role="tab" aria-selected="false" data-i="2"><b>03</b><span>덮어쓰기 없음</span><i class="prog"></i></button>
+      </div>
+      <div class="stage">
+
+        <!-- Scene 1 -->
+        <div class="scene on" data-scene="0">
+          <div class="s-index">
+            <div>
+              <div class="q-pill"><span class="k">lancet</span> rg -l spin_lock</div><div style="font-size:12px;color:var(--text-3);margin-top:6px">Linux v6.12 실측</div>
+              <div class="grams" id="grams"></div>
+              <div class="counters">
+                <div class="counter"><span>전체 파일</span><b id="c-all">86,218</b></div>
+                <div class="counter"><span>열어서 확인한 파일 (9.1%)</span><b id="c-cand">0</b></div>
+                <div class="counter hit"><span>실제로 걸린 파일 (8.2%)</span><b id="c-hit">0</b></div>
+              </div>
+            </div>
+            <div>
+              <div class="files" id="files" aria-hidden="true"></div>
+              <div class="legend-row">
+                <span><i style="background:var(--bg-3)"></i>열지 않음</span>
+                <span><i style="background:color-mix(in srgb,var(--accent) 35%,var(--bg-3))"></i>열었는데 없음</span>
+                <span><i style="background:var(--accent)"></i>찾음</span>
+                <span><i style="background:var(--warn)"></i><code>lancet index</code> 이후 수정됨</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scene 2 -->
+        <div class="scene" data-scene="1">
+          <div class="s-coord">
+            <div class="panel fade" data-at="1">
+              <h4>1 · 검색</h4>
+<pre><span class="dim2">$</span> lancet rg -w retries src
+<span class="t-path">src/net.rs</span>:<span class="mark">2</span>:    let retries = 3;
+<span class="t-path">src/net.rs</span>:3:    retries</pre>
+            </div>
+            <div class="panel fade" data-at="2">
+              <h4>2 · 읽기 — 줄 번호 그대로</h4>
+<pre><span class="dim2">$</span> lancet read src/net.rs --json
+<span class="dim2">rev</span> e70d5a898f122a62
+<span class="ln">1 |</span> pub fn retry_limit() -> u32 {
+<span class="mark"><span class="ln">2 |</span>     let retries = 3;</span>
+<span class="ln">3 |</span>     retries
+<span class="ln">4 |</span> }</pre>
+            </div>
+            <div class="panel fade" data-at="3">
+              <h4>3 · 편집 — rev가 맞을 때만</h4>
+<pre><span class="dim2">$</span> lancet edit src/net.rs \
+    --old-string 'let retries = 3;' \
+    --new-string 'let retries = 5;' \
+    --rev e70d5a898f122a62 --apply
+<span class="del">-    let retries = 3;</span>
+<span class="add">+    let retries = 5;</span>
+<span class="dim2">applied: lines 2-2, rev</span> 1486bdffbc06c68f</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scene 3 -->
+        <div class="scene" data-scene="2">
+          <div class="s-agents">
+            <div class="filebox">src/net.rs <span class="rev" id="filerev">rev e70d…</span></div>
+            <div class="lanes">
+              <div class="lane"><div class="who">에이전트 A</div><div class="track" id="laneA"></div></div>
+              <div class="lane"><div class="who">에이전트 B</div><div class="track" id="laneB"></div></div>
+            </div>
+            <div class="versus fade" data-at="5">
+              <div class="vs badv"><small>에이전트 4개가 읽고 → 고치고 → 그냥 덮어쓰기</small><b>600 / 800</b><small>업데이트 유실. 그런데 전부 종료 코드 0</small></div>
+              <div class="vs goodv"><small>같은 4개, <code>lancet edit --rev</code>로</small><b>0 / 800</b><small>유실 0. 진 쪽은 <code>conflict</code> 받고 다시 시도</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="caption" id="caption" aria-live="polite"></div>
+        <button class="play" id="play" aria-label="애니메이션 일시정지">❚❚ 일시정지</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -275,6 +367,6 @@ rg/fd/ast-grep/cat/sed 대신 lancet(lancet_* MCP 또는 CLI)을 쓰고,
 
 <!-- 선택: 쿠키 없는 무료 방문 통계 (GoatCounter): YOUR_CODE를 바꾸고 주석 해제 -->
 <!-- <script data-goatcounter="https://YOUR_CODE.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script> -->
-<script src="../assets/site.js?v=11"></script>
+<script src="../assets/site.js?v=12"></script>
 </body>
 </html>
