@@ -15,7 +15,7 @@ AI 코딩 에이전트는 셸 CLI, 의존성 없는 내장 stdio **Model Context
 | 플래그 | 기본값 | 정확한 동작 |
 | --- | --- | --- |
 | `--root <DIR>` | `.` | 명령을 실행할 디렉터리. 상대 경로의 기준입니다 (chroot/샌드박스가 **아님**; CLI처럼 절대 경로나 `..` 경로도 허용됨) |
-| `--read-only` | `false` | 쓰는 명령을 거절: `edit`, `patch`, `rename`, `index`, 그리고 `--apply`가 들어간 모든 호출 |
+| `--read-only` | `false` | 쓰는 명령을 거절: `edit`, `write`, `patch`, `rename`, `index` (`index --status` 제외), 그리고 `--apply`가 들어간 모든 호출 |
 | `--trust-index` | `false` | 검색(`rg`, `fd`, `ast`, `refs`)이 인덱스 모드를 직접 정하지 않으면 `--trust-index`를 붙임 |
 | `-j, --threads <NUM>` | CPU 코어 수 | 같은 검색들에 `-j NUM`을 붙임(직접 지정하지 않은 경우) |
 

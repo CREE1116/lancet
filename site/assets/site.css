@@ -42,6 +42,7 @@ html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 a { color: inherit; }
 html[lang="ko"] body { word-break: keep-all; overflow-wrap: anywhere; }
+html[lang="ko"] body { line-height: 1.72; letter-spacing: -0.01em; }
 html[lang="ko"] pre, html[lang="ko"] code { word-break: normal; overflow-wrap: normal; }
 code, pre, .mono { font-family: var(--mono); }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
@@ -251,6 +252,7 @@ td.num { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
 .fail td b.bad { color: var(--bad); font-weight: 650; }
 .fail td b.good { color: var(--good); font-weight: 650; }
 .fail code { font-size: 13px; }
+.fail tbody tr:hover, details.table tbody tr:hover { background: color-mix(in srgb, var(--bg-3) 50%, transparent); }
 
 /* quickstart */
 .qs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 36px; }
