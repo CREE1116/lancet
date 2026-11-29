@@ -54,4 +54,4 @@ Literals in the pattern (identifiers, keywords of 3+ bytes) are looked up in the
 | SQL | `sql` | Protobuf | `proto`, `protobuf` |
 | Nix | `nix` | | |
 
-`--lang cpp` also searches `.h` headers. `lancet refs` and `lancet outline` use the same grammars; `lancet rename` resolves scopes for Rust, Python, JavaScript, TypeScript/TSX and Go.
+`--lang cpp` also searches `.h` headers. `lancet refs` and `lancet outline` use the same grammars; `lancet rename` resolves scopes for Rust, Python, JavaScript, TypeScript/TSX, Go, C, C++, Java, C# and Kotlin.

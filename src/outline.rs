@@ -58,6 +58,8 @@ pub struct FileOutline {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub total_lines: Option<usize>,
     pub items: Vec<OutlineItem>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub omitted_items: usize,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -66,9 +68,15 @@ pub struct OutlineResponse {
     pub files: Vec<FileOutline>,
     pub total_items: usize,
     pub truncated: bool,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub omitted_files: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorInfo>,
     pub elapsed_ms: f64,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 impl OutlineResponse {
@@ -94,6 +102,7 @@ impl OutlineResponse {
             status,
             total_items: rs.iter().map(|r| r.total_items).sum(),
             truncated: rs.iter().any(|r| r.truncated),
+            omitted_files: rs.iter().map(|r| r.omitted_files).sum(),
             error: (!errors.is_empty()).then(|| ErrorInfo {
                 message: errors.join("; "),
                 pos: None,
@@ -103,15 +112,194 @@ impl OutlineResponse {
         }
     }
 
+    /// Selectively prune lower-priority items and files so the rendered outline
+    /// fits within `budget_tokens` (~4 bytes/token). Preserves top-level types
+    /// and functions across files via round-robin allocation before test/nested
+    /// items, and records omitted counts.
+    pub fn apply_budget(&mut self, budget_tokens: usize) {
+        let budget_bytes = budget_tokens.saturating_mul(4);
+        if budget_bytes == 0 || self.files.is_empty() {
+            return;
+        }
+        let total_est: usize = self
+            .files
+            .iter()
+            .map(|f| {
+                header_bytes(f)
+                    + if f.items.is_empty() {
+                        42
+                    } else {
+                        f.items.iter().map(item_bytes).sum::<usize>()
+                    }
+            })
+            .sum();
+        if total_est <= budget_bytes {
+            return;
+        }
+
+        // 1. Drop empty files first when over budget.
+        let before_files = self.files.len();
+        self.files.retain(|f| !f.items.is_empty());
+        self.omitted_files += before_files - self.files.len();
+        if self.files.is_empty() {
+            self.truncated = true;
+            self.total_items = 0;
+            return;
+        }
+
+        // 2. Rank files: non-test files with more top-level type/fn declarations first.
+        let mut file_order: Vec<usize> = (0..self.files.len()).collect();
+        file_order.sort_by_key(|&fi| {
+            let f = &self.files[fi];
+            let is_test = is_test_path(&f.path);
+            let top_priority = f.items.iter().filter(|it| item_tier(it) <= 1).count();
+            (is_test, std::cmp::Reverse(top_priority), fi)
+        });
+
+        // Reserve space for the footer note if we end up omitting anything.
+        let mut remaining = budget_bytes.saturating_sub(96);
+        let mut chosen_files: Vec<bool> = vec![false; self.files.len()];
+        let mut active_files: Vec<usize> = Vec::new();
+
+        // Ensure each selected file has room for its header + at least its top item.
+        for &fi in &file_order {
+            let f = &self.files[fi];
+            let min_cost = header_bytes(f)
+                + f.items
+                    .iter()
+                    .min_by_key(|it| item_tier(it))
+                    .map(item_bytes)
+                    .unwrap_or(0)
+                + 48; // room for potential omitted-items line
+            if min_cost <= remaining || active_files.is_empty() {
+                chosen_files[fi] = true;
+                active_files.push(fi);
+                remaining = remaining.saturating_sub(header_bytes(f));
+            }
+        }
+
+        // 3. Per selected file, order items by (tier, original index) and allocate
+        //    round-robin so one huge file cannot starve the rest of the repo.
+        let queues: Vec<Vec<usize>> = active_files
+            .iter()
+            .map(|&fi| {
+                let mut idxs: Vec<usize> = (0..self.files[fi].items.len()).collect();
+                idxs.sort_by_key(|&ii| (item_tier(&self.files[fi].items[ii]), ii));
+                idxs
+            })
+            .collect();
+        let mut cursors: Vec<usize> = vec![0; active_files.len()];
+        let mut kept: Vec<Vec<usize>> = vec![Vec::new(); active_files.len()];
+
+        loop {
+            let mut progressed = false;
+            for pos in 0..active_files.len() {
+                let fi = active_files[pos];
+                while cursors[pos] < queues[pos].len() {
+                    let ii = queues[pos][cursors[pos]];
+                    cursors[pos] += 1;
+                    let cost = item_bytes(&self.files[fi].items[ii]);
+                    if cost <= remaining || kept[pos].is_empty() {
+                        remaining = remaining.saturating_sub(cost);
+                        kept[pos].push(ii);
+                        progressed = true;
+                        break;
+                    }
+                }
+            }
+            if !progressed {
+                break;
+            }
+        }
+
+        // 4. Rebuild `self.files` in original path order, restoring line order per file.
+        let mut keep_map: Vec<Option<Vec<usize>>> = vec![None; self.files.len()];
+        for (pos, &fi) in active_files.iter().enumerate() {
+            let mut ks = std::mem::take(&mut kept[pos]);
+            ks.sort_unstable();
+            keep_map[fi] = Some(ks);
+        }
+        let mut new_files = Vec::with_capacity(active_files.len());
+        let mut new_total = 0usize;
+        for (fi, mut f) in self.files.drain(..).enumerate() {
+            if let Some(ks) = keep_map[fi].take() {
+                let orig = f.items.len();
+                let mut picked = Vec::with_capacity(ks.len());
+                let mut items = std::mem::take(&mut f.items);
+                let mut mask = vec![false; orig];
+                for idx in ks {
+                    mask[idx] = true;
+                }
+                for (idx, it) in items.drain(..).enumerate() {
+                    if mask[idx] {
+                        picked.push(it);
+                    }
+                }
+                f.omitted_items += orig - picked.len();
+                new_total += picked.len();
+                f.items = picked;
+                new_files.push(f);
+            } else {
+                self.omitted_files += 1;
+            }
+        }
+        self.files = new_files;
+        self.total_items = new_total;
+        self.truncated = true;
+    }
+
     fn failure(status: Status, message: String, elapsed_ms: f64) -> Self {
         OutlineResponse {
             status,
             files: Vec::new(),
             total_items: 0,
             truncated: false,
+            omitted_files: 0,
             error: Some(ErrorInfo { message, pos: None }),
             elapsed_ms,
         }
+    }
+}
+
+fn header_bytes(f: &FileOutline) -> usize {
+    f.path.len() + 24
+}
+
+fn item_bytes(it: &OutlineItem) -> usize {
+    let body = it
+        .signature
+        .as_ref()
+        .map(|s| s.len())
+        .unwrap_or_else(|| it.name.len() + it.detail.as_ref().map_or(0, |d| d.len() + 4));
+    it.depth * 2 + 16 + body + 12
+}
+
+fn is_test_path(p: &str) -> bool {
+    let lower = p.to_ascii_lowercase();
+    lower.contains("/test/")
+        || lower.contains("/tests/")
+        || lower.contains("/__tests__/")
+        || lower.starts_with("tests/")
+        || lower.starts_with("test/")
+        || lower.ends_with("_test.rs")
+        || lower.ends_with("_test.go")
+        || lower.ends_with(".test.ts")
+        || lower.ends_with(".spec.ts")
+        || lower.ends_with(".test.js")
+        || lower.ends_with(".spec.js")
+}
+
+fn item_tier(it: &OutlineItem) -> u8 {
+    let is_test_name = it.name.starts_with("test_") || it.name.ends_with("_test");
+    if is_test_name {
+        return 3;
+    }
+    match it.kind.as_str() {
+        "struct" | "class" | "interface" | "trait" | "enum" | "service" | "message" | "record"
+        | "object" | "module" | "namespace" | "table" | "impl" => 0,
+        "function" | "method" | "rpc" | "heading" | "view" if it.depth == 0 => 1,
+        "function" | "method" | "rpc" | "heading" => 2,
+        _ => 3,
     }
 }
 
@@ -180,6 +368,7 @@ fn extract_code_outline(path: &Path, bytes: &[u8]) -> Option<FileOutline> {
         file_type: FileType::Code,
         total_lines: Some(lines.len()),
         items,
+        omitted_items: 0,
     })
 }
 
@@ -223,6 +412,7 @@ fn extract_markdown_outline(bytes: &[u8]) -> FileOutline {
         file_type: FileType::Document,
         total_lines: Some(lines.len()),
         items,
+        omitted_items: 0,
     }
 }
 
@@ -246,6 +436,7 @@ fn extract_single_file(path: &Path, rel: String, ocr: bool) -> Option<FileOutlin
             file_type: ft,
             total_lines: None,
             items,
+            omitted_items: 0,
         });
     }
 
@@ -328,6 +519,7 @@ fn extract_single_file(path: &Path, rel: String, ocr: bool) -> Option<FileOutlin
         file_type: FileType::from_path(path),
         total_lines: Some(lines.len()),
         items,
+        omitted_items: 0,
     })
 }
 
@@ -419,6 +611,7 @@ fn build_outline_raw(opts: &OutlineOptions) -> OutlineResponse {
         files,
         total_items,
         truncated,
+        omitted_files: 0,
         error: None,
         elapsed_ms: ms(t0),
     }
@@ -457,10 +650,94 @@ pub fn print_outline_human(resp: &OutlineResponse, w: &mut impl Write) -> io::Re
                 writeln!(w, "{indent}{:<9} {}{loc}", it.kind, it.name)?;
             }
         }
+        if f.omitted_items > 0 {
+            writeln!(
+                w,
+                "  ... (+{} more items omitted by --budget-tokens)",
+                f.omitted_items
+            )?;
+        }
+    }
+    if resp.omitted_files > 0 {
+        writeln!(
+            w,
+            "\n... (+{} more files omitted by --budget-tokens; narrow PATH or raise --budget-tokens)",
+            resp.omitted_files
+        )?;
     }
     Ok(())
 }
 
 fn ms(t0: Instant) -> f64 {
     t0.elapsed().as_secs_f64() * 1000.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn make_item(kind: &str, name: &str, depth: usize) -> OutlineItem {
+        OutlineItem {
+            kind: kind.into(),
+            name: name.into(),
+            depth,
+            start_line: Some(1),
+            end_line: Some(10),
+            signature: Some(format!("{kind} {name}()")),
+            detail: None,
+        }
+    }
+
+    #[test]
+    fn budget_tokens_prefers_types_and_non_test_files() {
+        let mut resp = OutlineResponse {
+            status: Status::Complete,
+            files: vec![
+                FileOutline {
+                    path: "tests/big_test.rs".into(),
+                    file_type: FileType::Code,
+                    total_lines: Some(200),
+                    items: (0..10)
+                        .map(|i| make_item("function", &format!("test_case_{i}"), 0))
+                        .collect(),
+                    omitted_items: 0,
+                },
+                FileOutline {
+                    path: "src/core.rs".into(),
+                    file_type: FileType::Code,
+                    total_lines: Some(100),
+                    items: vec![
+                        make_item("struct", "Engine", 0),
+                        make_item("function", "run", 0),
+                        make_item("function", "test_internal", 0),
+                        make_item("key", "detail_a", 1),
+                    ],
+                    omitted_items: 0,
+                },
+                FileOutline {
+                    path: "src/empty.rs".into(),
+                    file_type: FileType::Code,
+                    total_lines: Some(5),
+                    items: vec![],
+                    omitted_items: 0,
+                },
+            ],
+            total_items: 14,
+            truncated: false,
+            omitted_files: 0,
+            error: None,
+            elapsed_ms: 0.0,
+        };
+
+        resp.apply_budget(55);
+        assert!(resp.truncated);
+        // Empty file dropped; src/core.rs preserved with its top-level struct/fn first.
+        let core = resp
+            .files
+            .iter()
+            .find(|f| f.path == "src/core.rs")
+            .expect("core.rs should be kept");
+        assert!(core.items.iter().any(|i| i.name == "Engine"));
+        assert!(resp.omitted_files >= 1);
+    }
 }

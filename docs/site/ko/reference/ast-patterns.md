@@ -54,4 +54,4 @@ source: "https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/r
 | SQL | `sql` | Protobuf | `proto`, `protobuf` |
 | Nix | `nix` | | |
 
-`--lang cpp`는 `.h` 헤더도 찾습니다. `lancet refs`와 `lancet outline`도 같은 문법을 쓰고, `lancet rename`은 Rust, Python, JavaScript, TypeScript/TSX, Go의 스코프를 해석합니다.
+`--lang cpp`는 `.h` 헤더도 찾습니다. `lancet refs`와 `lancet outline`도 같은 문법을 쓰고, `lancet rename`은 Rust, Python, JavaScript, TypeScript/TSX, Go, C, C++, Java, C#, Kotlin의 스코프를 해석합니다.

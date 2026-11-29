@@ -28,6 +28,9 @@ pub(crate) struct OutlineCli {
     /// Maximum number of files returned
     #[arg(long)]
     limit: Option<usize>,
+    /// Approximate token budget (~4 bytes/token); selectively keeps top-level types & functions across files
+    #[arg(long, value_name = "TOKENS")]
+    budget_tokens: Option<usize>,
     /// Include hidden files and directories
     #[arg(long)]
     hidden: bool,
@@ -47,7 +50,7 @@ pub(crate) struct OutlineCli {
 
 pub(crate) fn run_outline(cli: OutlineCli, cli_io: &mut CliIo<'_>) -> u8 {
     init_threads(cli.threads);
-    let resp = OutlineResponse::merge(
+    let mut resp = OutlineResponse::merge(
         cli.paths
             .iter()
             .map(|p| {
@@ -66,6 +69,9 @@ pub(crate) fn run_outline(cli: OutlineCli, cli_io: &mut CliIo<'_>) -> u8 {
             })
             .collect(),
     );
+    if let Some(budget) = cli.budget_tokens {
+        resp.apply_budget(budget);
+    }
     let _ = if cli.json {
         serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)

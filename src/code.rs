@@ -346,7 +346,7 @@ mod imp {
                 ("void __lancet_wrap__(void) {\n", "\n}"),
                 ("", ""),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::C),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -364,7 +364,7 @@ mod imp {
                 ("class __LancetWrap__ {\n", "\n};"),
                 ("", ""),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::C),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -409,7 +409,7 @@ mod imp {
                 ("class __LW {\n", "\n}"),
                 ("", ""),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Java),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -442,7 +442,7 @@ mod imp {
                 ("class __LW {\n", "\n}"),
                 ("", ""),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::CSharp),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -464,7 +464,7 @@ mod imp {
                 ("fun __lw() {\n", "\n}"),
                 ("", ""),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Kotlin),
             pattern_wrappers_semi: None,
         },
         LangSpec {

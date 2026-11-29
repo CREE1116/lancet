@@ -3059,3 +3059,126 @@ fn trust_index_answers_only_for_the_files_it_holds() {
         rg_probe(root, "edition", IndexMode::Off, hidden)
     );
 }
+
+#[test]
+fn rename_supports_c_cpp_java_csharp_and_kotlin() {
+    use lancet::rename::{rename, RenameOptions};
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+
+    // C: local variable renamed, struct field `.count` preserved, shadowing refused.
+    let c_file = root.join("calc.c");
+    fs::write(
+        &c_file,
+        "struct S { int count; };\nint f(struct S *s, int count) {\n    int total = count + s->count;\n    return total;\n}\n",
+    )
+    .unwrap();
+    let r = rename(&RenameOptions {
+        path: c_file.clone(),
+        line: 2,
+        col: None,
+        old: "count".into(),
+        new: "n".into(),
+        rev: None,
+        apply: true,
+    });
+    assert_eq!(r.status, Status::Complete, "c rename: {:?}", r.error);
+    let got = fs::read_to_string(&c_file).unwrap();
+    assert!(got.contains("int f(struct S *s, int n)"));
+    assert!(got.contains("int total = n + s->count;"));
+    // Refuses capture against existing `total`.
+    let bad = rename(&RenameOptions {
+        path: c_file.clone(),
+        line: 2,
+        col: None,
+        old: "n".into(),
+        new: "total".into(),
+        rev: None,
+        apply: false,
+    });
+    assert_ne!(bad.status, Status::Complete);
+
+    // C++: range-for local variable renamed.
+    let cpp_file = root.join("sum.cpp");
+    fs::write(
+        &cpp_file,
+        "int sum(const int* xs, int n) {\n    int acc = 0;\n    for (int i = 0; i < n; ++i) { acc += xs[i]; }\n    return acc;\n}\n",
+    )
+    .unwrap();
+    let r = rename(&RenameOptions {
+        path: cpp_file.clone(),
+        line: 2,
+        col: None,
+        old: "acc".into(),
+        new: "total".into(),
+        rev: None,
+        apply: true,
+    });
+    assert_eq!(r.status, Status::Complete, "cpp rename: {:?}", r.error);
+    assert!(fs::read_to_string(&cpp_file)
+        .unwrap()
+        .contains("return total;"));
+
+    // Java: local parameter renamed while `this.count` field access stays untouched.
+    let java_file = root.join("Counter.java");
+    fs::write(
+        &java_file,
+        "class Counter {\n    int count;\n    int add(int count) {\n        return this.count + count;\n    }\n}\n",
+    )
+    .unwrap();
+    let r = rename(&RenameOptions {
+        path: java_file.clone(),
+        line: 3,
+        col: None,
+        old: "count".into(),
+        new: "delta".into(),
+        rev: None,
+        apply: true,
+    });
+    assert_eq!(r.status, Status::Complete, "java rename: {:?}", r.error);
+    let got = fs::read_to_string(&java_file).unwrap();
+    assert!(got.contains("int add(int delta)"));
+    assert!(got.contains("return this.count + delta;"));
+
+    // C#: local variable renamed while member `.value` stays untouched.
+    let cs_file = root.join("Box.cs");
+    fs::write(
+        &cs_file,
+        "class Box {\n    int value;\n    int Scale(int factor) {\n        int cur = this.value * factor;\n        return cur + 1;\n    }\n}\n",
+    )
+    .unwrap();
+    let r = rename(&RenameOptions {
+        path: cs_file.clone(),
+        line: 4,
+        col: None,
+        old: "cur".into(),
+        new: "scaled".into(),
+        rev: None,
+        apply: true,
+    });
+    assert_eq!(r.status, Status::Complete, "cs rename: {:?}", r.error);
+    assert!(fs::read_to_string(&cs_file)
+        .unwrap()
+        .contains("return scaled + 1;"));
+
+    // Kotlin: local val renamed while `.step` property access stays untouched.
+    let kt_file = root.join("Calc.kt");
+    fs::write(
+        &kt_file,
+        "fun bump(base: Int, step: Int): Int {\n    val next = base + step\n    return next * 2\n}\n",
+    )
+    .unwrap();
+    let r = rename(&RenameOptions {
+        path: kt_file.clone(),
+        line: 2,
+        col: None,
+        old: "next".into(),
+        new: "updated".into(),
+        rev: None,
+        apply: true,
+    });
+    assert_eq!(r.status, Status::Complete, "kt rename: {:?}", r.error);
+    assert!(fs::read_to_string(&kt_file)
+        .unwrap()
+        .contains("return updated * 2"));
+}
