@@ -1,0 +1,5339 @@
+{
+ "stamp": "0.2.2+perf (Linux 20261129-1618, rest 20261129-1635)",
+ "env": {
+  "machine": "arm64 macOS-27.3-arm64-arm-64bit-Mach-O",
+  "runs": 5,
+  "tools": {
+   "lancet": "lancet 0.2.2",
+   "ripgrep": "ripgrep 16.0.0",
+   "ugrep": "ugrep 7.8.5 aarch64-apple-darwin27.0.0 +neon/AArch64; -P:pcre2jit; -z:zlib,bzip2,lzma,lz4,zstd,brotli,7z,tar/pax/cpio/zip",
+   "git": "git version 2.53.0",
+   "fd": "fd 10.5.2",
+   "ast-grep": "ast-grep 0.51.3",
+   "zoekt": "latest (go install)",
+   "hyperfine": "hyperfine 2.0.0"
+  }
+ },
+ "corpora": {
+  "linux": {
+   "tag": "v6.12",
+   "lang": "c",
+   "files": 86680,
+   "mib": 1408.3,
+   "lancet_index": {
+    "build_s": 3.29,
+    "peak_rss_mib": 406,
+    "size_mib": 171.9,
+    "segments": 15,
+    "noop_sync_ms": 123.45
+   },
+   "zoekt_index": {
+    "build_s": 80.79,
+    "peak_rss_mib": 1206,
+    "size_mib": 2907.9,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "PM_RESUME"
+     ],
+     "lines": 38,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 38,
+      "ugrep": 38,
+      "git grep": 38,
+      "zoekt": 38
+     },
+     "ms": {
+      "rg": {
+       "median": 981.64,
+       "mean": 979.45,
+       "stddev": 8.17,
+       "min": 969.67,
+       "max": 989.52,
+       "peak_rss_mib": 11.3
+      },
+      "lancet rg": {
+       "median": 100.78,
+       "mean": 100.78,
+       "stddev": 0.58,
+       "min": 100.16,
+       "max": 101.68,
+       "peak_rss_mib": 76.0
+      },
+      "lancet rg --trust-index": {
+       "median": 8.0,
+       "mean": 8.12,
+       "stddev": 0.35,
+       "min": 7.76,
+       "max": 8.58,
+       "peak_rss_mib": 75.4
+      },
+      "lancet rg --no-index": {
+       "median": 975.5,
+       "mean": 978.61,
+       "stddev": 11.14,
+       "min": 970.04,
+       "max": 997.65,
+       "peak_rss_mib": 80.1
+      },
+      "ugrep": {
+       "median": 725.17,
+       "mean": 727.94,
+       "stddev": 12.34,
+       "min": 715.97,
+       "max": 748.44,
+       "peak_rss_mib": 7.8
+      },
+      "git grep": {
+       "median": 1140.21,
+       "mean": 1138.18,
+       "stddev": 8.37,
+       "min": 1128.3,
+       "max": 1149.13,
+       "peak_rss_mib": 219.0
+      },
+      "zoekt": {
+       "median": 43.4,
+       "mean": 43.21,
+       "stddev": 0.42,
+       "min": 42.56,
+       "max": 43.6,
+       "peak_rss_mib": 200.7
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "spin_lock"
+     ],
+     "lines": 44826,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 44826,
+      "ugrep": 44826,
+      "git grep": 44828,
+      "zoekt": 44826
+     },
+     "ms": {
+      "rg": {
+       "median": 1000.73,
+       "mean": 997.39,
+       "stddev": 5.25,
+       "min": 989.45,
+       "max": 1001.37,
+       "peak_rss_mib": 11.2
+      },
+      "lancet rg": {
+       "median": 179.16,
+       "mean": 178.76,
+       "stddev": 1.05,
+       "min": 177.26,
+       "max": 179.72,
+       "peak_rss_mib": 111.9
+      },
+      "lancet rg --trust-index": {
+       "median": 88.44,
+       "mean": 87.54,
+       "stddev": 1.61,
+       "min": 84.9,
+       "max": 88.64,
+       "peak_rss_mib": 138.9
+      },
+      "lancet rg --no-index": {
+       "median": 976.72,
+       "mean": 973.51,
+       "stddev": 8.94,
+       "min": 961.0,
+       "max": 982.78,
+       "peak_rss_mib": 113.4
+      },
+      "ugrep": {
+       "median": 787.69,
+       "mean": 791.24,
+       "stddev": 9.27,
+       "min": 783.29,
+       "max": 805.72,
+       "peak_rss_mib": 7.9
+      },
+      "git grep": {
+       "median": 1114.52,
+       "mean": 1111.32,
+       "stddev": 14.13,
+       "min": 1089.34,
+       "max": 1123.73,
+       "peak_rss_mib": 215.9
+      },
+      "zoekt": {
+       "median": 123.54,
+       "mean": 115.59,
+       "stddev": 29.75,
+       "min": 82.54,
+       "max": 148.29,
+       "peak_rss_mib": 394.9
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "mutex_lock"
+     ],
+     "lines": 26188,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 26188,
+      "ugrep": 26188
+     },
+     "ms": {
+      "rg": {
+       "median": 987.46,
+       "mean": 991.53,
+       "stddev": 11.22,
+       "min": 979.65,
+       "max": 1007.44,
+       "peak_rss_mib": 11.1
+      },
+      "lancet rg": {
+       "median": 163.55,
+       "mean": 163.19,
+       "stddev": 2.03,
+       "min": 160.62,
+       "max": 165.55,
+       "peak_rss_mib": 95.8
+      },
+      "lancet rg --trust-index": {
+       "median": 72.64,
+       "mean": 71.96,
+       "stddev": 1.51,
+       "min": 69.38,
+       "max": 73.05,
+       "peak_rss_mib": 101.3
+      },
+      "lancet rg --no-index": {
+       "median": 964.57,
+       "mean": 961.8,
+       "stddev": 9.29,
+       "min": 948.39,
+       "max": 972.98,
+       "peak_rss_mib": 82.0
+      },
+      "ugrep": {
+       "median": 776.85,
+       "mean": 786.23,
+       "stddev": 19.28,
+       "min": 774.22,
+       "max": 819.57,
+       "peak_rss_mib": 7.8
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "spin_lock"
+     ],
+     "lines": 11360,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 11360,
+      "ugrep": 11360
+     },
+     "ms": {
+      "rg": {
+       "median": 978.44,
+       "mean": 985.63,
+       "stddev": 18.5,
+       "min": 966.36,
+       "max": 1008.71,
+       "peak_rss_mib": 11.4
+      },
+      "lancet rg": {
+       "median": 180.56,
+       "mean": 180.29,
+       "stddev": 3.09,
+       "min": 176.76,
+       "max": 184.19,
+       "peak_rss_mib": 112.8
+      },
+      "lancet rg --trust-index": {
+       "median": 92.16,
+       "mean": 90.35,
+       "stddev": 4.32,
+       "min": 84.47,
+       "max": 95.23,
+       "peak_rss_mib": 115.1
+      },
+      "lancet rg --no-index": {
+       "median": 971.94,
+       "mean": 968.38,
+       "stddev": 8.62,
+       "min": 958.92,
+       "max": 977.09,
+       "peak_rss_mib": 73.1
+      },
+      "ugrep": {
+       "median": 746.7,
+       "mean": 750.4,
+       "stddev": 15.13,
+       "min": 734.36,
+       "max": 774.79,
+       "peak_rss_mib": 7.9
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "\\w+_irqsave\\("
+     ],
+     "lines": 18377,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 18377,
+      "ugrep": 18377
+     },
+     "ms": {
+      "rg": {
+       "median": 997.66,
+       "mean": 1003.3,
+       "stddev": 11.33,
+       "min": 995.84,
+       "max": 1022.83,
+       "peak_rss_mib": 12.5
+      },
+      "lancet rg": {
+       "median": 136.91,
+       "mean": 136.97,
+       "stddev": 0.18,
+       "min": 136.82,
+       "max": 137.27,
+       "peak_rss_mib": 23.1
+      },
+      "lancet rg --trust-index": {
+       "median": 44.46,
+       "mean": 44.51,
+       "stddev": 1.04,
+       "min": 43.62,
+       "max": 46.21,
+       "peak_rss_mib": 17.6
+      },
+      "lancet rg --no-index": {
+       "median": 978.65,
+       "mean": 979.31,
+       "stddev": 14.01,
+       "min": 962.92,
+       "max": 1001.11,
+       "peak_rss_mib": 62.6
+      },
+      "ugrep": {
+       "median": 767.88,
+       "mean": 767.3,
+       "stddev": 10.83,
+       "min": 755.45,
+       "max": 780.41,
+       "peak_rss_mib": 24.5
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 9487,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 9487,
+      "ugrep": 9487
+     },
+     "ms": {
+      "rg": {
+       "median": 949.05,
+       "mean": 949.8,
+       "stddev": 13.76,
+       "min": 932.22,
+       "max": 966.47,
+       "peak_rss_mib": 13.7
+      },
+      "lancet rg": {
+       "median": 949.26,
+       "mean": 949.54,
+       "stddev": 7.04,
+       "min": 943.06,
+       "max": 960.33,
+       "peak_rss_mib": 81.2
+      },
+      "lancet rg --trust-index": {
+       "median": 953.61,
+       "mean": 950.57,
+       "stddev": 6.46,
+       "min": 942.13,
+       "max": 957.17,
+       "peak_rss_mib": 115.8
+      },
+      "lancet rg --no-index": {
+       "median": 946.18,
+       "mean": 945.99,
+       "stddev": 7.72,
+       "min": 933.74,
+       "max": 953.19,
+       "peak_rss_mib": 91.4
+      },
+      "ugrep": {
+       "median": 7116.06,
+       "mean": 7137.03,
+       "stddev": 62.39,
+       "min": 7061.87,
+       "max": 7210.51,
+       "peak_rss_mib": 49.6
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 987.48,
+       "mean": 985.12,
+       "stddev": 7.9,
+       "min": 972.49,
+       "max": 992.56,
+       "peak_rss_mib": 11.3
+      },
+      "lancet rg": {
+       "median": 96.16,
+       "mean": 96.51,
+       "stddev": 1.44,
+       "min": 94.67,
+       "max": 98.32,
+       "peak_rss_mib": 21.6
+      },
+      "lancet rg --trust-index": {
+       "median": 2.15,
+       "mean": 2.17,
+       "stddev": 0.07,
+       "min": 2.1,
+       "max": 2.28,
+       "peak_rss_mib": 5.0
+      },
+      "lancet rg --no-index": {
+       "median": 983.8,
+       "mean": 1024.98,
+       "stddev": 79.73,
+       "min": 965.22,
+       "max": 1150.6,
+       "peak_rss_mib": 85.1
+      },
+      "ugrep": {
+       "median": 858.66,
+       "mean": 839.08,
+       "stddev": 79.06,
+       "min": 755.11,
+       "max": 922.84,
+       "peak_rss_mib": 7.9
+      },
+      "git grep": {
+       "median": 1099.12,
+       "mean": 1101.23,
+       "stddev": 10.12,
+       "min": 1092.0,
+       "max": 1116.94,
+       "peak_rss_mib": 223.6
+      },
+      "zoekt": {
+       "median": 41.3,
+       "mean": 41.48,
+       "stddev": 0.62,
+       "min": 40.8,
+       "max": 42.38,
+       "peak_rss_mib": 175.2
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "spin_lock"
+     ],
+     "lines": 7021,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 7021
+     },
+     "ms": {
+      "rg": {
+       "median": 1076.83,
+       "mean": 1078.84,
+       "stddev": 9.42,
+       "min": 1066.11,
+       "max": 1091.65,
+       "peak_rss_mib": 11.0
+      },
+      "lancet rg": {
+       "median": 177.87,
+       "mean": 177.34,
+       "stddev": 3.24,
+       "min": 173.94,
+       "max": 181.97,
+       "peak_rss_mib": 105.3
+      },
+      "lancet rg --trust-index": {
+       "median": 85.61,
+       "mean": 85.83,
+       "stddev": 0.95,
+       "min": 84.82,
+       "max": 87.1,
+       "peak_rss_mib": 116.0
+      },
+      "lancet rg --no-index": {
+       "median": 984.05,
+       "mean": 982.79,
+       "stddev": 13.16,
+       "min": 965.3,
+       "max": 998.6,
+       "peak_rss_mib": 81.5
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "kmalloc($SZ, $FLAGS)",
+     "lancet_matches": 4913,
+     "lancet_status": "complete",
+     "ast_grep_matches": 4913,
+     "ms": {
+      "lancet ast": {
+       "median": 1561.28,
+       "mean": 1572.23,
+       "stddev": 134.7,
+       "min": 1443.35,
+       "max": 1712.08,
+       "peak_rss_mib": 94.7
+      },
+      "lancet ast --trust-index": {
+       "median": 1373.25,
+       "mean": 1395.54,
+       "stddev": 86.54,
+       "min": 1322.32,
+       "max": 1491.04,
+       "peak_rss_mib": 84.4
+      },
+      "lancet ast --no-index": {
+       "median": 1890.17,
+       "mean": 1916.42,
+       "stddev": 76.54,
+       "min": 1856.46,
+       "max": 2002.63,
+       "peak_rss_mib": 140.4
+      },
+      "ast-grep": {
+       "median": 8430.9,
+       "mean": 8350.97,
+       "stddev": 153.59,
+       "min": 8173.91,
+       "max": 8448.12,
+       "peak_rss_mib": 655.7
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if ($C) { $$$B }",
+     "lancet_matches": 473060,
+     "lancet_status": "complete",
+     "ast_grep_matches": 592005,
+     "ms": {
+      "lancet ast": {
+       "median": 11300.28,
+       "mean": 11555.77,
+       "stddev": 789.4,
+       "min": 10925.75,
+       "max": 12441.28,
+       "peak_rss_mib": 943.3
+      },
+      "lancet ast --trust-index": {
+       "median": 10601.56,
+       "mean": 10615.74,
+       "stddev": 232.96,
+       "min": 10390.19,
+       "max": 10855.46,
+       "peak_rss_mib": 952.0
+      },
+      "lancet ast --no-index": {
+       "median": 10296.77,
+       "mean": 10191.13,
+       "stddev": 325.48,
+       "min": 9825.95,
+       "max": 10450.67,
+       "peak_rss_mib": 1070.5
+      },
+      "ast-grep": {
+       "median": 10269.46,
+       "mean": 10133.77,
+       "stddev": 779.81,
+       "min": 9295.02,
+       "max": 10836.82,
+       "peak_rss_mib": 572.1
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e c",
+    "ms": {
+     "lancet fd": {
+      "median": 77.37,
+      "mean": 78.12,
+      "stddev": 2.71,
+      "min": 75.01,
+      "max": 82.35,
+      "peak_rss_mib": 23.1
+     },
+     "lancet fd --trust-index": {
+      "median": 18.4,
+      "mean": 18.77,
+      "stddev": 0.69,
+      "min": 18.23,
+      "max": 19.87,
+      "peak_rss_mib": 15.8
+     },
+     "fd": {
+      "median": 76.6,
+      "mean": 76.03,
+      "stddev": 1.1,
+      "min": 74.76,
+      "max": 77.17,
+      "peak_rss_mib": 11.9
+     }
+    }
+   }
+  },
+  "llvm": {
+   "tag": "llvmorg-19.1.0",
+   "lang": "cpp",
+   "files": 146319,
+   "mib": 1575.7,
+   "lancet_index": {
+    "build_s": 4.29,
+    "peak_rss_mib": 323,
+    "size_mib": 151.0,
+    "segments": 17,
+    "noop_sync_ms": 277.5
+   },
+   "zoekt_index": {
+    "build_s": 54.08,
+    "peak_rss_mib": 1214,
+    "size_mib": 3704.9,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "getNumSuccessors"
+     ],
+     "lines": 348,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 348,
+      "ugrep": 348,
+      "git grep": 348,
+      "zoekt": 341
+     },
+     "ms": {
+      "rg": {
+       "median": 1975.18,
+       "mean": 1981.65,
+       "stddev": 190.64,
+       "min": 1744.81,
+       "max": 2274.88,
+       "peak_rss_mib": 15.9
+      },
+      "lancet rg": {
+       "median": 223.17,
+       "mean": 218.12,
+       "stddev": 9.77,
+       "min": 206.06,
+       "max": 226.87,
+       "peak_rss_mib": 45.1
+      },
+      "lancet rg --trust-index": {
+       "median": 5.9,
+       "mean": 6.22,
+       "stddev": 0.5,
+       "min": 5.8,
+       "max": 6.81,
+       "peak_rss_mib": 21.0
+      },
+      "lancet rg --no-index": {
+       "median": 1867.5,
+       "mean": 1873.97,
+       "stddev": 13.4,
+       "min": 1862.42,
+       "max": 1892.8,
+       "peak_rss_mib": 42.6
+      },
+      "ugrep": {
+       "median": 1316.36,
+       "mean": 1318.08,
+       "stddev": 4.7,
+       "min": 1313.18,
+       "max": 1325.12,
+       "peak_rss_mib": 10.2
+      },
+      "git grep": {
+       "median": 2008.14,
+       "mean": 2080.41,
+       "stddev": 174.18,
+       "min": 1983.07,
+       "max": 2391.21,
+       "peak_rss_mib": 101.3
+      },
+      "zoekt": {
+       "median": 44.27,
+       "mean": 44.25,
+       "stddev": 0.74,
+       "min": 43.44,
+       "max": 45.41,
+       "peak_rss_mib": 198.5
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "getContext"
+     ],
+     "lines": 12703,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 12703,
+      "ugrep": 12703,
+      "git grep": 12703,
+      "zoekt": 12056
+     },
+     "ms": {
+      "rg": {
+       "median": 1904.46,
+       "mean": 1906.05,
+       "stddev": 69.71,
+       "min": 1810.09,
+       "max": 2006.21,
+       "peak_rss_mib": 16.2
+      },
+      "lancet rg": {
+       "median": 264.69,
+       "mean": 265.55,
+       "stddev": 7.68,
+       "min": 256.67,
+       "max": 277.32,
+       "peak_rss_mib": 45.8
+      },
+      "lancet rg --trust-index": {
+       "median": 54.18,
+       "mean": 54.56,
+       "stddev": 1.22,
+       "min": 53.3,
+       "max": 55.89,
+       "peak_rss_mib": 20.4
+      },
+      "lancet rg --no-index": {
+       "median": 1974.98,
+       "mean": 1963.36,
+       "stddev": 59.75,
+       "min": 1861.14,
+       "max": 2016.37,
+       "peak_rss_mib": 50.9
+      },
+      "ugrep": {
+       "median": 1485.15,
+       "mean": 1448.3,
+       "stddev": 94.78,
+       "min": 1335.15,
+       "max": 1537.23,
+       "peak_rss_mib": 10.3
+      },
+      "git grep": {
+       "median": 2067.99,
+       "mean": 2048.6,
+       "stddev": 59.46,
+       "min": 1960.15,
+       "max": 2111.76,
+       "peak_rss_mib": 102.0
+      },
+      "zoekt": {
+       "median": 58.36,
+       "mean": 59.13,
+       "stddev": 2.3,
+       "min": 57.13,
+       "max": 63.07,
+       "peak_rss_mib": 291.0
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "dyn_cast"
+     ],
+     "lines": 29547,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 29547,
+      "ugrep": 29547
+     },
+     "ms": {
+      "rg": {
+       "median": 1987.26,
+       "mean": 1990.09,
+       "stddev": 24.32,
+       "min": 1955.14,
+       "max": 2021.8,
+       "peak_rss_mib": 17.2
+      },
+      "lancet rg": {
+       "median": 247.97,
+       "mean": 251.79,
+       "stddev": 10.71,
+       "min": 241.64,
+       "max": 269.8,
+       "peak_rss_mib": 44.6
+      },
+      "lancet rg --trust-index": {
+       "median": 36.7,
+       "mean": 37.3,
+       "stddev": 0.9,
+       "min": 36.6,
+       "max": 38.54,
+       "peak_rss_mib": 27.1
+      },
+      "lancet rg --no-index": {
+       "median": 1955.95,
+       "mean": 1961.12,
+       "stddev": 20.4,
+       "min": 1940.16,
+       "max": 1983.3,
+       "peak_rss_mib": 51.6
+      },
+      "ugrep": {
+       "median": 1348.86,
+       "mean": 1352.37,
+       "stddev": 10.79,
+       "min": 1341.42,
+       "max": 1365.06,
+       "peak_rss_mib": 9.9
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "getContext"
+     ],
+     "lines": 12473,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 12473,
+      "ugrep": 12473
+     },
+     "ms": {
+      "rg": {
+       "median": 1916.66,
+       "mean": 1935.75,
+       "stddev": 39.2,
+       "min": 1900.7,
+       "max": 1992.41,
+       "peak_rss_mib": 16.9
+      },
+      "lancet rg": {
+       "median": 257.41,
+       "mean": 262.94,
+       "stddev": 12.0,
+       "min": 251.6,
+       "max": 277.88,
+       "peak_rss_mib": 43.9
+      },
+      "lancet rg --trust-index": {
+       "median": 53.61,
+       "mean": 53.38,
+       "stddev": 1.79,
+       "min": 50.67,
+       "max": 54.98,
+       "peak_rss_mib": 20.9
+      },
+      "lancet rg --no-index": {
+       "median": 1979.88,
+       "mean": 1970.52,
+       "stddev": 23.16,
+       "min": 1942.1,
+       "max": 1997.84,
+       "peak_rss_mib": 47.5
+      },
+      "ugrep": {
+       "median": 1348.62,
+       "mean": 1366.28,
+       "stddev": 36.1,
+       "min": 1332.43,
+       "max": 1420.82,
+       "peak_rss_mib": 9.9
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "llvm::\\w+Pass\\b"
+     ],
+     "lines": 923,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 923,
+      "ugrep": 923
+     },
+     "ms": {
+      "rg": {
+       "median": 1956.03,
+       "mean": 1980.66,
+       "stddev": 118.37,
+       "min": 1821.39,
+       "max": 2107.72,
+       "peak_rss_mib": 16.9
+      },
+      "lancet rg": {
+       "median": 240.93,
+       "mean": 241.42,
+       "stddev": 9.26,
+       "min": 227.76,
+       "max": 251.27,
+       "peak_rss_mib": 42.6
+      },
+      "lancet rg --trust-index": {
+       "median": 28.83,
+       "mean": 29.05,
+       "stddev": 0.6,
+       "min": 28.43,
+       "max": 29.92,
+       "peak_rss_mib": 24.6
+      },
+      "lancet rg --no-index": {
+       "median": 1942.53,
+       "mean": 1935.85,
+       "stddev": 11.33,
+       "min": 1921.68,
+       "max": 1946.59,
+       "peak_rss_mib": 46.2
+      },
+      "ugrep": {
+       "median": 1407.95,
+       "mean": 1401.38,
+       "stddev": 29.4,
+       "min": 1363.8,
+       "max": 1440.77,
+       "peak_rss_mib": 34.8
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 2991,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 2991,
+      "ugrep": 2989
+     },
+     "ms": {
+      "rg": {
+       "median": 1904.28,
+       "mean": 1905.95,
+       "stddev": 5.17,
+       "min": 1901.37,
+       "max": 1914.79,
+       "peak_rss_mib": 19.1
+      },
+      "lancet rg": {
+       "median": 1874.58,
+       "mean": 1875.65,
+       "stddev": 11.69,
+       "min": 1858.76,
+       "max": 1889.31,
+       "peak_rss_mib": 54.7
+      },
+      "lancet rg --trust-index": {
+       "median": 1841.42,
+       "mean": 1870.62,
+       "stddev": 78.17,
+       "min": 1776.42,
+       "max": 1976.56,
+       "peak_rss_mib": 79.2
+      },
+      "lancet rg --no-index": {
+       "median": 1904.45,
+       "mean": 1905.57,
+       "stddev": 36.63,
+       "min": 1853.01,
+       "max": 1956.42,
+       "peak_rss_mib": 60.4
+      },
+      "ugrep": {
+       "median": 5201.47,
+       "mean": 5197.76,
+       "stddev": 131.95,
+       "min": 5027.63,
+       "max": 5373.84,
+       "peak_rss_mib": 52.5
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 1984.17,
+       "mean": 1982.09,
+       "stddev": 21.87,
+       "min": 1947.81,
+       "max": 2006.85,
+       "peak_rss_mib": 16.8
+      },
+      "lancet rg": {
+       "median": 223.81,
+       "mean": 224.93,
+       "stddev": 4.01,
+       "min": 220.07,
+       "max": 231.01,
+       "peak_rss_mib": 45.2
+      },
+      "lancet rg --trust-index": {
+       "median": 2.29,
+       "mean": 2.28,
+       "stddev": 0.1,
+       "min": 2.16,
+       "max": 2.4,
+       "peak_rss_mib": 5.7
+      },
+      "lancet rg --no-index": {
+       "median": 1990.64,
+       "mean": 1985.25,
+       "stddev": 11.09,
+       "min": 1966.97,
+       "max": 1993.19,
+       "peak_rss_mib": 55.5
+      },
+      "ugrep": {
+       "median": 1366.51,
+       "mean": 1372.57,
+       "stddev": 26.11,
+       "min": 1350.6,
+       "max": 1417.72,
+       "peak_rss_mib": 10.2
+      },
+      "git grep": {
+       "median": 2091.77,
+       "mean": 2117.43,
+       "stddev": 39.38,
+       "min": 2088.47,
+       "max": 2174.72,
+       "peak_rss_mib": 99.9
+      },
+      "zoekt": {
+       "median": 42.42,
+       "mean": 42.61,
+       "stddev": 0.89,
+       "min": 41.53,
+       "max": 43.88,
+       "peak_rss_mib": 193.3
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "getContext"
+     ],
+     "lines": 1903,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 1903
+     },
+     "ms": {
+      "rg": {
+       "median": 2022.69,
+       "mean": 2001.38,
+       "stddev": 45.23,
+       "min": 1948.11,
+       "max": 2041.17,
+       "peak_rss_mib": 16.7
+      },
+      "lancet rg": {
+       "median": 258.56,
+       "mean": 260.01,
+       "stddev": 8.9,
+       "min": 250.95,
+       "max": 273.22,
+       "peak_rss_mib": 47.7
+      },
+      "lancet rg --trust-index": {
+       "median": 49.3,
+       "mean": 49.46,
+       "stddev": 1.39,
+       "min": 48.0,
+       "max": 51.43,
+       "peak_rss_mib": 19.6
+      },
+      "lancet rg --no-index": {
+       "median": 1857.72,
+       "mean": 1860.37,
+       "stddev": 33.9,
+       "min": 1826.01,
+       "max": 1909.08,
+       "peak_rss_mib": 53.8
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "dyn_cast<$T>($X)",
+     "lancet_matches": 23816,
+     "lancet_status": "complete",
+     "ast_grep_matches": 23104,
+     "ms": {
+      "lancet ast": {
+       "median": 1527.55,
+       "mean": 1505.13,
+       "stddev": 60.65,
+       "min": 1436.46,
+       "max": 1551.37,
+       "peak_rss_mib": 148.3
+      },
+      "lancet ast --trust-index": {
+       "median": 1455.3,
+       "mean": 1454.75,
+       "stddev": 13.26,
+       "min": 1441.23,
+       "max": 1467.73,
+       "peak_rss_mib": 149.2
+      },
+      "lancet ast --no-index": {
+       "median": 1603.01,
+       "mean": 1612.2,
+       "stddev": 118.11,
+       "min": 1498.95,
+       "max": 1734.63,
+       "peak_rss_mib": 172.3
+      },
+      "ast-grep": {
+       "median": 3450.31,
+       "mean": 3348.65,
+       "stddev": 359.34,
+       "min": 2949.44,
+       "max": 3646.21,
+       "peak_rss_mib": 209.6
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if ($C) { $$$B }",
+     "lancet_matches": 148502,
+     "lancet_status": "complete",
+     "ast_grep_matches": 185918,
+     "ms": {
+      "lancet ast": {
+       "median": 4450.36,
+       "mean": 4839.83,
+       "stddev": 730.63,
+       "min": 4386.45,
+       "max": 5682.67,
+       "peak_rss_mib": 640.6
+      },
+      "lancet ast --trust-index": {
+       "median": 4853.61,
+       "mean": 4882.1,
+       "stddev": 119.19,
+       "min": 4779.74,
+       "max": 5012.96,
+       "peak_rss_mib": 569.8
+      },
+      "lancet ast --no-index": {
+       "median": 4406.34,
+       "mean": 4502.86,
+       "stddev": 235.9,
+       "min": 4330.52,
+       "max": 4771.71,
+       "peak_rss_mib": 634.0
+      },
+      "ast-grep": {
+       "median": 3690.55,
+       "mean": 3780.62,
+       "stddev": 491.0,
+       "min": 3340.89,
+       "max": 4310.42,
+       "peak_rss_mib": 206.1
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e cpp",
+    "ms": {
+     "lancet fd": {
+      "median": 177.28,
+      "mean": 176.21,
+      "stddev": 6.02,
+      "min": 168.9,
+      "max": 183.3,
+      "peak_rss_mib": 36.6
+     },
+     "lancet fd --trust-index": {
+      "median": 31.36,
+      "mean": 31.98,
+      "stddev": 1.65,
+      "min": 30.95,
+      "max": 34.91,
+      "peak_rss_mib": 22.4
+     },
+     "fd": {
+      "median": 186.0,
+      "mean": 190.13,
+      "stddev": 24.56,
+      "min": 163.33,
+      "max": 230.51,
+      "peak_rss_mib": 13.5
+     }
+    }
+   }
+  },
+  "rust": {
+   "tag": "1.83.0",
+   "lang": "rs",
+   "files": 49964,
+   "mib": 127.4,
+   "lancet_index": {
+    "build_s": 1.15,
+    "peak_rss_mib": 261,
+    "size_mib": 33.0,
+    "segments": 2,
+    "noop_sync_ms": 82.12
+   },
+   "zoekt_index": {
+    "build_s": 4.38,
+    "peak_rss_mib": 774,
+    "size_mib": 326.8,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "DefPathHash"
+     ],
+     "lines": 187,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 187,
+      "ugrep": 187,
+      "git grep": 187,
+      "zoekt": 187
+     },
+     "ms": {
+      "rg": {
+       "median": 631.32,
+       "mean": 629.3,
+       "stddev": 6.57,
+       "min": 618.45,
+       "max": 636.04,
+       "peak_rss_mib": 12.0
+      },
+      "lancet rg": {
+       "median": 69.13,
+       "mean": 68.87,
+       "stddev": 1.2,
+       "min": 67.24,
+       "max": 70.3,
+       "peak_rss_mib": 23.5
+      },
+      "lancet rg --trust-index": {
+       "median": 3.38,
+       "mean": 3.7,
+       "stddev": 0.57,
+       "min": 3.25,
+       "max": 4.5,
+       "peak_rss_mib": 6.2
+      },
+      "lancet rg --no-index": {
+       "median": 639.06,
+       "mean": 629.3,
+       "stddev": 20.38,
+       "min": 593.17,
+       "max": 640.39,
+       "peak_rss_mib": 25.8
+      },
+      "ugrep": {
+       "median": 399.72,
+       "mean": 404.34,
+       "stddev": 10.24,
+       "min": 394.35,
+       "max": 418.21,
+       "peak_rss_mib": 8.9
+      },
+      "git grep": {
+       "median": 720.44,
+       "mean": 720.15,
+       "stddev": 2.89,
+       "min": 716.89,
+       "max": 723.69,
+       "peak_rss_mib": 27.1
+      },
+      "zoekt": {
+       "median": 35.08,
+       "mean": 35.35,
+       "stddev": 0.66,
+       "min": 35.01,
+       "max": 36.52,
+       "peak_rss_mib": 61.1
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "unwrap"
+     ],
+     "lines": 20208,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 20208,
+      "ugrep": 20208,
+      "git grep": 20141,
+      "zoekt": 20185
+     },
+     "ms": {
+      "rg": {
+       "median": 651.52,
+       "mean": 649.54,
+       "stddev": 5.66,
+       "min": 641.35,
+       "max": 656.27,
+       "peak_rss_mib": 12.8
+      },
+      "lancet rg": {
+       "median": 113.27,
+       "mean": 112.36,
+       "stddev": 2.89,
+       "min": 107.58,
+       "max": 114.7,
+       "peak_rss_mib": 30.8
+      },
+      "lancet rg --trust-index": {
+       "median": 48.57,
+       "mean": 48.08,
+       "stddev": 2.41,
+       "min": 45.07,
+       "max": 50.7,
+       "peak_rss_mib": 21.5
+      },
+      "lancet rg --no-index": {
+       "median": 598.84,
+       "mean": 597.35,
+       "stddev": 5.24,
+       "min": 588.54,
+       "max": 601.94,
+       "peak_rss_mib": 31.2
+      },
+      "ugrep": {
+       "median": 439.71,
+       "mean": 435.2,
+       "stddev": 8.86,
+       "min": 422.96,
+       "max": 442.8,
+       "peak_rss_mib": 8.9
+      },
+      "git grep": {
+       "median": 666.84,
+       "mean": 670.27,
+       "stddev": 7.76,
+       "min": 663.76,
+       "max": 682.3,
+       "peak_rss_mib": 28.4
+      },
+      "zoekt": {
+       "median": 61.07,
+       "mean": 61.07,
+       "stddev": 0.51,
+       "min": 60.37,
+       "max": 61.58,
+       "peak_rss_mib": 145.1
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "tyctxt"
+     ],
+     "lines": 4314,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 4314,
+      "ugrep": 4314
+     },
+     "ms": {
+      "rg": {
+       "median": 609.15,
+       "mean": 608.23,
+       "stddev": 4.14,
+       "min": 601.8,
+       "max": 612.97,
+       "peak_rss_mib": 12.2
+      },
+      "lancet rg": {
+       "median": 73.5,
+       "mean": 72.78,
+       "stddev": 2.24,
+       "min": 69.25,
+       "max": 75.11,
+       "peak_rss_mib": 22.8
+      },
+      "lancet rg --trust-index": {
+       "median": 11.45,
+       "mean": 11.35,
+       "stddev": 0.86,
+       "min": 9.96,
+       "max": 12.28,
+       "peak_rss_mib": 9.7
+      },
+      "lancet rg --no-index": {
+       "median": 601.24,
+       "mean": 597.33,
+       "stddev": 8.29,
+       "min": 585.78,
+       "max": 605.74,
+       "peak_rss_mib": 27.0
+      },
+      "ugrep": {
+       "median": 408.08,
+       "mean": 406.41,
+       "stddev": 6.47,
+       "min": 397.93,
+       "max": 415.07,
+       "peak_rss_mib": 8.9
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "unwrap"
+     ],
+     "lines": 13955,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 13955,
+      "ugrep": 13955
+     },
+     "ms": {
+      "rg": {
+       "median": 609.22,
+       "mean": 607.91,
+       "stddev": 10.96,
+       "min": 595.64,
+       "max": 620.67,
+       "peak_rss_mib": 12.8
+      },
+      "lancet rg": {
+       "median": 108.85,
+       "mean": 109.32,
+       "stddev": 2.29,
+       "min": 107.0,
+       "max": 113.17,
+       "peak_rss_mib": 28.5
+      },
+      "lancet rg --trust-index": {
+       "median": 46.85,
+       "mean": 47.24,
+       "stddev": 0.78,
+       "min": 46.57,
+       "max": 48.33,
+       "peak_rss_mib": 20.6
+      },
+      "lancet rg --no-index": {
+       "median": 590.83,
+       "mean": 593.57,
+       "stddev": 8.33,
+       "min": 585.84,
+       "max": 606.71,
+       "peak_rss_mib": 28.6
+      },
+      "ugrep": {
+       "median": 434.16,
+       "mean": 432.25,
+       "stddev": 10.16,
+       "min": 415.71,
+       "max": 443.62,
+       "peak_rss_mib": 9.0
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "fn \\w+_\\w+\\("
+     ],
+     "lines": 74623,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 74623,
+      "ugrep": 74623
+     },
+     "ms": {
+      "rg": {
+       "median": 634.55,
+       "mean": 628.7,
+       "stddev": 13.41,
+       "min": 606.37,
+       "max": 640.7,
+       "peak_rss_mib": 14.2
+      },
+      "lancet rg": {
+       "median": 466.54,
+       "mean": 466.92,
+       "stddev": 2.31,
+       "min": 463.74,
+       "max": 470.11,
+       "peak_rss_mib": 43.8
+      },
+      "lancet rg --trust-index": {
+       "median": 412.15,
+       "mean": 412.26,
+       "stddev": 1.8,
+       "min": 410.04,
+       "max": 415.0,
+       "peak_rss_mib": 34.0
+      },
+      "lancet rg --no-index": {
+       "median": 595.68,
+       "mean": 597.6,
+       "stddev": 7.8,
+       "min": 589.2,
+       "max": 609.84,
+       "peak_rss_mib": 43.6
+      },
+      "ugrep": {
+       "median": 515.3,
+       "mean": 512.87,
+       "stddev": 6.45,
+       "min": 505.23,
+       "max": 520.61,
+       "peak_rss_mib": 48.1
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 339,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 339,
+      "ugrep": 339
+     },
+     "ms": {
+      "rg": {
+       "median": 604.5,
+       "mean": 605.33,
+       "stddev": 2.87,
+       "min": 602.67,
+       "max": 609.83,
+       "peak_rss_mib": 14.7
+      },
+      "lancet rg": {
+       "median": 585.85,
+       "mean": 589.93,
+       "stddev": 6.35,
+       "min": 584.99,
+       "max": 599.08,
+       "peak_rss_mib": 29.8
+      },
+      "lancet rg --trust-index": {
+       "median": 585.79,
+       "mean": 585.45,
+       "stddev": 5.91,
+       "min": 576.32,
+       "max": 592.52,
+       "peak_rss_mib": 33.0
+      },
+      "lancet rg --no-index": {
+       "median": 593.55,
+       "mean": 593.65,
+       "stddev": 4.6,
+       "min": 587.88,
+       "max": 599.17,
+       "peak_rss_mib": 31.5
+      },
+      "ugrep": {
+       "median": 627.84,
+       "mean": 622.43,
+       "stddev": 13.8,
+       "min": 604.86,
+       "max": 638.4,
+       "peak_rss_mib": 50.5
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 604.64,
+       "mean": 606.08,
+       "stddev": 3.31,
+       "min": 602.37,
+       "max": 609.91,
+       "peak_rss_mib": 12.1
+      },
+      "lancet rg": {
+       "median": 61.44,
+       "mean": 61.75,
+       "stddev": 0.79,
+       "min": 60.84,
+       "max": 62.69,
+       "peak_rss_mib": 22.1
+      },
+      "lancet rg --trust-index": {
+       "median": 2.15,
+       "mean": 2.17,
+       "stddev": 0.06,
+       "min": 2.12,
+       "max": 2.26,
+       "peak_rss_mib": 5.4
+      },
+      "lancet rg --no-index": {
+       "median": 591.58,
+       "mean": 593.13,
+       "stddev": 3.65,
+       "min": 590.69,
+       "max": 599.48,
+       "peak_rss_mib": 28.0
+      },
+      "ugrep": {
+       "median": 397.63,
+       "mean": 398.1,
+       "stddev": 5.06,
+       "min": 392.44,
+       "max": 406.18,
+       "peak_rss_mib": 8.8
+      },
+      "git grep": {
+       "median": 677.67,
+       "mean": 676.01,
+       "stddev": 6.15,
+       "min": 666.1,
+       "max": 681.02,
+       "peak_rss_mib": 27.0
+      },
+      "zoekt": {
+       "median": 34.82,
+       "mean": 34.9,
+       "stddev": 0.58,
+       "min": 34.3,
+       "max": 35.68,
+       "peak_rss_mib": 59.7
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "unwrap"
+     ],
+     "lines": 3560,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 3560
+     },
+     "ms": {
+      "rg": {
+       "median": 640.06,
+       "mean": 639.12,
+       "stddev": 5.35,
+       "min": 631.77,
+       "max": 646.26,
+       "peak_rss_mib": 12.5
+      },
+      "lancet rg": {
+       "median": 108.22,
+       "mean": 108.36,
+       "stddev": 2.33,
+       "min": 104.81,
+       "max": 110.74,
+       "peak_rss_mib": 29.1
+      },
+      "lancet rg --trust-index": {
+       "median": 47.06,
+       "mean": 48.16,
+       "stddev": 3.0,
+       "min": 45.57,
+       "max": 52.38,
+       "peak_rss_mib": 19.0
+      },
+      "lancet rg --no-index": {
+       "median": 604.69,
+       "mean": 606.3,
+       "stddev": 5.71,
+       "min": 600.35,
+       "max": 614.8,
+       "peak_rss_mib": 28.0
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "$X.unwrap()",
+     "lancet_matches": 9546,
+     "lancet_status": "complete",
+     "ast_grep_matches": 9547,
+     "ms": {
+      "lancet ast": {
+       "median": 396.21,
+       "mean": 396.96,
+       "stddev": 1.57,
+       "min": 395.91,
+       "max": 398.76,
+       "peak_rss_mib": 59.5
+      },
+      "lancet ast --trust-index": {
+       "median": 368.36,
+       "mean": 409.31,
+       "stddev": 77.88,
+       "min": 360.45,
+       "max": 499.12,
+       "peak_rss_mib": 52.7
+      },
+      "lancet ast --no-index": {
+       "median": 565.66,
+       "mean": 568.41,
+       "stddev": 65.66,
+       "min": 504.17,
+       "max": 635.39,
+       "peak_rss_mib": 74.3
+      },
+      "ast-grep": {
+       "median": 996.6,
+       "mean": 1046.75,
+       "stddev": 88.25,
+       "min": 994.99,
+       "max": 1148.64,
+       "peak_rss_mib": 77.3
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if $C { $$$B }",
+     "lancet_matches": 31680,
+     "lancet_status": "complete",
+     "ast_grep_matches": 54363,
+     "ms": {
+      "lancet ast": {
+       "median": 917.77,
+       "mean": 998.18,
+       "stddev": 188.66,
+       "min": 863.06,
+       "max": 1213.73,
+       "peak_rss_mib": 136.0
+      },
+      "lancet ast --trust-index": {
+       "median": 885.67,
+       "mean": 940.83,
+       "stddev": 129.15,
+       "min": 848.42,
+       "max": 1088.4,
+       "peak_rss_mib": 118.2
+      },
+      "lancet ast --no-index": {
+       "median": 862.19,
+       "mean": 876.18,
+       "stddev": 58.77,
+       "min": 825.66,
+       "max": 940.68,
+       "peak_rss_mib": 140.4
+      },
+      "ast-grep": {
+       "median": 927.13,
+       "mean": 973.55,
+       "stddev": 145.65,
+       "min": 856.76,
+       "max": 1136.75,
+       "peak_rss_mib": 83.0
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e rs",
+    "ms": {
+     "lancet fd": {
+      "median": 50.45,
+      "mean": 50.85,
+      "stddev": 1.13,
+      "min": 49.86,
+      "max": 52.76,
+      "peak_rss_mib": 21.7
+     },
+     "lancet fd --trust-index": {
+      "median": 12.86,
+      "mean": 12.9,
+      "stddev": 0.21,
+      "min": 12.6,
+      "max": 13.14,
+      "peak_rss_mib": 13.8
+     },
+     "fd": {
+      "median": 53.83,
+      "mean": 53.58,
+      "stddev": 1.24,
+      "min": 51.93,
+      "max": 54.95,
+      "peak_rss_mib": 11.7
+     }
+    }
+   }
+  },
+  "kubernetes": {
+   "tag": "v1.31.0",
+   "lang": "go",
+   "files": 26232,
+   "mib": 220.0,
+   "lancet_index": {
+    "build_s": 0.88,
+    "peak_rss_mib": 291,
+    "size_mib": 39.6,
+    "segments": 3,
+    "noop_sync_ms": 80.66
+   },
+   "zoekt_index": {
+    "build_s": 4.04,
+    "peak_rss_mib": 1009,
+    "size_mib": 537.0,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "ShouldPodContainersBeTerminating"
+     ],
+     "lines": 17,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 17,
+      "ugrep": 17,
+      "git grep": 17,
+      "zoekt": 17
+     },
+     "ms": {
+      "rg": {
+       "median": 417.71,
+       "mean": 418.27,
+       "stddev": 4.75,
+       "min": 413.06,
+       "max": 424.35,
+       "peak_rss_mib": 12.1
+      },
+      "lancet rg": {
+       "median": 73.79,
+       "mean": 74.44,
+       "stddev": 2.46,
+       "min": 71.69,
+       "max": 77.01,
+       "peak_rss_mib": 20.2
+      },
+      "lancet rg --trust-index": {
+       "median": 2.72,
+       "mean": 2.73,
+       "stddev": 0.08,
+       "min": 2.63,
+       "max": 2.83,
+       "peak_rss_mib": 8.6
+      },
+      "lancet rg --no-index": {
+       "median": 413.51,
+       "mean": 411.64,
+       "stddev": 3.01,
+       "min": 407.6,
+       "max": 414.05,
+       "peak_rss_mib": 32.5
+      },
+      "ugrep": {
+       "median": 286.11,
+       "mean": 289.32,
+       "stddev": 5.47,
+       "min": 284.23,
+       "max": 296.72,
+       "peak_rss_mib": 8.8
+      },
+      "git grep": {
+       "median": 420.29,
+       "mean": 419.77,
+       "stddev": 5.06,
+       "min": 411.53,
+       "max": 425.24,
+       "peak_rss_mib": 33.5
+      },
+      "zoekt": {
+       "median": 36.47,
+       "mean": 36.28,
+       "stddev": 0.34,
+       "min": 35.78,
+       "max": 36.55,
+       "peak_rss_mib": 67.3
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "fmt.Errorf"
+     ],
+     "lines": 23778,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 23778,
+      "ugrep": 23769,
+      "git grep": 23778,
+      "zoekt": 23778
+     },
+     "ms": {
+      "rg": {
+       "median": 424.12,
+       "mean": 425.42,
+       "stddev": 3.96,
+       "min": 421.46,
+       "max": 431.01,
+       "peak_rss_mib": 13.1
+      },
+      "lancet rg": {
+       "median": 119.71,
+       "mean": 118.67,
+       "stddev": 2.58,
+       "min": 115.05,
+       "max": 121.32,
+       "peak_rss_mib": 21.3
+      },
+      "lancet rg --trust-index": {
+       "median": 52.49,
+       "mean": 52.77,
+       "stddev": 1.09,
+       "min": 51.67,
+       "max": 54.34,
+       "peak_rss_mib": 17.0
+      },
+      "lancet rg --no-index": {
+       "median": 405.88,
+       "mean": 407.94,
+       "stddev": 5.03,
+       "min": 401.74,
+       "max": 413.17,
+       "peak_rss_mib": 35.9
+      },
+      "ugrep": {
+       "median": 299.9,
+       "mean": 300.79,
+       "stddev": 2.45,
+       "min": 298.27,
+       "max": 304.35,
+       "peak_rss_mib": 9.1
+      },
+      "git grep": {
+       "median": 411.77,
+       "mean": 411.48,
+       "stddev": 4.29,
+       "min": 405.29,
+       "max": 416.61,
+       "peak_rss_mib": 36.5
+      },
+      "zoekt": {
+       "median": 76.15,
+       "mean": 76.15,
+       "stddev": 0.93,
+       "min": 74.97,
+       "max": 77.52,
+       "peak_rss_mib": 179.7
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "podspec"
+     ],
+     "lines": 4562,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 4562,
+      "ugrep": 4562
+     },
+     "ms": {
+      "rg": {
+       "median": 417.74,
+       "mean": 417.8,
+       "stddev": 5.55,
+       "min": 410.88,
+       "max": 425.9,
+       "peak_rss_mib": 12.8
+      },
+      "lancet rg": {
+       "median": 82.63,
+       "mean": 83.08,
+       "stddev": 1.42,
+       "min": 81.4,
+       "max": 85.1,
+       "peak_rss_mib": 38.1
+      },
+      "lancet rg --trust-index": {
+       "median": 11.76,
+       "mean": 12.01,
+       "stddev": 0.65,
+       "min": 11.31,
+       "max": 12.74,
+       "peak_rss_mib": 35.9
+      },
+      "lancet rg --no-index": {
+       "median": 416.46,
+       "mean": 414.49,
+       "stddev": 5.3,
+       "min": 407.68,
+       "max": 420.67,
+       "peak_rss_mib": 34.8
+      },
+      "ugrep": {
+       "median": 287.8,
+       "mean": 288.04,
+       "stddev": 3.11,
+       "min": 283.94,
+       "max": 292.67,
+       "peak_rss_mib": 9.0
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "fmt.Errorf"
+     ],
+     "lines": 23776,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 23776,
+      "ugrep": 23767
+     },
+     "ms": {
+      "rg": {
+       "median": 419.1,
+       "mean": 425.94,
+       "stddev": 13.0,
+       "min": 416.4,
+       "max": 447.03,
+       "peak_rss_mib": 13.3
+      },
+      "lancet rg": {
+       "median": 123.42,
+       "mean": 124.11,
+       "stddev": 3.86,
+       "min": 119.16,
+       "max": 129.92,
+       "peak_rss_mib": 27.6
+      },
+      "lancet rg --trust-index": {
+       "median": 53.75,
+       "mean": 53.53,
+       "stddev": 1.4,
+       "min": 51.85,
+       "max": 55.55,
+       "peak_rss_mib": 22.3
+      },
+      "lancet rg --no-index": {
+       "median": 414.0,
+       "mean": 413.01,
+       "stddev": 5.94,
+       "min": 406.71,
+       "max": 419.06,
+       "peak_rss_mib": 42.5
+      },
+      "ugrep": {
+       "median": 304.2,
+       "mean": 304.65,
+       "stddev": 2.21,
+       "min": 301.82,
+       "max": 307.88,
+       "peak_rss_mib": 8.9
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "func \\(\\w+ \\*\\w+\\) Get\\w+\\("
+     ],
+     "lines": 5140,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 5140,
+      "ugrep": 5140
+     },
+     "ms": {
+      "rg": {
+       "median": 419.65,
+       "mean": 420.82,
+       "stddev": 3.69,
+       "min": 416.56,
+       "max": 426.08,
+       "peak_rss_mib": 14.7
+      },
+      "lancet rg": {
+       "median": 93.85,
+       "mean": 94.0,
+       "stddev": 1.95,
+       "min": 91.67,
+       "max": 97.04,
+       "peak_rss_mib": 21.0
+      },
+      "lancet rg --trust-index": {
+       "median": 23.18,
+       "mean": 23.48,
+       "stddev": 1.17,
+       "min": 22.05,
+       "max": 25.08,
+       "peak_rss_mib": 16.8
+      },
+      "lancet rg --no-index": {
+       "median": 418.3,
+       "mean": 416.77,
+       "stddev": 2.86,
+       "min": 412.47,
+       "max": 419.0,
+       "peak_rss_mib": 39.2
+      },
+      "ugrep": {
+       "median": 332.36,
+       "mean": 332.7,
+       "stddev": 3.76,
+       "min": 327.89,
+       "max": 338.42,
+       "peak_rss_mib": 56.1
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 226,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 226,
+      "ugrep": 226
+     },
+     "ms": {
+      "rg": {
+       "median": 416.2,
+       "mean": 416.2,
+       "stddev": 8.01,
+       "min": 404.31,
+       "max": 424.21,
+       "peak_rss_mib": 14.2
+      },
+      "lancet rg": {
+       "median": 403.81,
+       "mean": 402.26,
+       "stddev": 10.2,
+       "min": 385.21,
+       "max": 412.19,
+       "peak_rss_mib": 34.8
+      },
+      "lancet rg --trust-index": {
+       "median": 356.44,
+       "mean": 354.87,
+       "stddev": 4.94,
+       "min": 346.32,
+       "max": 358.87,
+       "peak_rss_mib": 31.0
+      },
+      "lancet rg --no-index": {
+       "median": 399.26,
+       "mean": 400.16,
+       "stddev": 9.71,
+       "min": 385.74,
+       "max": 410.51,
+       "peak_rss_mib": 36.4
+      },
+      "ugrep": {
+       "median": 705.83,
+       "mean": 704.33,
+       "stddev": 4.91,
+       "min": 697.63,
+       "max": 710.0,
+       "peak_rss_mib": 51.3
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 414.8,
+       "mean": 416.57,
+       "stddev": 4.73,
+       "min": 412.22,
+       "max": 423.11,
+       "peak_rss_mib": 12.3
+      },
+      "lancet rg": {
+       "median": 73.5,
+       "mean": 73.71,
+       "stddev": 1.43,
+       "min": 72.07,
+       "max": 75.2,
+       "peak_rss_mib": 16.1
+      },
+      "lancet rg --trust-index": {
+       "median": 2.24,
+       "mean": 2.26,
+       "stddev": 0.13,
+       "min": 2.13,
+       "max": 2.44,
+       "peak_rss_mib": 5.5
+      },
+      "lancet rg --no-index": {
+       "median": 413.32,
+       "mean": 413.65,
+       "stddev": 0.91,
+       "min": 412.79,
+       "max": 414.95,
+       "peak_rss_mib": 31.9
+      },
+      "ugrep": {
+       "median": 284.72,
+       "mean": 283.98,
+       "stddev": 3.89,
+       "min": 278.18,
+       "max": 288.92,
+       "peak_rss_mib": 9.4
+      },
+      "git grep": {
+       "median": 400.06,
+       "mean": 399.67,
+       "stddev": 10.07,
+       "min": 386.34,
+       "max": 413.54,
+       "peak_rss_mib": 33.6
+      },
+      "zoekt": {
+       "median": 36.49,
+       "mean": 36.56,
+       "stddev": 0.67,
+       "min": 35.78,
+       "max": 37.44,
+       "peak_rss_mib": 66.7
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "fmt.Errorf"
+     ],
+     "lines": 3233,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 3233
+     },
+     "ms": {
+      "rg": {
+       "median": 460.51,
+       "mean": 459.38,
+       "stddev": 5.09,
+       "min": 451.2,
+       "max": 465.06,
+       "peak_rss_mib": 12.4
+      },
+      "lancet rg": {
+       "median": 120.81,
+       "mean": 121.8,
+       "stddev": 1.8,
+       "min": 120.09,
+       "max": 124.41,
+       "peak_rss_mib": 19.4
+      },
+      "lancet rg --trust-index": {
+       "median": 50.74,
+       "mean": 51.12,
+       "stddev": 0.96,
+       "min": 50.24,
+       "max": 52.38,
+       "peak_rss_mib": 14.6
+      },
+      "lancet rg --no-index": {
+       "median": 413.46,
+       "mean": 412.8,
+       "stddev": 2.94,
+       "min": 407.71,
+       "max": 415.27,
+       "peak_rss_mib": 33.6
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "fmt.Errorf($A, $B)",
+     "lancet_matches": 11936,
+     "lancet_status": "complete",
+     "ast_grep_matches": 11936,
+     "ms": {
+      "lancet ast": {
+       "median": 839.76,
+       "mean": 813.79,
+       "stddev": 48.2,
+       "min": 758.17,
+       "max": 843.42,
+       "peak_rss_mib": 141.8
+      },
+      "lancet ast --trust-index": {
+       "median": 896.81,
+       "mean": 901.19,
+       "stddev": 15.37,
+       "min": 888.48,
+       "max": 918.27,
+       "peak_rss_mib": 156.5
+      },
+      "lancet ast --no-index": {
+       "median": 968.63,
+       "mean": 967.83,
+       "stddev": 62.56,
+       "min": 904.88,
+       "max": 1029.99,
+       "peak_rss_mib": 149.8
+      },
+      "ast-grep": {
+       "median": 2044.45,
+       "mean": 1971.54,
+       "stddev": 248.57,
+       "min": 1694.66,
+       "max": 2175.49,
+       "peak_rss_mib": 136.8
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if $C { $$$B }",
+     "lancet_matches": 220028,
+     "lancet_status": "complete",
+     "ast_grep_matches": 232579,
+     "ms": {
+      "lancet ast": {
+       "median": 1802.41,
+       "mean": 1775.68,
+       "stddev": 92.3,
+       "min": 1672.96,
+       "max": 1851.66,
+       "peak_rss_mib": 453.8
+      },
+      "lancet ast --trust-index": {
+       "median": 1690.84,
+       "mean": 1727.96,
+       "stddev": 184.59,
+       "min": 1564.75,
+       "max": 1928.28,
+       "peak_rss_mib": 457.6
+      },
+      "lancet ast --no-index": {
+       "median": 1647.66,
+       "mean": 1666.37,
+       "stddev": 48.1,
+       "min": 1630.43,
+       "max": 1721.02,
+       "peak_rss_mib": 426.0
+      },
+      "ast-grep": {
+       "median": 1664.35,
+       "mean": 1653.91,
+       "stddev": 109.96,
+       "min": 1539.1,
+       "max": 1758.28,
+       "peak_rss_mib": 165.6
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e go",
+    "ms": {
+     "lancet fd": {
+      "median": 73.83,
+      "mean": 73.12,
+      "stddev": 1.75,
+      "min": 70.56,
+      "max": 75.04,
+      "peak_rss_mib": 15.3
+     },
+     "lancet fd --trust-index": {
+      "median": 8.25,
+      "mean": 8.24,
+      "stddev": 0.1,
+      "min": 8.14,
+      "max": 8.4,
+      "peak_rss_mib": 9.1
+     },
+     "fd": {
+      "median": 76.64,
+      "mean": 75.56,
+      "stddev": 3.22,
+      "min": 69.89,
+      "max": 77.7,
+      "peak_rss_mib": 10.8
+     }
+    }
+   }
+  },
+  "vscode": {
+   "tag": "1.95.0",
+   "lang": "ts",
+   "files": 7708,
+   "mib": 113.9,
+   "lancet_index": {
+    "build_s": 0.32,
+    "peak_rss_mib": 175,
+    "size_mib": 18.1,
+    "segments": 2,
+    "noop_sync_ms": 39.29
+   },
+   "zoekt_index": {
+    "build_s": 2.23,
+    "peak_rss_mib": 552,
+    "size_mib": 244.8,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "IWorkspaceTrustManagementService"
+     ],
+     "lines": 93,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 93,
+      "ugrep": 93,
+      "git grep": 93,
+      "zoekt": 93
+     },
+     "ms": {
+      "rg": {
+       "median": 133.77,
+       "mean": 132.39,
+       "stddev": 2.58,
+       "min": 127.91,
+       "max": 133.95,
+       "peak_rss_mib": 14.4
+      },
+      "lancet rg": {
+       "median": 36.79,
+       "mean": 36.75,
+       "stddev": 1.6,
+       "min": 34.87,
+       "max": 39.05,
+       "peak_rss_mib": 21.0
+      },
+      "lancet rg --trust-index": {
+       "median": 3.98,
+       "mean": 4.0,
+       "stddev": 0.08,
+       "min": 3.9,
+       "max": 4.1,
+       "peak_rss_mib": 20.1
+      },
+      "lancet rg --no-index": {
+       "median": 131.9,
+       "mean": 129.94,
+       "stddev": 4.61,
+       "min": 122.4,
+       "max": 133.62,
+       "peak_rss_mib": 22.0
+      },
+      "ugrep": {
+       "median": 96.51,
+       "mean": 96.17,
+       "stddev": 2.78,
+       "min": 92.97,
+       "max": 99.75,
+       "peak_rss_mib": 15.9
+      },
+      "git grep": {
+       "median": 127.44,
+       "mean": 126.98,
+       "stddev": 3.62,
+       "min": 121.96,
+       "max": 130.43,
+       "peak_rss_mib": 30.9
+      },
+      "zoekt": {
+       "median": 34.86,
+       "mean": 34.82,
+       "stddev": 0.21,
+       "min": 34.51,
+       "max": 35.07,
+       "peak_rss_mib": 54.5
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "this._register"
+     ],
+     "lines": 7543,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 7543,
+      "ugrep": 7543,
+      "git grep": 7544,
+      "zoekt": 7544
+     },
+     "ms": {
+      "rg": {
+       "median": 138.44,
+       "mean": 135.72,
+       "stddev": 4.74,
+       "min": 129.59,
+       "max": 140.11,
+       "peak_rss_mib": 14.7
+      },
+      "lancet rg": {
+       "median": 51.88,
+       "mean": 52.39,
+       "stddev": 1.21,
+       "min": 51.24,
+       "max": 54.21,
+       "peak_rss_mib": 12.8
+      },
+      "lancet rg --trust-index": {
+       "median": 22.31,
+       "mean": 22.09,
+       "stddev": 0.62,
+       "min": 20.98,
+       "max": 22.48,
+       "peak_rss_mib": 10.7
+      },
+      "lancet rg --no-index": {
+       "median": 134.82,
+       "mean": 132.68,
+       "stddev": 4.26,
+       "min": 125.51,
+       "max": 135.82,
+       "peak_rss_mib": 21.5
+      },
+      "ugrep": {
+       "median": 95.68,
+       "mean": 96.18,
+       "stddev": 1.19,
+       "min": 95.07,
+       "max": 98.12,
+       "peak_rss_mib": 16.8
+      },
+      "git grep": {
+       "median": 126.85,
+       "mean": 126.28,
+       "stddev": 1.99,
+       "min": 123.32,
+       "max": 128.54,
+       "peak_rss_mib": 32.1
+      },
+      "zoekt": {
+       "median": 83.53,
+       "mean": 83.84,
+       "stddev": 0.94,
+       "min": 82.94,
+       "max": 85.17,
+       "peak_rss_mib": 93.7
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "disposable"
+     ],
+     "lines": 21208,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 21208,
+      "ugrep": 21208
+     },
+     "ms": {
+      "rg": {
+       "median": 135.29,
+       "mean": 136.42,
+       "stddev": 3.34,
+       "min": 132.89,
+       "max": 141.85,
+       "peak_rss_mib": 15.1
+      },
+      "lancet rg": {
+       "median": 72.92,
+       "mean": 72.4,
+       "stddev": 2.85,
+       "min": 68.93,
+       "max": 75.1,
+       "peak_rss_mib": 28.2
+      },
+      "lancet rg --trust-index": {
+       "median": 40.77,
+       "mean": 40.76,
+       "stddev": 1.1,
+       "min": 39.36,
+       "max": 42.04,
+       "peak_rss_mib": 26.5
+      },
+      "lancet rg --no-index": {
+       "median": 128.37,
+       "mean": 129.34,
+       "stddev": 4.25,
+       "min": 123.61,
+       "max": 134.22,
+       "peak_rss_mib": 26.7
+      },
+      "ugrep": {
+       "median": 94.88,
+       "mean": 95.14,
+       "stddev": 1.36,
+       "min": 93.52,
+       "max": 97.24,
+       "peak_rss_mib": 16.8
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "this._register"
+     ],
+     "lines": 7425,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 7425,
+      "ugrep": 7425
+     },
+     "ms": {
+      "rg": {
+       "median": 133.63,
+       "mean": 133.7,
+       "stddev": 3.63,
+       "min": 127.86,
+       "max": 136.76,
+       "peak_rss_mib": 14.8
+      },
+      "lancet rg": {
+       "median": 55.73,
+       "mean": 55.42,
+       "stddev": 1.01,
+       "min": 54.35,
+       "max": 56.76,
+       "peak_rss_mib": 29.2
+      },
+      "lancet rg --trust-index": {
+       "median": 22.67,
+       "mean": 23.42,
+       "stddev": 1.49,
+       "min": 21.78,
+       "max": 25.13,
+       "peak_rss_mib": 26.2
+      },
+      "lancet rg --no-index": {
+       "median": 127.01,
+       "mean": 126.7,
+       "stddev": 6.92,
+       "min": 119.1,
+       "max": 136.68,
+       "peak_rss_mib": 28.7
+      },
+      "ugrep": {
+       "median": 95.61,
+       "mean": 95.28,
+       "stddev": 1.83,
+       "min": 92.5,
+       "max": 96.92,
+       "peak_rss_mib": 16.8
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "private readonly _\\w+Emitter"
+     ],
+     "lines": 39,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 39,
+      "ugrep": 39
+     },
+     "ms": {
+      "rg": {
+       "median": 135.32,
+       "mean": 133.32,
+       "stddev": 4.82,
+       "min": 127.11,
+       "max": 138.37,
+       "peak_rss_mib": 17.7
+      },
+      "lancet rg": {
+       "median": 45.53,
+       "mean": 45.76,
+       "stddev": 0.95,
+       "min": 44.54,
+       "max": 47.08,
+       "peak_rss_mib": 12.6
+      },
+      "lancet rg --trust-index": {
+       "median": 13.1,
+       "mean": 13.05,
+       "stddev": 0.39,
+       "min": 12.59,
+       "max": 13.49,
+       "peak_rss_mib": 10.7
+      },
+      "lancet rg --no-index": {
+       "median": 132.54,
+       "mean": 130.07,
+       "stddev": 5.92,
+       "min": 120.36,
+       "max": 135.4,
+       "peak_rss_mib": 25.3
+      },
+      "ugrep": {
+       "median": 118.1,
+       "mean": 118.2,
+       "stddev": 0.97,
+       "min": 117.18,
+       "max": 119.54,
+       "peak_rss_mib": 41.7
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 106,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 106,
+      "ugrep": 106
+     },
+     "ms": {
+      "rg": {
+       "median": 130.62,
+       "mean": 130.4,
+       "stddev": 0.87,
+       "min": 129.32,
+       "max": 131.53,
+       "peak_rss_mib": 16.9
+      },
+      "lancet rg": {
+       "median": 126.73,
+       "mean": 127.39,
+       "stddev": 3.12,
+       "min": 123.53,
+       "max": 132.14,
+       "peak_rss_mib": 24.9
+      },
+      "lancet rg --trust-index": {
+       "median": 99.81,
+       "mean": 99.86,
+       "stddev": 0.95,
+       "min": 98.76,
+       "max": 100.91,
+       "peak_rss_mib": 24.5
+      },
+      "lancet rg --no-index": {
+       "median": 126.66,
+       "mean": 127.3,
+       "stddev": 2.74,
+       "min": 124.1,
+       "max": 131.1,
+       "peak_rss_mib": 24.7
+      },
+      "ugrep": {
+       "median": 258.66,
+       "mean": 258.71,
+       "stddev": 4.43,
+       "min": 252.59,
+       "max": 263.18,
+       "peak_rss_mib": 57.0
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 134.27,
+       "mean": 133.92,
+       "stddev": 3.43,
+       "min": 129.51,
+       "max": 138.59,
+       "peak_rss_mib": 14.4
+      },
+      "lancet rg": {
+       "median": 35.64,
+       "mean": 34.9,
+       "stddev": 1.15,
+       "min": 33.22,
+       "max": 35.75,
+       "peak_rss_mib": 10.1
+      },
+      "lancet rg --trust-index": {
+       "median": 2.22,
+       "mean": 2.25,
+       "stddev": 0.1,
+       "min": 2.16,
+       "max": 2.37,
+       "peak_rss_mib": 5.7
+      },
+      "lancet rg --no-index": {
+       "median": 126.63,
+       "mean": 128.24,
+       "stddev": 5.28,
+       "min": 122.24,
+       "max": 135.0,
+       "peak_rss_mib": 22.7
+      },
+      "ugrep": {
+       "median": 92.2,
+       "mean": 92.52,
+       "stddev": 2.3,
+       "min": 90.05,
+       "max": 96.28,
+       "peak_rss_mib": 15.8
+      },
+      "git grep": {
+       "median": 131.04,
+       "mean": 129.99,
+       "stddev": 3.08,
+       "min": 124.53,
+       "max": 131.95,
+       "peak_rss_mib": 31.0
+      },
+      "zoekt": {
+       "median": 34.46,
+       "mean": 34.21,
+       "stddev": 0.39,
+       "min": 33.66,
+       "max": 34.51,
+       "peak_rss_mib": 52.5
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "this._register"
+     ],
+     "lines": 1195,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 1195
+     },
+     "ms": {
+      "rg": {
+       "median": 146.44,
+       "mean": 146.77,
+       "stddev": 4.0,
+       "min": 142.39,
+       "max": 152.61,
+       "peak_rss_mib": 14.8
+      },
+      "lancet rg": {
+       "median": 53.95,
+       "mean": 54.26,
+       "stddev": 1.5,
+       "min": 52.27,
+       "max": 56.42,
+       "peak_rss_mib": 11.2
+      },
+      "lancet rg --trust-index": {
+       "median": 21.87,
+       "mean": 21.85,
+       "stddev": 0.47,
+       "min": 21.26,
+       "max": 22.42,
+       "peak_rss_mib": 8.9
+      },
+      "lancet rg --no-index": {
+       "median": 131.43,
+       "mean": 132.46,
+       "stddev": 2.27,
+       "min": 130.32,
+       "max": 135.33,
+       "peak_rss_mib": 22.8
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "this._register($X)",
+     "lancet_matches": 7366,
+     "lancet_status": "complete",
+     "ast_grep_matches": 7366,
+     "ms": {
+      "lancet ast": {
+       "median": 186.67,
+       "mean": 200.04,
+       "stddev": 24.74,
+       "min": 184.86,
+       "max": 228.59,
+       "peak_rss_mib": 38.1
+      },
+      "lancet ast --trust-index": {
+       "median": 211.95,
+       "mean": 196.39,
+       "stddev": 33.16,
+       "min": 158.31,
+       "max": 218.9,
+       "peak_rss_mib": 37.5
+      },
+      "lancet ast --no-index": {
+       "median": 312.04,
+       "mean": 349.23,
+       "stddev": 73.76,
+       "min": 301.47,
+       "max": 434.18,
+       "peak_rss_mib": 231.4
+      },
+      "ast-grep": {
+       "median": 643.1,
+       "mean": 617.63,
+       "stddev": 111.69,
+       "min": 495.4,
+       "max": 714.38,
+       "peak_rss_mib": 226.3
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if ($C) { $$$B }",
+     "lancet_matches": 51456,
+     "lancet_status": "complete",
+     "ast_grep_matches": 63042,
+     "ms": {
+      "lancet ast": {
+       "median": 630.39,
+       "mean": 656.81,
+       "stddev": 60.82,
+       "min": 613.67,
+       "max": 726.37,
+       "peak_rss_mib": 276.9
+      },
+      "lancet ast --trust-index": {
+       "median": 749.59,
+       "mean": 705.05,
+       "stddev": 105.65,
+       "min": 584.43,
+       "max": 781.14,
+       "peak_rss_mib": 264.7
+      },
+      "lancet ast --no-index": {
+       "median": 632.1,
+       "mean": 638.06,
+       "stddev": 49.67,
+       "min": 591.64,
+       "max": 690.43,
+       "peak_rss_mib": 261.1
+      },
+      "ast-grep": {
+       "median": 598.17,
+       "mean": 593.01,
+       "stddev": 11.76,
+       "min": 579.55,
+       "max": 601.31,
+       "peak_rss_mib": 256.3
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e ts",
+    "ms": {
+     "lancet fd": {
+      "median": 33.77,
+      "mean": 33.01,
+      "stddev": 1.99,
+      "min": 29.61,
+      "max": 34.56,
+      "peak_rss_mib": 8.9
+     },
+     "lancet fd --trust-index": {
+      "median": 3.92,
+      "mean": 3.89,
+      "stddev": 0.08,
+      "min": 3.74,
+      "max": 3.94,
+      "peak_rss_mib": 5.7
+     },
+     "fd": {
+      "median": 35.78,
+      "mean": 35.69,
+      "stddev": 0.76,
+      "min": 34.41,
+      "max": 36.32,
+      "peak_rss_mib": 9.0
+     }
+    }
+   }
+  },
+  "django": {
+   "tag": "5.1",
+   "lang": "py",
+   "files": 6815,
+   "mib": 41.9,
+   "lancet_index": {
+    "build_s": 0.22,
+    "peak_rss_mib": 128,
+    "size_mib": 8.2,
+    "segments": 1,
+    "noop_sync_ms": 47.67
+   },
+   "zoekt_index": {
+    "build_s": 1.09,
+    "peak_rss_mib": 290,
+    "size_mib": 94.6,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "get_prefetch_querysets"
+     ],
+     "lines": 63,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 63,
+      "ugrep": 63,
+      "git grep": 63,
+      "zoekt": 63
+     },
+     "ms": {
+      "rg": {
+       "median": 129.13,
+       "mean": 130.32,
+       "stddev": 3.19,
+       "min": 126.78,
+       "max": 134.07,
+       "peak_rss_mib": 8.0
+      },
+      "lancet rg": {
+       "median": 46.41,
+       "mean": 46.46,
+       "stddev": 1.22,
+       "min": 44.69,
+       "max": 48.09,
+       "peak_rss_mib": 9.5
+      },
+      "lancet rg --trust-index": {
+       "median": 2.68,
+       "mean": 2.7,
+       "stddev": 0.06,
+       "min": 2.62,
+       "max": 2.77,
+       "peak_rss_mib": 6.0
+      },
+      "lancet rg --no-index": {
+       "median": 130.84,
+       "mean": 130.25,
+       "stddev": 1.89,
+       "min": 127.33,
+       "max": 132.07,
+       "peak_rss_mib": 10.8
+      },
+      "ugrep": {
+       "median": 100.31,
+       "mean": 100.21,
+       "stddev": 1.82,
+       "min": 98.27,
+       "max": 102.19,
+       "peak_rss_mib": 5.0
+      },
+      "git grep": {
+       "median": 111.2,
+       "mean": 107.95,
+       "stddev": 6.08,
+       "min": 97.67,
+       "max": 112.11,
+       "peak_rss_mib": 11.7
+      },
+      "zoekt": {
+       "median": 32.87,
+       "mean": 33.15,
+       "stddev": 0.56,
+       "min": 32.83,
+       "max": 34.15,
+       "peak_rss_mib": 51.2
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "self.assertEqual"
+     ],
+     "lines": 16981,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 16981,
+      "ugrep": 16981,
+      "git grep": 16981,
+      "zoekt": 16981
+     },
+     "ms": {
+      "rg": {
+       "median": 132.57,
+       "mean": 132.09,
+       "stddev": 3.31,
+       "min": 127.2,
+       "max": 135.46,
+       "peak_rss_mib": 8.4
+      },
+      "lancet rg": {
+       "median": 53.58,
+       "mean": 53.92,
+       "stddev": 2.02,
+       "min": 51.12,
+       "max": 56.4,
+       "peak_rss_mib": 12.6
+      },
+      "lancet rg --trust-index": {
+       "median": 10.19,
+       "mean": 10.34,
+       "stddev": 0.53,
+       "min": 9.76,
+       "max": 11.2,
+       "peak_rss_mib": 10.5
+      },
+      "lancet rg --no-index": {
+       "median": 127.43,
+       "mean": 127.24,
+       "stddev": 1.33,
+       "min": 124.97,
+       "max": 128.22,
+       "peak_rss_mib": 13.0
+      },
+      "ugrep": {
+       "median": 97.72,
+       "mean": 98.75,
+       "stddev": 2.52,
+       "min": 97.05,
+       "max": 103.2,
+       "peak_rss_mib": 5.0
+      },
+      "git grep": {
+       "median": 104.71,
+       "mean": 106.53,
+       "stddev": 3.83,
+       "min": 103.61,
+       "max": 113.1,
+       "peak_rss_mib": 13.2
+      },
+      "zoekt": {
+       "median": 74.35,
+       "mean": 74.39,
+       "stddev": 0.6,
+       "min": 73.69,
+       "max": 75.12,
+       "peak_rss_mib": 77.6
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "queryset"
+     ],
+     "lines": 4365,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 4365,
+      "ugrep": 4365
+     },
+     "ms": {
+      "rg": {
+       "median": 131.08,
+       "mean": 129.9,
+       "stddev": 2.73,
+       "min": 125.3,
+       "max": 131.82,
+       "peak_rss_mib": 8.3
+      },
+      "lancet rg": {
+       "median": 51.65,
+       "mean": 51.8,
+       "stddev": 1.24,
+       "min": 50.37,
+       "max": 53.3,
+       "peak_rss_mib": 11.5
+      },
+      "lancet rg --trust-index": {
+       "median": 7.66,
+       "mean": 7.76,
+       "stddev": 0.22,
+       "min": 7.58,
+       "max": 8.14,
+       "peak_rss_mib": 9.7
+      },
+      "lancet rg --no-index": {
+       "median": 129.64,
+       "mean": 127.9,
+       "stddev": 4.72,
+       "min": 120.2,
+       "max": 131.89,
+       "peak_rss_mib": 11.9
+      },
+      "ugrep": {
+       "median": 103.62,
+       "mean": 103.58,
+       "stddev": 0.93,
+       "min": 102.23,
+       "max": 104.63,
+       "peak_rss_mib": 5.0
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "self.assertEqual"
+     ],
+     "lines": 16981,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 16981,
+      "ugrep": 16981
+     },
+     "ms": {
+      "rg": {
+       "median": 129.64,
+       "mean": 129.39,
+       "stddev": 2.77,
+       "min": 126.41,
+       "max": 133.38,
+       "peak_rss_mib": 8.5
+      },
+      "lancet rg": {
+       "median": 53.95,
+       "mean": 53.37,
+       "stddev": 1.77,
+       "min": 50.59,
+       "max": 55.11,
+       "peak_rss_mib": 17.8
+      },
+      "lancet rg --trust-index": {
+       "median": 11.9,
+       "mean": 11.9,
+       "stddev": 0.13,
+       "min": 11.75,
+       "max": 12.09,
+       "peak_rss_mib": 16.1
+      },
+      "lancet rg --no-index": {
+       "median": 128.05,
+       "mean": 129.23,
+       "stddev": 1.83,
+       "min": 127.82,
+       "max": 131.58,
+       "peak_rss_mib": 17.9
+      },
+      "ugrep": {
+       "median": 102.62,
+       "mean": 102.47,
+       "stddev": 3.03,
+       "min": 98.63,
+       "max": 105.54,
+       "peak_rss_mib": 4.9
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "def test_\\w+_\\w+\\(self\\)"
+     ],
+     "lines": 13336,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 13336,
+      "ugrep": 13336
+     },
+     "ms": {
+      "rg": {
+       "median": 130.81,
+       "mean": 130.23,
+       "stddev": 2.34,
+       "min": 126.87,
+       "max": 133.01,
+       "peak_rss_mib": 9.5
+      },
+      "lancet rg": {
+       "median": 56.75,
+       "mean": 56.91,
+       "stddev": 1.56,
+       "min": 55.12,
+       "max": 59.16,
+       "peak_rss_mib": 16.4
+      },
+      "lancet rg --trust-index": {
+       "median": 13.0,
+       "mean": 13.08,
+       "stddev": 0.39,
+       "min": 12.63,
+       "max": 13.55,
+       "peak_rss_mib": 14.4
+      },
+      "lancet rg --no-index": {
+       "median": 123.08,
+       "mean": 123.5,
+       "stddev": 5.02,
+       "min": 117.46,
+       "max": 131.23,
+       "peak_rss_mib": 15.8
+      },
+      "ugrep": {
+       "median": 136.41,
+       "mean": 138.42,
+       "stddev": 2.95,
+       "min": 136.06,
+       "max": 141.7,
+       "peak_rss_mib": 44.5
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 54,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 54,
+      "ugrep": 54
+     },
+     "ms": {
+      "rg": {
+       "median": 131.4,
+       "mean": 131.34,
+       "stddev": 0.37,
+       "min": 130.71,
+       "max": 131.66,
+       "peak_rss_mib": 10.4
+      },
+      "lancet rg": {
+       "median": 127.06,
+       "mean": 126.94,
+       "stddev": 1.6,
+       "min": 124.47,
+       "max": 128.96,
+       "peak_rss_mib": 14.4
+      },
+      "lancet rg --trust-index": {
+       "median": 70.52,
+       "mean": 69.46,
+       "stddev": 2.32,
+       "min": 66.22,
+       "max": 71.66,
+       "peak_rss_mib": 14.2
+      },
+      "lancet rg --no-index": {
+       "median": 126.23,
+       "mean": 125.78,
+       "stddev": 1.91,
+       "min": 122.81,
+       "max": 127.88,
+       "peak_rss_mib": 14.2
+      },
+      "ugrep": {
+       "median": 258.12,
+       "mean": 257.74,
+       "stddev": 3.97,
+       "min": 251.74,
+       "max": 261.98,
+       "peak_rss_mib": 47.1
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 131.93,
+       "mean": 131.73,
+       "stddev": 2.0,
+       "min": 128.68,
+       "max": 133.66,
+       "peak_rss_mib": 7.9
+      },
+      "lancet rg": {
+       "median": 46.33,
+       "mean": 45.81,
+       "stddev": 1.72,
+       "min": 42.85,
+       "max": 47.03,
+       "peak_rss_mib": 9.1
+      },
+      "lancet rg --trust-index": {
+       "median": 2.13,
+       "mean": 2.14,
+       "stddev": 0.04,
+       "min": 2.11,
+       "max": 2.21,
+       "peak_rss_mib": 4.7
+      },
+      "lancet rg --no-index": {
+       "median": 129.82,
+       "mean": 129.91,
+       "stddev": 1.92,
+       "min": 128.06,
+       "max": 132.9,
+       "peak_rss_mib": 10.7
+      },
+      "ugrep": {
+       "median": 101.18,
+       "mean": 101.19,
+       "stddev": 2.51,
+       "min": 98.11,
+       "max": 104.54,
+       "peak_rss_mib": 4.9
+      },
+      "git grep": {
+       "median": 110.29,
+       "mean": 108.94,
+       "stddev": 4.58,
+       "min": 100.97,
+       "max": 112.36,
+       "peak_rss_mib": 11.6
+      },
+      "zoekt": {
+       "median": 33.0,
+       "mean": 33.04,
+       "stddev": 0.36,
+       "min": 32.5,
+       "max": 33.48,
+       "peak_rss_mib": 50.7
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "self.assertEqual"
+     ],
+     "lines": 685,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 685
+     },
+     "ms": {
+      "rg": {
+       "median": 139.45,
+       "mean": 139.78,
+       "stddev": 2.58,
+       "min": 136.02,
+       "max": 142.3,
+       "peak_rss_mib": 8.0
+      },
+      "lancet rg": {
+       "median": 54.54,
+       "mean": 54.18,
+       "stddev": 1.17,
+       "min": 52.58,
+       "max": 55.55,
+       "peak_rss_mib": 10.9
+      },
+      "lancet rg --trust-index": {
+       "median": 10.42,
+       "mean": 10.3,
+       "stddev": 0.62,
+       "min": 9.29,
+       "max": 10.83,
+       "peak_rss_mib": 8.8
+      },
+      "lancet rg --no-index": {
+       "median": 132.88,
+       "mean": 130.37,
+       "stddev": 5.2,
+       "min": 121.26,
+       "max": 133.81,
+       "peak_rss_mib": 11.1
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "self.assertEqual($A, $B)",
+     "lancet_matches": 16797,
+     "lancet_status": "complete",
+     "ast_grep_matches": 16797,
+     "ms": {
+      "lancet ast": {
+       "median": 167.83,
+       "mean": 174.59,
+       "stddev": 15.33,
+       "min": 163.8,
+       "max": 192.13,
+       "peak_rss_mib": 56.6
+      },
+      "lancet ast --trust-index": {
+       "median": 132.59,
+       "mean": 129.01,
+       "stddev": 7.84,
+       "min": 120.02,
+       "max": 134.42,
+       "peak_rss_mib": 54.8
+      },
+      "lancet ast --no-index": {
+       "median": 189.65,
+       "mean": 193.34,
+       "stddev": 6.59,
+       "min": 189.42,
+       "max": 200.94,
+       "peak_rss_mib": 56.5
+      },
+      "ast-grep": {
+       "median": 246.72,
+       "mean": 240.24,
+       "stddev": 31.34,
+       "min": 206.16,
+       "max": 267.84,
+       "peak_rss_mib": 41.0
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if $C:\n    $$$B",
+     "lancet_matches": 10012,
+     "lancet_status": "complete",
+     "ast_grep_matches": 10012,
+     "ms": {
+      "lancet ast": {
+       "median": 252.62,
+       "mean": 253.61,
+       "stddev": 3.71,
+       "min": 250.5,
+       "max": 257.71,
+       "peak_rss_mib": 52.2
+      },
+      "lancet ast --trust-index": {
+       "median": 253.93,
+       "mean": 232.52,
+       "stddev": 39.31,
+       "min": 187.15,
+       "max": 256.47,
+       "peak_rss_mib": 49.4
+      },
+      "lancet ast --no-index": {
+       "median": 256.96,
+       "mean": 253.43,
+       "stddev": 7.58,
+       "min": 244.72,
+       "max": 258.61,
+       "peak_rss_mib": 49.7
+      },
+      "ast-grep": {
+       "median": 216.42,
+       "mean": 234.31,
+       "stddev": 34.4,
+       "min": 212.54,
+       "max": 273.96,
+       "peak_rss_mib": 35.0
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e py",
+    "ms": {
+     "lancet fd": {
+      "median": 46.27,
+      "mean": 46.35,
+      "stddev": 0.79,
+      "min": 45.52,
+      "max": 47.44,
+      "peak_rss_mib": 8.6
+     },
+     "lancet fd --trust-index": {
+      "median": 3.35,
+      "mean": 3.39,
+      "stddev": 0.08,
+      "min": 3.32,
+      "max": 3.5,
+      "peak_rss_mib": 5.2
+     },
+     "fd": {
+      "median": 45.82,
+      "mean": 46.48,
+      "stddev": 2.13,
+      "min": 43.8,
+      "max": 48.77,
+      "peak_rss_mib": 9.1
+     }
+    }
+   }
+  },
+  "cpython": {
+   "tag": "v3.13.0",
+   "lang": "c",
+   "files": 4882,
+   "mib": 101.2,
+   "lancet_index": {
+    "build_s": 0.23,
+    "peak_rss_mib": 177,
+    "size_mib": 13.9,
+    "segments": 2,
+    "noop_sync_ms": 13.35
+   },
+   "zoekt_index": {
+    "build_s": 3.53,
+    "peak_rss_mib": 507,
+    "size_mib": 226.8,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "PyUnstable_Object_ClearWeakRefsNoCallbacks"
+     ],
+     "lines": 9,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 9,
+      "ugrep": 9,
+      "git grep": 9,
+      "zoekt": 7
+     },
+     "ms": {
+      "rg": {
+       "median": 63.08,
+       "mean": 63.15,
+       "stddev": 1.68,
+       "min": 61.39,
+       "max": 65.63,
+       "peak_rss_mib": 8.9
+      },
+      "lancet rg": {
+       "median": 13.38,
+       "mean": 13.32,
+       "stddev": 1.05,
+       "min": 11.75,
+       "max": 14.36,
+       "peak_rss_mib": 11.9
+      },
+      "lancet rg --trust-index": {
+       "median": 2.95,
+       "mean": 2.93,
+       "stddev": 0.04,
+       "min": 2.86,
+       "max": 2.98,
+       "peak_rss_mib": 7.8
+      },
+      "lancet rg --no-index": {
+       "median": 61.64,
+       "mean": 61.38,
+       "stddev": 2.26,
+       "min": 58.83,
+       "max": 64.03,
+       "peak_rss_mib": 21.4
+      },
+      "ugrep": {
+       "median": 44.16,
+       "mean": 44.41,
+       "stddev": 0.78,
+       "min": 43.52,
+       "max": 45.56,
+       "peak_rss_mib": 5.1
+      },
+      "git grep": {
+       "median": 67.82,
+       "mean": 68.09,
+       "stddev": 0.99,
+       "min": 67.17,
+       "max": 69.38,
+       "peak_rss_mib": 19.9
+      },
+      "zoekt": {
+       "median": 34.34,
+       "mean": 34.71,
+       "stddev": 0.89,
+       "min": 33.96,
+       "max": 36.05,
+       "peak_rss_mib": 53.0
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "Py_DECREF"
+     ],
+     "lines": 7675,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 7675,
+      "ugrep": 7675,
+      "git grep": 7675,
+      "zoekt": 7670
+     },
+     "ms": {
+      "rg": {
+       "median": 61.38,
+       "mean": 61.75,
+       "stddev": 1.08,
+       "min": 60.44,
+       "max": 63.3,
+       "peak_rss_mib": 9.1
+      },
+      "lancet rg": {
+       "median": 15.83,
+       "mean": 15.9,
+       "stddev": 0.33,
+       "min": 15.55,
+       "max": 16.29,
+       "peak_rss_mib": 14.0
+      },
+      "lancet rg --trust-index": {
+       "median": 6.32,
+       "mean": 6.41,
+       "stddev": 0.23,
+       "min": 6.17,
+       "max": 6.77,
+       "peak_rss_mib": 11.8
+      },
+      "lancet rg --no-index": {
+       "median": 62.54,
+       "mean": 62.28,
+       "stddev": 0.84,
+       "min": 61.34,
+       "max": 63.07,
+       "peak_rss_mib": 21.8
+      },
+      "ugrep": {
+       "median": 44.43,
+       "mean": 45.21,
+       "stddev": 2.21,
+       "min": 43.07,
+       "max": 48.61,
+       "peak_rss_mib": 5.0
+      },
+      "git grep": {
+       "median": 66.43,
+       "mean": 65.36,
+       "stddev": 2.6,
+       "min": 60.96,
+       "max": 67.38,
+       "peak_rss_mib": 20.2
+      },
+      "zoekt": {
+       "median": 42.36,
+       "mean": 42.64,
+       "stddev": 0.74,
+       "min": 42.01,
+       "max": 43.92,
+       "peak_rss_mib": 73.6
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "pyobject"
+     ],
+     "lines": 51824,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 51824,
+      "ugrep": 51824
+     },
+     "ms": {
+      "rg": {
+       "median": 62.87,
+       "mean": 62.53,
+       "stddev": 2.82,
+       "min": 57.93,
+       "max": 65.37,
+       "peak_rss_mib": 10.2
+      },
+      "lancet rg": {
+       "median": 23.06,
+       "mean": 22.85,
+       "stddev": 0.53,
+       "min": 22.04,
+       "max": 23.3,
+       "peak_rss_mib": 21.6
+      },
+      "lancet rg --trust-index": {
+       "median": 13.04,
+       "mean": 13.09,
+       "stddev": 0.25,
+       "min": 12.87,
+       "max": 13.49,
+       "peak_rss_mib": 19.8
+      },
+      "lancet rg --no-index": {
+       "median": 60.2,
+       "mean": 59.91,
+       "stddev": 1.11,
+       "min": 58.55,
+       "max": 61.42,
+       "peak_rss_mib": 27.1
+      },
+      "ugrep": {
+       "median": 47.09,
+       "mean": 46.7,
+       "stddev": 3.39,
+       "min": 42.93,
+       "max": 51.79,
+       "peak_rss_mib": 5.1
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "Py_DECREF"
+     ],
+     "lines": 7572,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 7572,
+      "ugrep": 7572
+     },
+     "ms": {
+      "rg": {
+       "median": 64.61,
+       "mean": 64.4,
+       "stddev": 0.51,
+       "min": 63.7,
+       "max": 64.95,
+       "peak_rss_mib": 9.2
+      },
+      "lancet rg": {
+       "median": 17.36,
+       "mean": 17.15,
+       "stddev": 0.57,
+       "min": 16.51,
+       "max": 17.83,
+       "peak_rss_mib": 14.5
+      },
+      "lancet rg --trust-index": {
+       "median": 6.55,
+       "mean": 6.53,
+       "stddev": 0.06,
+       "min": 6.45,
+       "max": 6.59,
+       "peak_rss_mib": 12.1
+      },
+      "lancet rg --no-index": {
+       "median": 62.96,
+       "mean": 62.51,
+       "stddev": 1.09,
+       "min": 60.59,
+       "max": 63.26,
+       "peak_rss_mib": 21.3
+      },
+      "ugrep": {
+       "median": 42.77,
+       "mean": 43.32,
+       "stddev": 1.1,
+       "min": 42.33,
+       "max": 44.7,
+       "peak_rss_mib": 5.0
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "Py\\w+_Check\\("
+     ],
+     "lines": 2933,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 2933,
+      "ugrep": 2933
+     },
+     "ms": {
+      "rg": {
+       "median": 64.87,
+       "mean": 64.29,
+       "stddev": 1.14,
+       "min": 62.43,
+       "max": 65.14,
+       "peak_rss_mib": 9.9
+      },
+      "lancet rg": {
+       "median": 17.66,
+       "mean": 17.83,
+       "stddev": 1.02,
+       "min": 16.45,
+       "max": 19.15,
+       "peak_rss_mib": 16.2
+      },
+      "lancet rg --trust-index": {
+       "median": 7.59,
+       "mean": 7.7,
+       "stddev": 0.17,
+       "min": 7.58,
+       "max": 7.97,
+       "peak_rss_mib": 13.9
+      },
+      "lancet rg --no-index": {
+       "median": 62.27,
+       "mean": 62.13,
+       "stddev": 1.04,
+       "min": 60.73,
+       "max": 63.41,
+       "peak_rss_mib": 23.4
+      },
+      "ugrep": {
+       "median": 75.14,
+       "mean": 75.73,
+       "stddev": 3.08,
+       "min": 72.16,
+       "max": 79.38,
+       "peak_rss_mib": 30.5
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 561,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 561,
+      "ugrep": 561
+     },
+     "ms": {
+      "rg": {
+       "median": 61.24,
+       "mean": 60.87,
+       "stddev": 0.98,
+       "min": 59.24,
+       "max": 61.8,
+       "peak_rss_mib": 11.1
+      },
+      "lancet rg": {
+       "median": 58.87,
+       "mean": 58.28,
+       "stddev": 2.12,
+       "min": 54.76,
+       "max": 59.94,
+       "peak_rss_mib": 26.6
+      },
+      "lancet rg --trust-index": {
+       "median": 50.03,
+       "mean": 50.21,
+       "stddev": 0.98,
+       "min": 48.89,
+       "max": 51.51,
+       "peak_rss_mib": 23.7
+      },
+      "lancet rg --no-index": {
+       "median": 57.73,
+       "mean": 57.47,
+       "stddev": 0.87,
+       "min": 56.35,
+       "max": 58.5,
+       "peak_rss_mib": 26.6
+      },
+      "ugrep": {
+       "median": 568.87,
+       "mean": 566.82,
+       "stddev": 6.28,
+       "min": 557.54,
+       "max": 574.07,
+       "peak_rss_mib": 47.2
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 63.36,
+       "mean": 61.62,
+       "stddev": 2.9,
+       "min": 57.1,
+       "max": 63.93,
+       "peak_rss_mib": 8.8
+      },
+      "lancet rg": {
+       "median": 11.98,
+       "mean": 11.84,
+       "stddev": 0.67,
+       "min": 10.9,
+       "max": 12.7,
+       "peak_rss_mib": 9.9
+      },
+      "lancet rg --trust-index": {
+       "median": 2.17,
+       "mean": 2.17,
+       "stddev": 0.06,
+       "min": 2.09,
+       "max": 2.24,
+       "peak_rss_mib": 4.8
+      },
+      "lancet rg --no-index": {
+       "median": 61.86,
+       "mean": 62.27,
+       "stddev": 0.97,
+       "min": 61.5,
+       "max": 63.95,
+       "peak_rss_mib": 22.5
+      },
+      "ugrep": {
+       "median": 42.0,
+       "mean": 42.4,
+       "stddev": 0.75,
+       "min": 41.74,
+       "max": 43.27,
+       "peak_rss_mib": 5.0
+      },
+      "git grep": {
+       "median": 68.41,
+       "mean": 67.49,
+       "stddev": 3.18,
+       "min": 62.21,
+       "max": 70.18,
+       "peak_rss_mib": 19.5
+      },
+      "zoekt": {
+       "median": 33.77,
+       "mean": 34.27,
+       "stddev": 1.21,
+       "min": 33.09,
+       "max": 36.2,
+       "peak_rss_mib": 52.7
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "Py_DECREF"
+     ],
+     "lines": 332,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 332
+     },
+     "ms": {
+      "rg": {
+       "median": 67.44,
+       "mean": 65.93,
+       "stddev": 3.45,
+       "min": 62.15,
+       "max": 68.96,
+       "peak_rss_mib": 9.1
+      },
+      "lancet rg": {
+       "median": 15.97,
+       "mean": 16.04,
+       "stddev": 0.67,
+       "min": 15.16,
+       "max": 16.91,
+       "peak_rss_mib": 13.6
+      },
+      "lancet rg --trust-index": {
+       "median": 6.26,
+       "mean": 6.25,
+       "stddev": 0.17,
+       "min": 5.99,
+       "max": 6.42,
+       "peak_rss_mib": 11.0
+      },
+      "lancet rg --no-index": {
+       "median": 62.74,
+       "mean": 62.5,
+       "stddev": 0.68,
+       "min": 61.34,
+       "max": 63.09,
+       "peak_rss_mib": 21.2
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "Py_DECREF($X);",
+     "lancet_matches": 7220,
+     "lancet_status": "complete",
+     "ast_grep_matches": 7220,
+     "ms": {
+      "lancet ast": {
+       "median": 143.66,
+       "mean": 144.05,
+       "stddev": 10.51,
+       "min": 133.73,
+       "max": 154.75,
+       "peak_rss_mib": 62.0
+      },
+      "lancet ast --trust-index": {
+       "median": 137.15,
+       "mean": 137.37,
+       "stddev": 2.7,
+       "min": 134.79,
+       "max": 140.18,
+       "peak_rss_mib": 53.3
+      },
+      "lancet ast --no-index": {
+       "median": 167.79,
+       "mean": 166.71,
+       "stddev": 7.64,
+       "min": 158.59,
+       "max": 173.76,
+       "peak_rss_mib": 57.9
+      },
+      "ast-grep": {
+       "median": 385.61,
+       "mean": 364.14,
+       "stddev": 41.7,
+       "min": 316.09,
+       "max": 390.73,
+       "peak_rss_mib": 198.6
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if ($C) { $$$B }",
+     "lancet_matches": 37344,
+     "lancet_status": "complete",
+     "ast_grep_matches": 43124,
+     "ms": {
+      "lancet ast": {
+       "median": 433.65,
+       "mean": 446.52,
+       "stddev": 51.52,
+       "min": 402.65,
+       "max": 503.25,
+       "peak_rss_mib": 241.8
+      },
+      "lancet ast --trust-index": {
+       "median": 436.79,
+       "mean": 439.21,
+       "stddev": 27.08,
+       "min": 413.43,
+       "max": 467.42,
+       "peak_rss_mib": 225.3
+      },
+      "lancet ast --no-index": {
+       "median": 480.09,
+       "mean": 457.31,
+       "stddev": 42.06,
+       "min": 408.78,
+       "max": 483.07,
+       "peak_rss_mib": 214.6
+      },
+      "ast-grep": {
+       "median": 351.34,
+       "mean": 349.84,
+       "stddev": 24.13,
+       "min": 325.0,
+       "max": 373.19,
+       "peak_rss_mib": 192.9
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e c",
+    "ms": {
+     "lancet fd": {
+      "median": 10.47,
+      "mean": 10.94,
+      "stddev": 0.8,
+      "min": 10.23,
+      "max": 12.01,
+      "peak_rss_mib": 9.3
+     },
+     "lancet fd --trust-index": {
+      "median": 3.08,
+      "mean": 3.07,
+      "stddev": 0.05,
+      "min": 3.02,
+      "max": 3.13,
+      "peak_rss_mib": 4.9
+     },
+     "fd": {
+      "median": 10.73,
+      "mean": 10.76,
+      "stddev": 0.63,
+      "min": 10.08,
+      "max": 11.45,
+      "peak_rss_mib": 9.2
+     }
+    }
+   }
+  },
+  "spring-framework": {
+   "tag": "v6.1.14",
+   "lang": "java",
+   "files": 10163,
+   "mib": 52.9,
+   "lancet_index": {
+    "build_s": 0.33,
+    "peak_rss_mib": 198,
+    "size_mib": 15.7,
+    "segments": 1,
+    "noop_sync_ms": 42.2
+   },
+   "zoekt_index": {
+    "build_s": 1.95,
+    "peak_rss_mib": 396,
+    "size_mib": 146.3,
+    "ok": true
+   },
+   "text": [
+    {
+     "query": "rare literal",
+     "args": [
+      "-n",
+      "-F",
+      "BeanDefinitionRegistryPostProcessor"
+     ],
+     "lines": 54,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 54,
+      "ugrep": 54,
+      "git grep": 54,
+      "zoekt": 54
+     },
+     "ms": {
+      "rg": {
+       "median": 214.3,
+       "mean": 209.6,
+       "stddev": 11.28,
+       "min": 189.74,
+       "max": 217.02,
+       "peak_rss_mib": 7.7
+      },
+      "lancet rg": {
+       "median": 40.52,
+       "mean": 41.12,
+       "stddev": 2.78,
+       "min": 38.6,
+       "max": 45.49,
+       "peak_rss_mib": 10.4
+      },
+      "lancet rg --trust-index": {
+       "median": 3.01,
+       "mean": 3.02,
+       "stddev": 0.14,
+       "min": 2.9,
+       "max": 3.25,
+       "peak_rss_mib": 6.1
+      },
+      "lancet rg --no-index": {
+       "median": 213.58,
+       "mean": 214.73,
+       "stddev": 3.69,
+       "min": 211.46,
+       "max": 220.37,
+       "peak_rss_mib": 10.4
+      },
+      "ugrep": {
+       "median": 131.2,
+       "mean": 130.99,
+       "stddev": 4.54,
+       "min": 126.21,
+       "max": 138.17,
+       "peak_rss_mib": 4.9
+      },
+      "git grep": {
+       "median": 210.5,
+       "mean": 207.68,
+       "stddev": 5.32,
+       "min": 201.45,
+       "max": 213.15,
+       "peak_rss_mib": 12.3
+      },
+      "zoekt": {
+       "median": 33.53,
+       "mean": 33.67,
+       "stddev": 0.57,
+       "min": 33.18,
+       "max": 34.55,
+       "peak_rss_mib": 48.6
+      }
+     }
+    },
+    {
+     "query": "common identifier",
+     "args": [
+      "-n",
+      "-F",
+      "Assert.notNull"
+     ],
+     "lines": 2600,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 2600,
+      "ugrep": 2600,
+      "git grep": 2600,
+      "zoekt": 2600
+     },
+     "ms": {
+      "rg": {
+       "median": 213.06,
+       "mean": 212.76,
+       "stddev": 4.22,
+       "min": 206.29,
+       "max": 217.94,
+       "peak_rss_mib": 7.8
+      },
+      "lancet rg": {
+       "median": 57.67,
+       "mean": 57.33,
+       "stddev": 1.13,
+       "min": 56.0,
+       "max": 58.6,
+       "peak_rss_mib": 10.7
+      },
+      "lancet rg --trust-index": {
+       "median": 20.95,
+       "mean": 21.18,
+       "stddev": 0.83,
+       "min": 20.32,
+       "max": 22.4,
+       "peak_rss_mib": 8.4
+      },
+      "lancet rg --no-index": {
+       "median": 210.79,
+       "mean": 210.01,
+       "stddev": 2.51,
+       "min": 206.87,
+       "max": 212.29,
+       "peak_rss_mib": 11.1
+      },
+      "ugrep": {
+       "median": 133.65,
+       "mean": 132.9,
+       "stddev": 1.48,
+       "min": 130.3,
+       "max": 133.73,
+       "peak_rss_mib": 4.9
+      },
+      "git grep": {
+       "median": 204.7,
+       "mean": 203.31,
+       "stddev": 4.21,
+       "min": 196.44,
+       "max": 207.53,
+       "peak_rss_mib": 12.6
+      },
+      "zoekt": {
+       "median": 42.18,
+       "mean": 42.46,
+       "stddev": 0.65,
+       "min": 42.05,
+       "max": 43.61,
+       "peak_rss_mib": 72.5
+      }
+     }
+    },
+    {
+     "query": "ignore case",
+     "args": [
+      "-n",
+      "-i",
+      "beanfactory"
+     ],
+     "lines": 7436,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 7436,
+      "ugrep": 7436
+     },
+     "ms": {
+      "rg": {
+       "median": 210.12,
+       "mean": 210.66,
+       "stddev": 3.2,
+       "min": 207.19,
+       "max": 215.7,
+       "peak_rss_mib": 8.3
+      },
+      "lancet rg": {
+       "median": 52.52,
+       "mean": 52.83,
+       "stddev": 1.03,
+       "min": 51.69,
+       "max": 54.3,
+       "peak_rss_mib": 12.0
+      },
+      "lancet rg --trust-index": {
+       "median": 16.51,
+       "mean": 17.59,
+       "stddev": 3.48,
+       "min": 14.81,
+       "max": 23.68,
+       "peak_rss_mib": 10.2
+      },
+      "lancet rg --no-index": {
+       "median": 213.65,
+       "mean": 212.45,
+       "stddev": 4.84,
+       "min": 206.52,
+       "max": 219.01,
+       "peak_rss_mib": 12.5
+      },
+      "ugrep": {
+       "median": 133.46,
+       "mean": 132.72,
+       "stddev": 2.08,
+       "min": 130.01,
+       "max": 135.26,
+       "peak_rss_mib": 5.0
+      }
+     }
+    },
+    {
+     "query": "word",
+     "args": [
+      "-n",
+      "-w",
+      "Assert.notNull"
+     ],
+     "lines": 2600,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 2600,
+      "ugrep": 2600
+     },
+     "ms": {
+      "rg": {
+       "median": 218.17,
+       "mean": 217.19,
+       "stddev": 3.51,
+       "min": 211.58,
+       "max": 220.54,
+       "peak_rss_mib": 8.0
+      },
+      "lancet rg": {
+       "median": 72.12,
+       "mean": 71.64,
+       "stddev": 1.74,
+       "min": 69.67,
+       "max": 73.67,
+       "peak_rss_mib": 16.2
+      },
+      "lancet rg --trust-index": {
+       "median": 35.59,
+       "mean": 35.84,
+       "stddev": 1.02,
+       "min": 34.98,
+       "max": 37.46,
+       "peak_rss_mib": 14.4
+      },
+      "lancet rg --no-index": {
+       "median": 213.55,
+       "mean": 215.29,
+       "stddev": 3.69,
+       "min": 212.72,
+       "max": 221.74,
+       "peak_rss_mib": 15.6
+      },
+      "ugrep": {
+       "median": 133.63,
+       "mean": 133.18,
+       "stddev": 3.1,
+       "min": 128.98,
+       "max": 137.06,
+       "peak_rss_mib": 5.2
+      }
+     }
+    },
+    {
+     "query": "regex with literal",
+     "args": [
+      "-n",
+      "public \\w+ get\\w+Bean\\("
+     ],
+     "lines": 62,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 62,
+      "ugrep": 62
+     },
+     "ms": {
+      "rg": {
+       "median": 217.98,
+       "mean": 216.69,
+       "stddev": 4.76,
+       "min": 208.43,
+       "max": 219.99,
+       "peak_rss_mib": 9.4
+      },
+      "lancet rg": {
+       "median": 50.9,
+       "mean": 52.77,
+       "stddev": 9.07,
+       "min": 46.37,
+       "max": 68.51,
+       "peak_rss_mib": 12.8
+      },
+      "lancet rg --trust-index": {
+       "median": 15.35,
+       "mean": 15.37,
+       "stddev": 0.67,
+       "min": 14.66,
+       "max": 16.44,
+       "peak_rss_mib": 11.1
+      },
+      "lancet rg --no-index": {
+       "median": 195.51,
+       "mean": 199.69,
+       "stddev": 17.58,
+       "min": 176.84,
+       "max": 223.76,
+       "peak_rss_mib": 13.5
+      },
+      "ugrep": {
+       "median": 145.31,
+       "mean": 154.95,
+       "stddev": 24.96,
+       "min": 139.02,
+       "max": 199.19,
+       "peak_rss_mib": 34.2
+      }
+     }
+    },
+    {
+     "query": "regex, no literal",
+     "args": [
+      "-n",
+      "\\w+\\s*=\\s*\\d{6,}"
+     ],
+     "lines": 54,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 54,
+      "ugrep": 54
+     },
+     "ms": {
+      "rg": {
+       "median": 216.03,
+       "mean": 215.03,
+       "stddev": 4.56,
+       "min": 208.96,
+       "max": 220.08,
+       "peak_rss_mib": 9.8
+      },
+      "lancet rg": {
+       "median": 207.85,
+       "mean": 206.92,
+       "stddev": 10.52,
+       "min": 190.41,
+       "max": 216.74,
+       "peak_rss_mib": 13.2
+      },
+      "lancet rg --trust-index": {
+       "median": 190.77,
+       "mean": 192.24,
+       "stddev": 3.48,
+       "min": 188.9,
+       "max": 197.32,
+       "peak_rss_mib": 14.3
+      },
+      "lancet rg --no-index": {
+       "median": 217.56,
+       "mean": 217.53,
+       "stddev": 7.67,
+       "min": 208.52,
+       "max": 229.29,
+       "peak_rss_mib": 13.2
+      },
+      "ugrep": {
+       "median": 296.07,
+       "mean": 294.82,
+       "stddev": 3.9,
+       "min": 287.96,
+       "max": 297.53,
+       "peak_rss_mib": 47.2
+      }
+     }
+    },
+    {
+     "query": "no hit",
+     "args": [
+      "-n",
+      "-F",
+      "zqxjkvbnm_no_such_token"
+     ],
+     "lines": 0,
+     "rg_exit": 1,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 0,
+      "ugrep": 0,
+      "git grep": 0,
+      "zoekt": 0
+     },
+     "ms": {
+      "rg": {
+       "median": 226.31,
+       "mean": 228.7,
+       "stddev": 6.58,
+       "min": 222.7,
+       "max": 236.56,
+       "peak_rss_mib": 7.7
+      },
+      "lancet rg": {
+       "median": 42.07,
+       "mean": 42.58,
+       "stddev": 1.58,
+       "min": 40.78,
+       "max": 44.25,
+       "peak_rss_mib": 9.0
+      },
+      "lancet rg --trust-index": {
+       "median": 2.1,
+       "mean": 2.12,
+       "stddev": 0.08,
+       "min": 2.02,
+       "max": 2.23,
+       "peak_rss_mib": 4.5
+      },
+      "lancet rg --no-index": {
+       "median": 219.0,
+       "mean": 221.55,
+       "stddev": 3.97,
+       "min": 218.08,
+       "max": 225.93,
+       "peak_rss_mib": 10.5
+      },
+      "ugrep": {
+       "median": 128.34,
+       "mean": 128.64,
+       "stddev": 0.82,
+       "min": 127.77,
+       "max": 129.78,
+       "peak_rss_mib": 4.9
+      },
+      "git grep": {
+       "median": 185.61,
+       "mean": 184.85,
+       "stddev": 2.36,
+       "min": 181.36,
+       "max": 186.94,
+       "peak_rss_mib": 12.4
+      },
+      "zoekt": {
+       "median": 42.61,
+       "mean": 40.66,
+       "stddev": 3.86,
+       "min": 35.54,
+       "max": 44.65,
+       "peak_rss_mib": 47.7
+      }
+     }
+    },
+    {
+     "query": "count -c",
+     "args": [
+      "-c",
+      "-F",
+      "Assert.notNull"
+     ],
+     "lines": 1024,
+     "rg_exit": 0,
+     "identical": {
+      "auto": true,
+      "trust": true,
+      "no-index": true
+     },
+     "lines_by_tool": {
+      "rg": 1024
+     },
+     "ms": {
+      "rg": {
+       "median": 238.78,
+       "mean": 239.5,
+       "stddev": 4.86,
+       "min": 234.85,
+       "max": 245.8,
+       "peak_rss_mib": 7.8
+      },
+      "lancet rg": {
+       "median": 60.28,
+       "mean": 61.0,
+       "stddev": 1.42,
+       "min": 59.43,
+       "max": 62.56,
+       "peak_rss_mib": 10.4
+      },
+      "lancet rg --trust-index": {
+       "median": 22.78,
+       "mean": 22.18,
+       "stddev": 1.2,
+       "min": 20.8,
+       "max": 23.4,
+       "peak_rss_mib": 8.1
+      },
+      "lancet rg --no-index": {
+       "median": 230.28,
+       "mean": 226.45,
+       "stddev": 7.17,
+       "min": 214.48,
+       "max": 231.79,
+       "peak_rss_mib": 10.9
+      }
+     }
+    }
+   ],
+   "ast": [
+    {
+     "query": "ast, literal",
+     "pattern": "Assert.notNull($A, $B)",
+     "lancet_matches": 2596,
+     "lancet_status": "complete",
+     "ast_grep_matches": 2596,
+     "ms": {
+      "lancet ast": {
+       "median": 99.14,
+       "mean": 101.04,
+       "stddev": 4.5,
+       "min": 97.81,
+       "max": 106.17,
+       "peak_rss_mib": 20.8
+      },
+      "lancet ast --trust-index": {
+       "median": 71.56,
+       "mean": 68.83,
+       "stddev": 7.21,
+       "min": 60.65,
+       "max": 74.26,
+       "peak_rss_mib": 18.2
+      },
+      "lancet ast --no-index": {
+       "median": 159.15,
+       "mean": 158.56,
+       "stddev": 2.18,
+       "min": 156.14,
+       "max": 160.39,
+       "peak_rss_mib": 24.5
+      },
+      "ast-grep": {
+       "median": 297.16,
+       "mean": 324.43,
+       "stddev": 50.15,
+       "min": 293.81,
+       "max": 382.31,
+       "peak_rss_mib": 24.7
+      }
+     }
+    },
+    {
+     "query": "ast, no literal",
+     "pattern": "if ($C) { $$$B }",
+     "lancet_matches": 18670,
+     "lancet_status": "complete",
+     "ast_grep_matches": 24480,
+     "ms": {
+      "lancet ast": {
+       "median": 343.7,
+       "mean": 335.54,
+       "stddev": 17.77,
+       "min": 315.15,
+       "max": 347.76,
+       "peak_rss_mib": 56.8
+      },
+      "lancet ast --trust-index": {
+       "median": 393.19,
+       "mean": 378.31,
+       "stddev": 26.45,
+       "min": 347.78,
+       "max": 393.98,
+       "peak_rss_mib": 53.2
+      },
+      "lancet ast --no-index": {
+       "median": 341.23,
+       "mean": 344.84,
+       "stddev": 10.39,
+       "min": 336.72,
+       "max": 356.55,
+       "peak_rss_mib": 58.3
+      },
+      "ast-grep": {
+       "median": 383.04,
+       "mean": 387.1,
+       "stddev": 8.11,
+       "min": 381.82,
+       "max": 396.43,
+       "peak_rss_mib": 24.9
+      }
+     }
+    }
+   ],
+   "fd": {
+    "query": "-e java",
+    "ms": {
+     "lancet fd": {
+      "median": 40.97,
+      "mean": 40.93,
+      "stddev": 0.99,
+      "min": 39.72,
+      "max": 42.25,
+      "peak_rss_mib": 9.9
+     },
+     "lancet fd --trust-index": {
+      "median": 5.0,
+      "mean": 5.02,
+      "stddev": 0.07,
+      "min": 4.95,
+      "max": 5.14,
+      "peak_rss_mib": 7.1
+     },
+     "fd": {
+      "median": 42.72,
+      "mean": 42.93,
+      "stddev": 0.92,
+      "min": 41.99,
+      "max": 44.33,
+      "peak_rss_mib": 9.1
+     }
+    }
+   }
+  }
+ }
+}

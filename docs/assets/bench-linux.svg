@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 564" width="920" height="564" role="img" aria-labelledby="title desc">
 <title id="title">Linux v6.12 benchmark</title>
-<desc id="desc">Benchmark on Linux v6.12 from suite-final.json.</desc>
+<desc id="desc">Benchmark on Linux v6.12 from suite-0.2.3.json.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
@@ -66,57 +66,57 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <line class="axis" x1="236" y1="104" x2="236" y2="502" stroke-width="1"/>
 <text x="28.0" y="130.0" class="ink" font-size="13.5" text-anchor="start" font-weight="650">Rare literal</text>
 <text x="28.0" y="148.0" class="ink2 mono" font-size="11" text-anchor="start">PM_RESUME</text>
-<rect class="base" x="236" y="112.0" width="405.3" height="14" rx="3"/>
-<text x="647.3" y="123.0" class="ink2 num" font-size="11" text-anchor="start">1.09 s  rg</text>
-<rect class="auto" x="236" y="128.5" width="289.7" height="14" rx="3"/>
-<text x="531.7" y="139.5" class="ink2 num" font-size="11" text-anchor="start">148 ms</text>
-<rect class="trust" x="236" y="145.0" width="214.6" height="14" rx="3"/>
-<text x="456.6" y="156.0" class="ink2 num" font-size="11" text-anchor="start">40 ms</text>
-<text x="892.0" y="142.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">27× faster</text>
+<rect class="base" x="236" y="112.0" width="399.4" height="14" rx="3"/>
+<text x="641.4" y="123.0" class="ink2 num" font-size="11" text-anchor="start">982 ms  rg</text>
+<rect class="auto" x="236" y="128.5" width="267.5" height="14" rx="3"/>
+<text x="509.5" y="139.5" class="ink2 num" font-size="11" text-anchor="start">101 ms</text>
+<rect class="trust" x="236" y="145.0" width="120.6" height="14" rx="3"/>
+<text x="362.6" y="156.0" class="ink2 num" font-size="11" text-anchor="start">8.0 ms</text>
+<text x="892.0" y="142.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">123× faster</text>
 <text x="28.0" y="196.0" class="ink" font-size="13.5" text-anchor="start" font-weight="650">Common identifier</text>
 <text x="28.0" y="214.0" class="ink2 mono" font-size="11" text-anchor="start">spin_lock</text>
-<rect class="base" x="236" y="178.0" width="407.2" height="14" rx="3"/>
-<text x="649.2" y="189.0" class="ink2 num" font-size="11" text-anchor="start">1.12 s  rg</text>
-<rect class="auto" x="236" y="194.5" width="305.4" height="14" rx="3"/>
-<text x="547.4" y="205.5" class="ink2 num" font-size="11" text-anchor="start">194 ms</text>
-<rect class="trust" x="236" y="211.0" width="258.5" height="14" rx="3"/>
-<text x="500.5" y="222.0" class="ink2 num" font-size="11" text-anchor="start">86 ms</text>
-<text x="892.0" y="208.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">13× faster</text>
+<rect class="base" x="236" y="178.0" width="400.5" height="14" rx="3"/>
+<text x="642.5" y="189.0" class="ink2 num" font-size="11" text-anchor="start">1.00 s  rg</text>
+<rect class="auto" x="236" y="194.5" width="300.8" height="14" rx="3"/>
+<text x="542.8" y="205.5" class="ink2 num" font-size="11" text-anchor="start">179 ms</text>
+<rect class="trust" x="236" y="211.0" width="259.9" height="14" rx="3"/>
+<text x="501.9" y="222.0" class="ink2 num" font-size="11" text-anchor="start">88 ms</text>
+<text x="892.0" y="208.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">11× faster</text>
 <text x="28.0" y="262.0" class="ink" font-size="13.5" text-anchor="start" font-weight="650">Regex w/ literal</text>
 <text x="28.0" y="280.0" class="ink2 mono" font-size="11" text-anchor="start">\w+_irqsave\(</text>
-<rect class="base" x="236" y="244.0" width="404.4" height="14" rx="3"/>
-<text x="646.4" y="255.0" class="ink2 num" font-size="11" text-anchor="start">1.07 s  rg</text>
-<rect class="auto" x="236" y="260.5" width="292.9" height="14" rx="3"/>
-<text x="534.9" y="271.5" class="ink2 num" font-size="11" text-anchor="start">156 ms</text>
-<rect class="trust" x="236" y="277.0" width="221.5" height="14" rx="3"/>
-<text x="463.5" y="288.0" class="ink2 num" font-size="11" text-anchor="start">46 ms</text>
-<text x="892.0" y="274.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">23× faster</text>
+<rect class="base" x="236" y="244.0" width="400.4" height="14" rx="3"/>
+<text x="642.4" y="255.0" class="ink2 num" font-size="11" text-anchor="start">998 ms  rg</text>
+<rect class="auto" x="236" y="260.5" width="285.2" height="14" rx="3"/>
+<text x="527.2" y="271.5" class="ink2 num" font-size="11" text-anchor="start">137 ms</text>
+<rect class="trust" x="236" y="277.0" width="220.0" height="14" rx="3"/>
+<text x="462.0" y="288.0" class="ink2 num" font-size="11" text-anchor="start">44 ms</text>
+<text x="892.0" y="274.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">22× faster</text>
 <text x="28.0" y="328.0" class="ink" font-size="13.5" text-anchor="start" font-weight="650">No match</text>
 <text x="28.0" y="346.0" class="ink2 mono" font-size="11" text-anchor="start">zero-hit token</text>
-<rect class="base" x="236" y="310.0" width="407.7" height="14" rx="3"/>
-<text x="649.7" y="321.0" class="ink2 num" font-size="11" text-anchor="start">1.13 s  rg</text>
-<rect class="auto" x="236" y="326.5" width="290.8" height="14" rx="3"/>
-<text x="532.8" y="337.5" class="ink2 num" font-size="11" text-anchor="start">151 ms</text>
-<rect class="trust" x="236" y="343.0" width="59.9" height="14" rx="3"/>
-<text x="301.9" y="354.0" class="ink2 num" font-size="11" text-anchor="start">2.8 ms</text>
-<text x="892.0" y="340.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">403× faster</text>
+<rect class="base" x="236" y="310.0" width="399.8" height="14" rx="3"/>
+<text x="641.8" y="321.0" class="ink2 num" font-size="11" text-anchor="start">987 ms  rg</text>
+<rect class="auto" x="236" y="326.5" width="264.7" height="14" rx="3"/>
+<text x="506.7" y="337.5" class="ink2 num" font-size="11" text-anchor="start">96 ms</text>
+<rect class="trust" x="236" y="343.0" width="44.4" height="14" rx="3"/>
+<text x="286.4" y="354.0" class="ink2 num" font-size="11" text-anchor="start">2.1 ms</text>
+<text x="892.0" y="340.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">459× faster</text>
 <text x="28.0" y="394.0" class="ink" font-size="13.5" text-anchor="start" font-weight="650">AST w/ literal</text>
 <text x="28.0" y="412.0" class="ink2 mono" font-size="11" text-anchor="start">kmalloc($SZ, $FLAGS)</text>
-<rect class="base" x="236" y="376.0" width="529.0" height="14" rx="3"/>
-<text x="771.0" y="387.0" class="ink2 num" font-size="11" text-anchor="start">9.18 s  ast-grep</text>
-<rect class="auto" x="236" y="392.5" width="449.3" height="14" rx="3"/>
-<text x="691.3" y="403.5" class="ink2 num" font-size="11" text-anchor="start">2.32 s</text>
-<rect class="trust" x="236" y="409.0" width="446.4" height="14" rx="3"/>
-<text x="688.4" y="420.0" class="ink2 num" font-size="11" text-anchor="start">2.21 s</text>
-<text x="892.0" y="406.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">4.2× faster</text>
+<rect class="base" x="236" y="376.0" width="524.1" height="14" rx="3"/>
+<text x="766.1" y="387.0" class="ink2 num" font-size="11" text-anchor="start">8.43 s  ast-grep</text>
+<rect class="auto" x="236" y="392.5" width="426.3" height="14" rx="3"/>
+<text x="668.3" y="403.5" class="ink2 num" font-size="11" text-anchor="start">1.56 s</text>
+<rect class="trust" x="236" y="409.0" width="418.9" height="14" rx="3"/>
+<text x="660.9" y="420.0" class="ink2 num" font-size="11" text-anchor="start">1.37 s</text>
+<text x="892.0" y="406.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">6.1× faster</text>
 <text x="28.0" y="460.0" class="ink" font-size="13.5" text-anchor="start" font-weight="650">File discovery</text>
 <text x="28.0" y="478.0" class="ink2 mono" font-size="11" text-anchor="start">-e c</text>
-<rect class="base" x="236" y="442.0" width="248.0" height="14" rx="3"/>
-<text x="490.0" y="453.0" class="ink2 num" font-size="11" text-anchor="start">72 ms  fd</text>
-<rect class="auto" x="236" y="458.5" width="252.9" height="14" rx="3"/>
-<text x="494.9" y="469.5" class="ink2 num" font-size="11" text-anchor="start">78 ms</text>
-<rect class="trust" x="236" y="475.0" width="155.6" height="14" rx="3"/>
-<text x="397.6" y="486.0" class="ink2 num" font-size="11" text-anchor="start">15 ms</text>
-<text x="892.0" y="472.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">4.9× faster</text>
-<text x="28.0" y="548.0" class="mut" font-size="11.5" text-anchor="start">Data: bench/results/suite-final.json · Reproduce: python3 bench/suite.py</text>
+<rect class="base" x="236" y="442.0" width="251.5" height="14" rx="3"/>
+<text x="493.5" y="453.0" class="ink2 num" font-size="11" text-anchor="start">77 ms  fd</text>
+<rect class="auto" x="236" y="458.5" width="252.1" height="14" rx="3"/>
+<text x="494.1" y="469.5" class="ink2 num" font-size="11" text-anchor="start">77 ms</text>
+<rect class="trust" x="236" y="475.0" width="168.9" height="14" rx="3"/>
+<text x="410.9" y="486.0" class="ink2 num" font-size="11" text-anchor="start">18 ms</text>
+<text x="892.0" y="472.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">4.2× faster</text>
+<text x="28.0" y="548.0" class="mut" font-size="11.5" text-anchor="start">Data: bench/results/suite-0.2.3.json · Reproduce: python3 bench/suite.py</text>
 </svg>

@@ -2,7 +2,7 @@
 """Generate bilingual (English + Korean) README & docs figures in docs/assets/.
 
 All quantitative figures read directly from:
-  - bench/results/suite-final.json
+  - bench/results/suite-0.2.3.json
   - bench/results/failure_modes.json
 
 Usage:
@@ -22,7 +22,41 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "bench" / "results"
 OUT = ROOT / "docs" / "assets"
 
-SUITE = json.loads((RESULTS / "suite-final.json").read_text(encoding="utf-8"))
+SUITE_FILE = "suite-0.2.3.json"
+SUITE = json.loads((RESULTS / SUITE_FILE).read_text(encoding="utf-8"))
+
+
+def _speedups(corpora: list[str], queries: list[str], mode: str) -> list[float]:
+    out = []
+    for n in corpora:
+        for q in SUITE["corpora"][n]["text"]:
+            if q["query"] in queries and mode in q["ms"]:
+                out.append(q["ms"]["rg"]["median"] / q["ms"][mode]["median"])
+    return out
+
+
+_ALL = list(SUITE["corpora"])
+# Headline numbers are computed, so a new run can't leave stale text behind.
+RARE_AUTO_MAX = max(_speedups(_ALL, ["rare literal"], "lancet rg"))
+RARE_TRUST_MAX = max(_speedups(_ALL, ["rare literal"], "lancet rg --trust-index"))
+_LIT_QUERIES = ["rare literal", "common identifier", "ignore case", "word", "regex with literal", "no hit", "count -c"]
+LLVM_LIT_MIN = min(_speedups(["llvm"], _LIT_QUERIES, "lancet rg"))
+def _ratio_range(key: str) -> str:
+    rs = []
+    for c in SUITE["corpora"].values():
+        z, li = c.get("zoekt_index") or {}, c["lancet_index"]
+        if z.get(key) and li.get(key):
+            rs.append(z[key] / li[key])
+    lo, hi = min(rs), max(rs)
+    fmt = (lambda v: f"{v:.1f}") if hi < 10 else (lambda v: f"{v:.0f}")
+    return f"{fmt(lo) if lo < 10 else f'{lo:.0f}'}{{sep}}{fmt(hi)}"
+
+
+FOOT_BUILD = _ratio_range("build_s")
+FOOT_SIZE = _ratio_range("size_mib")
+FOOT_RAM = _ratio_range("peak_rss_mib")
+RG_LABEL = " ".join(SUITE["env"]["tools"]["ripgrep"].split()[:2]).rsplit(".", 1)[0]  # "ripgrep 16.0"
+LLVM_LIT_MAX = max(_speedups(["llvm"], _LIT_QUERIES, "lancet rg --trust-index"))
 FAILURES = json.loads((RESULTS / "failure_modes.json").read_text(encoding="utf-8"))
 
 CORPUS_ORDER = [
@@ -232,13 +266,13 @@ def make_bench_suite(lang: str) -> str:
         [
             (f"8개 코드베이스 · 7개 언어 · 파일 {total_files:,}개", "pill", "ink"),
             ("ripgrep과 바이트 단위 일치 (불일치 0건)", "goodsoft", "cgood"),
-            ("최대 8.0배 (auto) · 786배 (--trust-index)", "hl", "cblue"),
+            (f"최대 {RARE_AUTO_MAX:.1f}배 (auto) · {RARE_TRUST_MAX:.0f}배 (--trust-index)", "hl", "cblue"),
         ]
         if ko
         else [
             (f"8 codebases · 7 languages · {total_files:,} files", "pill", "ink"),
             ("0 byte diffs vs ripgrep", "goodsoft", "cgood"),
-            ("Up to 8.0× auto · 786× --trust-index", "hl", "cblue"),
+            (f"Up to {RARE_AUTO_MAX:.1f}× auto · {RARE_TRUST_MAX:.0f}× --trust-index", "hl", "cblue"),
         ]
     )
     px = 28.0
@@ -252,14 +286,14 @@ def make_bench_suite(lang: str) -> str:
     ly = 112.0
     legend_items = (
         [
-            ("rect", "base", "ripgrep 15.2"),
+            ("rect", "base", RG_LABEL),
             ("rect", "auto", "lancet rg (auto · 항상 최신)"),
             ("rect", "trust", "lancet rg --trust-index"),
             ("diamond", "zoekt", "zoekt (재인덱싱 전까지 낡은 결과)"),
         ]
         if ko
         else [
-            ("rect", "base", "ripgrep 15.2"),
+            ("rect", "base", RG_LABEL),
             ("rect", "auto", "lancet rg (auto · always fresh)"),
             ("rect", "trust", "lancet rg --trust-index"),
             ("diamond", "zoekt", "zoekt (stale until reindex)"),
@@ -328,9 +362,9 @@ def make_bench_suite(lang: str) -> str:
         b.append(t(W - 28, y + 41, f"{fmt_speedup(sp_trust, lang)} trust", "cteal num", 12, anchor="end", weight=650))
 
     footer = (
-        "전체 8개 코퍼스 × 8개 텍스트 쿼리 모두 ripgrep과 바이트 단위 일치 · 데이터: bench/results/suite-final.json"
+        "전체 8개 코퍼스 × 8개 텍스트 쿼리 모두 ripgrep과 바이트 단위 일치 · 데이터: bench/results/suite-0.2.3.json"
         if ko
-        else "All 8 corpora × 8 text queries verified byte-identical to ripgrep · Data: bench/results/suite-final.json"
+        else "All 8 corpora × 8 text queries verified byte-identical to ripgrep · Data: bench/results/suite-0.2.3.json"
     )
     b.append(t(28, H - 14, footer, "mut", 11.5))
 
@@ -345,7 +379,7 @@ def make_bench_suite(lang: str) -> str:
 
 
 def make_bench_linux_compat() -> str:
-    """Keep docs/assets/bench-linux.svg updated from suite-final.json Linux v6.12 data."""
+    """Keep docs/assets/bench-linux.svg updated from suite-0.2.3.json Linux v6.12 data."""
     W = 920
     c = SUITE["corpora"]["linux"]
     qmap = {q["query"]: q for q in c["text"]}
@@ -418,8 +452,8 @@ def make_bench_linux_compat() -> str:
             b.append(t(left + bw + 6, by + 11, txt, "ink2 num", 11))
         sp = base / trust
         b.append(t(W - 28, y + 30, f"{sp:.0f}× faster" if sp >= 10 else f"{sp:.1f}× faster", "cgood num", 13, anchor="end", weight=700))
-    b.append(t(28, H - 16, "Data: bench/results/suite-final.json · Reproduce: python3 bench/suite.py", "mut", 11.5))
-    return svg(W, H, "en", "Linux v6.12 benchmark", "Benchmark on Linux v6.12 from suite-final.json.", b)
+    b.append(t(28, H - 16, "Data: bench/results/suite-0.2.3.json · Reproduce: python3 bench/suite.py", "mut", 11.5))
+    return svg(W, H, "en", "Linux v6.12 benchmark", "Benchmark on Linux v6.12 from suite-0.2.3.json.", b)
 
 
 # ---------------------------------------------------------------------------
@@ -796,9 +830,9 @@ def make_index_footprint(lang: str) -> str:
         else "Index footprint across 8 codebases: lancet vs zoekt"
     )
     subtitle = (
-        "모든 코퍼스에서 zoekt보다 4~25배 빠른 빌드, 9~30배 작은 디스크, 3.2~5.0배 적은 피크 메모리"
+        f"모든 코퍼스에서 zoekt보다 {FOOT_BUILD.format(sep='~')}배 빠른 빌드, {FOOT_SIZE.format(sep='~')}배 작은 디스크, {FOOT_RAM.format(sep='~')}배 적은 피크 메모리"
         if ko
-        else "Across all 8 repositories: 4–25× faster build, 9–30× smaller on disk, 3.2–5.0× lower peak RAM"
+        else f"Across all 8 repositories: {FOOT_BUILD.format(sep='–')}× faster build, {FOOT_SIZE.format(sep='–')}× smaller on disk, {FOOT_RAM.format(sep='–')}× lower peak RAM"
     )
     b = [
         t(28, 36, title, "ink", 17.5, weight=700),
@@ -814,15 +848,15 @@ def make_index_footprint(lang: str) -> str:
 
     cols = (
         [
-            ("빌드 시간 (초)", "4~25배 빠름", "build_s", lambda v: f"{v:.2f}s" if v < 10 else f"{v:.1f}s"),
-            ("디스크 크기", "9~30배 작음", "size_mib", fmt_mib),
-            ("피크 메모리 (RAM)", "3.2~5.0배 적음", "peak_rss_mib", lambda v: f"{v:.0f} MB"),
+            ("빌드 시간 (초)", f"{FOOT_BUILD.format(sep='~')}배 빠름", "build_s", lambda v: f"{v:.2f}s" if v < 10 else f"{v:.1f}s"),
+            ("디스크 크기", f"{FOOT_SIZE.format(sep='~')}배 작음", "size_mib", fmt_mib),
+            ("피크 메모리 (RAM)", f"{FOOT_RAM.format(sep='~')}배 적음", "peak_rss_mib", lambda v: f"{v:.0f} MB"),
         ]
         if ko
         else [
-            ("Build time", "4–25× faster", "build_s", lambda v: f"{v:.2f} s" if v < 10 else f"{v:.1f} s"),
-            ("Disk size", "9–30× smaller", "size_mib", fmt_mib),
-            ("Peak RAM", "3.2–5.0× less", "peak_rss_mib", lambda v: f"{v:.0f} MB"),
+            ("Build time", f"{FOOT_BUILD.format(sep='–')}× faster", "build_s", lambda v: f"{v:.2f} s" if v < 10 else f"{v:.1f} s"),
+            ("Disk size", f"{FOOT_SIZE.format(sep='–')}× smaller", "size_mib", fmt_mib),
+            ("Peak RAM", f"{FOOT_RAM.format(sep='–')}× less", "peak_rss_mib", lambda v: f"{v:.0f} MB"),
         ]
     )
 
@@ -865,9 +899,9 @@ def make_index_footprint(lang: str) -> str:
             b.append(t(cx + lw + 5, y + 25.5, fmt_fn(lv), "cblue num", 10.5, weight=650))
 
     footer = (
-        "비교 기준: lancet LANCET04 인덱스 (문서 단위) vs zoekt-index (위치 인덱스 · 2 MB 파일 제한) · 데이터: suite-final.json"
+        "비교 기준: lancet LANCET05 인덱스 (문서 단위) vs zoekt-index (위치 인덱스 · 2 MB 파일 제한) · 데이터: suite-0.2.3.json"
         if ko
-        else "Comparison: lancet LANCET04 document-level trigram index vs zoekt-index (positional · 2 MB file cap) · Data: suite-final.json"
+        else "Comparison: lancet LANCET05 document-level trigram index vs zoekt-index (positional · 2 MB file cap) · Data: suite-0.2.3.json"
     )
     b.append(t(28, H - 14, footer, "mut", 11))
     return svg(W, H, lang, title, subtitle, b)
@@ -889,7 +923,7 @@ def make_workload_profile(lang: str) -> str:
     subtitle = (
         "리터럴이 있으면 수십~수백 배 빠르고, 리터럴 없는 정규식·AST는 풀스캔/전체 파싱이 지배합니다."
         if ko
-        else "Literal anchors deliver 2–786× speedups; literal-free regex & AST fall back to full scan / full parse."
+        else f"Literal anchors deliver {LLVM_LIT_MIN:.0f}–{LLVM_LIT_MAX:.0f}× speedups; literal-free regex & AST fall back to full scan / full parse."
     )
     b = [
         t(28, 36, title, "ink", 17.5, weight=700),
@@ -1064,9 +1098,9 @@ def make_workload_profile(lang: str) -> str:
         )
 
     footer = (
-        "1× 점선 오른쪽은 lancet이 더 빠름, 왼쪽은 기준 도구가 더 빠름 · 데이터: bench/results/suite-final.json"
+        "1× 점선 오른쪽은 lancet이 더 빠름, 왼쪽은 기준 도구가 더 빠름 · 데이터: bench/results/suite-0.2.3.json"
         if ko
-        else "Right of the 1× dashed line = lancet is faster; left = baseline is faster · Data: bench/results/suite-final.json"
+        else "Right of the 1× dashed line = lancet is faster; left = baseline is faster · Data: bench/results/suite-0.2.3.json"
     )
     b.append(t(28, H - 14, footer, "mut", 11.5))
     return svg(W, H, lang, title, subtitle, b)
@@ -1116,7 +1150,7 @@ def make_lifecycle(lang: str) -> str:
     # Segments card
     sx = 252
     b.append(card(sx, y0, 390, 124))
-    b.append(t(sx + 14, y0 + 26, ".lancet/  (mmap 제로카피 LANCET04)" if ko else ".lancet/  (mmap'd, zero-copy LANCET04)", "ink", 14, weight=700))
+    b.append(t(sx + 14, y0 + 26, ".lancet/  (mmap 제로카피 LANCET05)" if ko else ".lancet/  (mmap'd, zero-copy LANCET05)", "ink", 14, weight=700))
     for k in range(6):
         cls = "f1" if k < 4 else "f0"
         b.append(f'<rect class="{cls}" x="{sx + 14 + k * 60}" y="{y0 + 42}" width="52" height="34" rx="4"/>')
@@ -1166,7 +1200,7 @@ def make_lifecycle(lang: str) -> str:
         b.append(t(x0 + 4, 256, v, "ink num", 18.5, weight=700))
         b.append(t(x0 + 4, 276, lab, "ink2", 11.5))
 
-    b.append(t(W - 28, H - 14, f"Linux {c['tag']} · {c['files']:,} {'파일' if ko else 'files'} · suite-final.json", "mut", 11, anchor="end"))
+    b.append(t(W - 28, H - 14, f"Linux {c['tag']} · {c['files']:,} {'파일' if ko else 'files'} · suite-0.2.3.json", "mut", 11, anchor="end"))
     return svg(W, H, lang, title, subtitle, b)
 
 
