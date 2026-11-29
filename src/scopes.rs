@@ -1,6 +1,6 @@
-//! Scope resolution: which binding each name refers to, across eight language
-//! families (Rust, Python, JS/TS, Go, C/C++, Java, C#, Kotlin). `rename` uses it
-//! to rename a local safely; `refs` uses it to tell a same-named local from the definition.
+//! Scope resolution: which binding each name refers to, across all 17 supported
+//! programming languages. `rename` uses it to rename a local safely; `refs` uses
+//! it to tell a same-named local from the definition.
 
 #[cfg(not(feature = "ast"))]
 mod imp {
@@ -37,6 +37,13 @@ mod imp {
         Java,
         CSharp,
         Kotlin,
+        Zig,
+        Scala,
+        Swift,
+        Ruby,
+        Php,
+        Bash,
+        Lua,
     }
 
     pub(crate) fn family(lang: Lang) -> Option<Family> {
@@ -284,6 +291,13 @@ mod imp {
                 Family::Java => self.java(n, a),
                 Family::CSharp => self.csharp(n, a),
                 Family::Kotlin => self.kotlin(n, a),
+                Family::Zig => self.zig(n, a),
+                Family::Scala => self.scala(n, a),
+                Family::Swift => self.swift(n, a),
+                Family::Ruby => self.ruby(n, a),
+                Family::Php => self.php(n, a),
+                Family::Bash => self.bash(n, a),
+                Family::Lua => self.lua(n, a),
             }
         }
 
@@ -1613,6 +1627,471 @@ mod imp {
             }
             self.use_(a, n, false);
         }
+
+        // ----------------------------------------------------------------- Zig
+        fn zig(&mut self, n: Node, a: &mut Analysis) {
+            if matches!(n.kind(), "builtin_identifier" | "block_label") {
+                a.other.push(n.start_byte());
+                return;
+            }
+            if n.kind() != "identifier" || self.text(n) == "_" {
+                return;
+            }
+            let Some(p) = n.parent() else { return };
+            match p.kind() {
+                "field_expression" if field_is(n, p, "member") => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "field_initializer" if p.named_child(0).is_some_and(|c| c.id() == n.id()) => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "function_declaration" if field_is(n, p, "name") => {
+                    a.add_decl(self.decl(n, 0, self.src.len(), false));
+                    return;
+                }
+                "parameter"
+                    if field_is(n, p, "name")
+                        || p.named_child(0).is_some_and(|c| c.id() == n.id()) =>
+                {
+                    if let Some(f) = ancestor(p, &["function_declaration"]) {
+                        let body = f.child_by_field_name("body").unwrap_or(f);
+                        a.add_decl(self.decl(n, body.start_byte(), body.end_byte(), true));
+                        return;
+                    }
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "variable_declaration" if p.named_child(0).is_some_and(|c| c.id() == n.id()) => {
+                    let local = ancestor(p, &["function_declaration"]).is_some();
+                    let sc = if local {
+                        ancestor(p, &["block", "block_expression"])
+                            .map(span)
+                            .unwrap_or((0, self.src.len()))
+                    } else {
+                        (0, self.src.len())
+                    };
+                    let from = if local { p.end_byte() } else { 0 };
+                    a.add_decl(self.decl(n, from, sc.1, local));
+                    return;
+                }
+                "payload" => {
+                    if let Some(stmt) = p.parent() {
+                        a.add_decl(self.decl(n, p.end_byte(), stmt.end_byte(), true));
+                        return;
+                    }
+                }
+                _ => {}
+            }
+            self.use_(a, n, false);
+        }
+
+        // --------------------------------------------------------------- Scala
+        fn scala(&mut self, n: Node, a: &mut Analysis) {
+            if matches!(n.kind(), "type_identifier" | "package_identifier") {
+                a.other.push(n.start_byte());
+                return;
+            }
+            if n.kind() != "identifier" || self.text(n) == "_" {
+                return;
+            }
+            let Some(p) = n.parent() else { return };
+            if ancestor(n, &["package_clause", "import_declaration", "annotation"]).is_some() {
+                a.other.push(n.start_byte());
+                return;
+            }
+            if ancestor(n, &["type_parameters"]).is_some() {
+                a.opaque.insert(n.start_byte(), "a type parameter");
+                return;
+            }
+            match p.kind() {
+                "field_expression" if field_is(n, p, "field") => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "class_definition"
+                | "object_definition"
+                | "trait_definition"
+                | "enum_definition"
+                | "type_definition"
+                | "function_declaration"
+                | "function_definition"
+                    if field_is(n, p, "name") =>
+                {
+                    let local = p.kind() == "function_definition"
+                        && p.parent()
+                            .is_some_and(|gp| ancestor(gp, SCALA_FN).is_some());
+                    let sc = if local {
+                        ancestor(p, SCALA_SCOPE)
+                            .map(span)
+                            .unwrap_or((0, self.src.len()))
+                    } else {
+                        (0, self.src.len())
+                    };
+                    a.add_decl(self.decl(n, sc.0, sc.1, local));
+                    return;
+                }
+                "parameter" if field_is(n, p, "name") => {
+                    if let Some(f) = ancestor(p, SCALA_FN) {
+                        let body = f.child_by_field_name("body").unwrap_or(f);
+                        a.add_decl(self.decl(n, body.start_byte(), body.end_byte(), true));
+                        return;
+                    }
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "val_definition" | "var_definition" if field_is(n, p, "pattern") => {
+                    let local = ancestor(p, SCALA_FN).is_some();
+                    let sc = if local {
+                        ancestor(p, SCALA_SCOPE)
+                            .map(span)
+                            .unwrap_or((0, self.src.len()))
+                    } else {
+                        (0, self.src.len())
+                    };
+                    let from = if local { p.end_byte() } else { 0 };
+                    a.add_decl(self.decl(n, from, sc.1, local));
+                    return;
+                }
+                "enumerator" if field_is(n, p, "pattern") => {
+                    if let Some(fe) = ancestor(p, &["for_expression"]) {
+                        a.add_decl(self.decl(n, p.end_byte(), fe.end_byte(), true));
+                        return;
+                    }
+                }
+                _ => {}
+            }
+            self.use_(a, n, false);
+        }
+
+        // --------------------------------------------------------------- Swift
+        fn swift(&mut self, n: Node, a: &mut Analysis) {
+            if n.kind() == "type_identifier" {
+                a.other.push(n.start_byte());
+                return;
+            }
+            if !matches!(n.kind(), "simple_identifier" | "identifier") || self.text(n) == "_" {
+                return;
+            }
+            let Some(p) = n.parent() else { return };
+            if ancestor(n, &["import_declaration", "attribute", "user_type"]).is_some() {
+                a.other.push(n.start_byte());
+                return;
+            }
+            if ancestor(n, &["type_parameters"]).is_some() {
+                a.opaque.insert(n.start_byte(), "a type parameter");
+                return;
+            }
+            match p.kind() {
+                "navigation_suffix" => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "value_argument" if field_is(n, p, "name") => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "function_declaration" | "class_declaration" | "protocol_declaration"
+                    if field_is(n, p, "name") =>
+                {
+                    a.add_decl(self.decl(n, 0, self.src.len(), false));
+                    return;
+                }
+                "parameter" if field_is(n, p, "name") => {
+                    if let Some(f) = ancestor(p, SWIFT_FN) {
+                        let body = f.child_by_field_name("body").unwrap_or(f);
+                        a.add_decl(self.decl(n, body.start_byte(), body.end_byte(), true));
+                        return;
+                    }
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "pattern" => {
+                    if let Some(gp) = p.parent() {
+                        if gp.kind() == "property_declaration" {
+                            let local = ancestor(gp, SWIFT_FN).is_some();
+                            let sc = if local {
+                                ancestor(gp, SWIFT_SCOPE)
+                                    .map(span)
+                                    .unwrap_or((0, self.src.len()))
+                            } else {
+                                (0, self.src.len())
+                            };
+                            let from = if local { gp.end_byte() } else { 0 };
+                            a.add_decl(self.decl(n, from, sc.1, local));
+                            return;
+                        }
+                        if gp.kind() == "for_statement" {
+                            a.add_decl(self.decl(n, p.end_byte(), gp.end_byte(), true));
+                            return;
+                        }
+                    }
+                }
+                _ => {}
+            }
+            self.use_(a, n, false);
+        }
+
+        // ---------------------------------------------------------------- Ruby
+        fn ruby(&mut self, n: Node, a: &mut Analysis) {
+            let k = n.kind();
+            if matches!(
+                k,
+                "constant"
+                    | "instance_variable"
+                    | "class_variable"
+                    | "global_variable"
+                    | "hash_key_symbol"
+            ) {
+                a.other.push(n.start_byte());
+                return;
+            }
+            if k == "call" {
+                if let Some(m) = n.child_by_field_name("method") {
+                    if matches!(
+                        self.text(m),
+                        "eval" | "binding" | "instance_eval" | "class_eval"
+                    ) {
+                        let r = ancestor(n, RUBY_FN)
+                            .map(span)
+                            .unwrap_or((0, self.src.len()));
+                        a.dynamic.push((r, "a dynamic eval/binding call"));
+                    }
+                }
+                return;
+            }
+            if k != "identifier" || self.text(n) == "_" {
+                return;
+            }
+            let Some(p) = n.parent() else { return };
+            match p.kind() {
+                "call" if field_is(n, p, "method") => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "method" | "singleton_method" if field_is(n, p, "name") => {
+                    a.add_decl(self.decl(n, 0, self.src.len(), false));
+                    return;
+                }
+                "method_parameters"
+                | "block_parameters"
+                | "lambda_parameters"
+                | "optional_parameter"
+                | "splat_parameter"
+                | "hash_splat_parameter"
+                | "block_parameter" => {
+                    if let Some(f) = ancestor(p, RUBY_FN) {
+                        self.py_bind(a, n, span(f), true, Vec::new(), None);
+                        return;
+                    }
+                }
+                "assignment" if field_is(n, p, "left") => {
+                    if let Some(f) = ancestor(p, RUBY_FN) {
+                        self.py_bind(a, n, span(f), true, Vec::new(), None);
+                    } else {
+                        self.py_bind(a, n, (0, self.src.len()), false, Vec::new(), None);
+                    }
+                    return;
+                }
+                _ => {}
+            }
+            self.use_(a, n, false);
+        }
+
+        // ----------------------------------------------------------------- PHP
+        fn php(&mut self, n: Node, a: &mut Analysis) {
+            let k = n.kind();
+            match k {
+                "dynamic_variable_name" => {
+                    let r = ancestor(n, PHP_FN).map(span).unwrap_or((0, self.src.len()));
+                    a.dynamic.push((r, "a dynamic variable `$$`"));
+                    return;
+                }
+                "function_call_expression" => {
+                    if n.child_by_field_name("function")
+                        .is_some_and(|f| matches!(self.text(f), "eval" | "compact" | "extract"))
+                    {
+                        let r = ancestor(n, PHP_FN).map(span).unwrap_or((0, self.src.len()));
+                        a.dynamic.push((r, "a dynamic eval/compact/extract call"));
+                    }
+                    return;
+                }
+                "global_declaration" => {
+                    let mut w = n.walk();
+                    for c in n.named_children(&mut w) {
+                        if c.kind() == "variable_name" {
+                            if let Some(nm) = c.named_child(0) {
+                                a.rebound.push(self.text(nm).to_string());
+                            }
+                        }
+                    }
+                    return;
+                }
+                "name" => {}
+                _ => return,
+            }
+            let Some(p) = n.parent() else { return };
+            if p.kind() != "variable_name" {
+                a.other.push(n.start_byte());
+                return;
+            }
+            if self.text(n) == "this" {
+                a.other.push(n.start_byte());
+                return;
+            }
+            let Some(gp) = p.parent() else {
+                self.use_(a, n, false);
+                return;
+            };
+            match gp.kind() {
+                "simple_parameter" | "variadic_parameter" | "property_promotion_parameter" => {
+                    if gp.kind() == "property_promotion_parameter" {
+                        a.add_decl(self.decl(n, 0, self.src.len(), false));
+                        return;
+                    }
+                    if let Some(f) = ancestor(gp, PHP_FN) {
+                        self.py_bind(a, n, span(f), true, Vec::new(), None);
+                        return;
+                    }
+                }
+                "assignment_expression" if field_is(p, gp, "left") => {
+                    if let Some(f) = ancestor(gp, PHP_FN) {
+                        self.py_bind(a, n, span(f), true, Vec::new(), None);
+                    } else {
+                        self.py_bind(a, n, (0, self.src.len()), false, Vec::new(), None);
+                    }
+                    return;
+                }
+                "foreach_statement"
+                    if gp
+                        .children(&mut gp.walk())
+                        .skip_while(|c| c.kind() != "as")
+                        .any(|c| c.id() == p.id()) =>
+                {
+                    if let Some(f) = ancestor(gp, PHP_FN) {
+                        self.py_bind(a, n, span(f), true, Vec::new(), None);
+                        return;
+                    }
+                }
+                "catch_clause" => {
+                    if let Some(f) = ancestor(gp, PHP_FN) {
+                        self.py_bind(a, n, span(f), true, Vec::new(), None);
+                        return;
+                    }
+                }
+                _ => {}
+            }
+            self.use_(a, n, false);
+        }
+
+        // ---------------------------------------------------------------- Bash
+        fn bash(&mut self, n: Node, a: &mut Analysis) {
+            let k = n.kind();
+            if k == "command" {
+                if n.child_by_field_name("name")
+                    .is_some_and(|c| self.text(c) == "eval")
+                {
+                    let r = ancestor(n, &["function_definition"])
+                        .map(span)
+                        .unwrap_or((0, self.src.len()));
+                    a.dynamic.push((r, "a call to `eval`"));
+                }
+                return;
+            }
+            if k != "variable_name" {
+                return;
+            }
+            let Some(p) = n.parent() else { return };
+            if p.kind() == "variable_assignment" && field_is(n, p, "name") {
+                let is_local_decl = p.parent().is_some_and(|gp| {
+                    gp.kind() == "declaration_command" && self.text(gp).starts_with("local")
+                });
+                if let Some(f) = ancestor(p, &["function_definition"]) {
+                    let key = (span(f), self.text(n).to_string());
+                    if is_local_decl || self.py_locals.contains_key(&key) {
+                        self.py_bind(a, n, span(f), true, Vec::new(), None);
+                        return;
+                    }
+                }
+                self.py_bind(a, n, (0, self.src.len()), false, Vec::new(), None);
+                return;
+            }
+            if p.kind() == "declaration_command" && self.text(p).starts_with("local") {
+                if let Some(f) = ancestor(p, &["function_definition"]) {
+                    self.py_bind(a, n, span(f), true, Vec::new(), None);
+                    return;
+                }
+            }
+            self.use_(a, n, false);
+        }
+
+        // ----------------------------------------------------------------- Lua
+        fn lua(&mut self, n: Node, a: &mut Analysis) {
+            if n.kind() != "identifier" || self.text(n) == "_" {
+                return;
+            }
+            let Some(p) = n.parent() else { return };
+            match p.kind() {
+                "dot_index_expression" if field_is(n, p, "field") => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "method_index_expression" if field_is(n, p, "method") => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "field" if field_is(n, p, "name") => {
+                    a.other.push(n.start_byte());
+                    return;
+                }
+                "function_declaration" if field_is(n, p, "name") => {
+                    let local = self.text(p).starts_with("local ") && ancestor(p, LUA_FN).is_some();
+                    let sc = if local {
+                        ancestor(p, LUA_SCOPE)
+                            .map(span)
+                            .unwrap_or((0, self.src.len()))
+                    } else {
+                        (0, self.src.len())
+                    };
+                    a.add_decl(self.decl(n, sc.0, sc.1, local));
+                    return;
+                }
+                "parameters" => {
+                    if let Some(f) = ancestor(p, LUA_FN) {
+                        a.add_decl(self.decl(n, p.end_byte(), f.end_byte(), true));
+                        return;
+                    }
+                }
+                "variable_list" => {
+                    if let Some(decl) = ancestor(p, &["variable_declaration"]) {
+                        let local = ancestor(decl, LUA_FN).is_some();
+                        let sc = if local {
+                            ancestor(decl, LUA_SCOPE)
+                                .map(span)
+                                .unwrap_or((0, self.src.len()))
+                        } else {
+                            (0, self.src.len())
+                        };
+                        let from = if local { decl.end_byte() } else { 0 };
+                        a.add_decl(self.decl(n, from, sc.1, local));
+                        return;
+                    }
+                    if let Some(fs) = ancestor(p, &["for_statement"]) {
+                        a.add_decl(self.decl(n, p.end_byte(), fs.end_byte(), true));
+                        return;
+                    }
+                }
+                "for_numeric_clause" if field_is(n, p, "name") => {
+                    if let Some(fs) = ancestor(p, &["for_statement"]) {
+                        a.add_decl(self.decl(n, p.end_byte(), fs.end_byte(), true));
+                        return;
+                    }
+                }
+                _ => {}
+            }
+            self.use_(a, n, false);
+        }
     }
 
     pub(crate) fn field_is_any(n: Node, parent: Node, field: &str) -> bool {
@@ -1703,5 +2182,39 @@ mod imp {
         "for_statement",
         "lambda_literal",
         "catch_block",
+    ];
+    const SCALA_FN: &[&str] = &["function_definition", "lambda_expression"];
+    const SCALA_SCOPE: &[&str] = &[
+        "block",
+        "indented_block",
+        "case_block",
+        "for_expression",
+        "function_definition",
+    ];
+    const SWIFT_FN: &[&str] = &["function_declaration", "init_declaration", "lambda_literal"];
+    const SWIFT_SCOPE: &[&str] = &[
+        "function_body",
+        "statements",
+        "code_block",
+        "for_statement",
+        "lambda_literal",
+    ];
+    const RUBY_FN: &[&str] = &["method", "singleton_method", "block", "do_block", "lambda"];
+    const PHP_FN: &[&str] = &[
+        "function_definition",
+        "method_declaration",
+        "anonymous_function",
+        "arrow_function",
+    ];
+    const LUA_FN: &[&str] = &["function_declaration", "function_definition"];
+    const LUA_SCOPE: &[&str] = &[
+        "block",
+        "do_statement",
+        "for_statement",
+        "if_statement",
+        "while_statement",
+        "repeat_statement",
+        "function_declaration",
+        "function_definition",
     ];
 }

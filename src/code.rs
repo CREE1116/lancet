@@ -384,7 +384,7 @@ mod imp {
                 ("fn __lancet_wrap__() void {\n", "\n}"),
                 ("", ""),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Zig),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -489,7 +489,7 @@ mod imp {
                 ("object __LW {\n", "\n}"),
                 ("", ""),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Scala),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -512,7 +512,7 @@ mod imp {
                 ("func __lw() -> Any { return (", ") }"),
                 ("struct __LW {\n", "\n}"),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Swift),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -530,7 +530,7 @@ mod imp {
             ],
             symbol_if: None,
             pattern_wrappers: NO_WRAP,
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Ruby),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -555,7 +555,7 @@ mod imp {
                 ("<?php\n", ""),
                 ("<?php\nclass __LW {\n", "\n}"),
             ],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Php),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -568,7 +568,7 @@ mod imp {
             symbols: &[("function_definition", "function")],
             symbol_if: None,
             pattern_wrappers: NO_WRAP,
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Bash),
             pattern_wrappers_semi: None,
         },
         LangSpec {
@@ -584,7 +584,7 @@ mod imp {
             ],
             symbol_if: None,
             pattern_wrappers: &[("local __lv = (", ")"), ("", "")],
-            scopes: None,
+            scopes: Some(crate::scopes::Family::Lua),
             pattern_wrappers_semi: None,
         },
         LangSpec {
