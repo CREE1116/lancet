@@ -1,37 +1,35 @@
 # 벤치마크
 
-[English](./benchmarks.md) · README에는 요약만 있고, 전체 표는 여기 있습니다. 0.2.0 재확인은 본문 끝에 있습니다.
+[English](./benchmarks.md) · README에는 요약만 있고, 전체 표는 여기 있습니다.
 
+**같은 보장끼리 비교합니다.** 기본값인 auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 항상 전체 스캔과 같습니다. 그러니 같은 보장을 주는 스캔 도구(ripgrep, ugrep, git grep, fd, ast-grep)와 비교합니다. `--trust-index`는 zoekt처럼 인덱스만 보고 답하니 그런 도구와 비교합니다. 인덱스는 열지 않아도 되는 파일만 고르고, 남은 후보는 스캔과 같은 코드로 확인합니다.
 
-**코드베이스 8개, 언어 7개**([`bench/suite.py`](../bench/suite.py), 전체 표는 [`bench/results/SUITE.md`](../bench/results/SUITE.md)). lancet의 모든 텍스트 출력을 ripgrep과 바이트 단위로 대조했고, AST 매치 집합은 ast-grep과 교차 검증하되 스캔 범위 차이(`.h` 헤더 포함 여부 등)와 문장 매칭 차이(`if` vs `if-else`)는 문서에 명시했습니다.
+**코드베이스 8개, 언어 7개**([`bench/suite.py`](../bench/suite.py), 전체 표는 [`bench/results/SUITE.md`](../bench/results/SUITE.md)). 모든 모드의 모든 텍스트 출력을 ripgrep과 바이트 단위로 대조했습니다. AST 매치 집합은 ast-grep과 교차 검증했고, 스캔 범위 차이(`lancet --lang cpp`는 `.h` 헤더도 파싱하지만 `ast-grep -l cpp`는 빼고 봄, `if`와 `if-else` 문 매칭)는 문서에 적었습니다.
 
-| 코퍼스 | 파일 | 인덱스 빌드 · 크기 (lancet / zoekt) | 텍스트: auto / trust vs rg | 리터럴 AST vs ast-grep |
-|---|---:|---|---|---|
-| Linux v6.12 (C) | 86,680 | 3.3 s · 134 MB / 82 s · 2.9 GB | 5.8~7.5배 / 13~403배 | 4.0배 |
-| LLVM 19.1 (C++) | 146,319 | 4.7 s · 122 MB / 53 s · 3.7 GB | 6.1~8.0배 / 34~786배 | 2.3배 |
-| rust 1.83 (Rust) | 49,964 | 1.2 s · 29 MB / 4.9 s · 327 MB | 1.5~9.6배 / 2~273배 | 1.8배 |
-| kubernetes 1.31 (Go) | 26,232 | 1.0 s · 30 MB / 4.1 s · 537 MB | 3.5~5.8배 / 9~210배 | 1.9배 |
-| VS Code 1.95 (TS) | 7,708 | 0.4 s · 12 MB / 2.4 s · 245 MB | 2.1~3.9배 / 4~63배 | 2.7배 |
-| Django 5.1 (Python) | 6,815 | 0.2 s · 7 MB / 1.2 s · 95 MB | 2.4~2.9배 / 10~60배 | 1.4배 |
-| CPython 3.13 (C/Python) | 4,882 | 0.3 s · 10 MB / 3.7 s · 227 MB | 3.0~5.4배 / 5~30배 | 2.6배 |
-| Spring 6.1 (Java) | 10,163 | 0.3 s · 12 MB / 1.9 s · 146 MB | 2.9~5.3배 / 6~95배 | 3.1배 |
+| 코퍼스 | 파일 | 인덱스 빌드 · 크기 (lancet / zoekt) | 리터럴 있는 텍스트: auto / trust vs rg | 리터럴 있는 AST vs ast-grep | 리터럴 없음: 정규식 vs rg / AST vs ast-grep |
+|---|---:|---|---|---|---|
+| Linux v6.12 (C) | 86,680 | 3.3 s · 172 MB / 81 s · 2.8 GB | 5.4~10.3배 / 11~459배 | 5.4배 | 1.00배 / 0.91배 |
+| LLVM 19.1 (C++) | 146,319 | 4.3 s · 151 MB / 54 s · 3.6 GB | 7.2~8.9배 / 35~866배 | 2.3배 | 1.02배 / 0.83배 |
+| rust 1.83 (Rust) | 49,964 | 1.1 s · 33 MB / 4.4 s · 327 MB | 1.4~9.8배 / 2~281배 | 2.5배 | 1.03배 / 1.01배 |
+| kubernetes 1.31 (Go) | 26,232 | 0.9 s · 40 MB / 4.0 s · 537 MB | 3.4~5.7배 / 8~185배 | 2.4배 | 1.03배 / 0.92배 |
+| VS Code 1.95 (TS) | 7,708 | 0.3 s · 18 MB / 2.2 s · 245 MB | 1.9~3.8배 / 3~60배 | 3.4배 | 1.03배 / 0.95배 |
+| Django 5.1 (Python) | 6,815 | 0.2 s · 8 MB / 1.1 s · 95 MB | 2.3~2.8배 / 10~62배 | 1.5배 | 1.03배 / 0.86배 |
+| CPython 3.13 (C/Python) | 4,882 | 0.2 s · 14 MB / 3.5 s · 227 MB | 2.7~5.3배 / 5~29배 | 2.7배 | 1.04배 / 0.81배 |
+| Spring 6.1 (Java) | 10,163 | 0.3 s · 16 MB / 1.9 s · 146 MB | 3.0~5.4배 / 6~108배 | 3.0배 | 1.04배 / 1.11배 |
 
-lancet이 **이기지 못하는** 곳: 리터럴 없는 정규식(인덱스가 걸러 줄 게 없어 ripgrep과 같거나 최대 1.4배 느림)과 리터럴 없는 구조 AST 패턴(ast-grep 속도의 0.6~1.0배). 자세한 내용은 [docs/why-one-tool.ko.md 7절](./why-one-tool.ko.md#7-lancet이-이기지-못하는-곳).
+**찾을 리터럴이 없을 때**(`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): 인덱스로 거를 게 없으니 비교 도구와 같은 일을 합니다. 정규식은 ripgrep과 같은 속도(1.00~1.04배)이고, 리터럴 없는 AST 패턴은 모든 파일을 파싱해서 ast-grep과 비슷한 속도(0.8~1.1배)입니다. LLVM에서는 lancet이 `.h` 헤더 13,121개를 더 파싱하고 매치 6,820개를 더 찾습니다.
 
-> **에이전트·인덱스 경쟁 도구(`tgrep`, `grix`, `aft`, `tensor-grep`, `probe`) 비교 — [`bench/results/COMPETITORS.md`](../bench/results/COMPETITORS.md):**
-> 상주 프로세스 없이도 **편집 직후(0 ms) 20/20 신선도**를 지키고(`aft` 워처 지연·`tgrep` 서버리스는 `0/20`), 인덱스는 `aft`/`tgrep` 대비 **1/3~1/7 크기**(Linux 기준 `141.8 MB` vs `368.5 MB`/`955.2 MB`), 빌드 피크 메모리는 `grix`의 **약 1/3**(`353.5 MB` vs `1,001.6 MB`; LLVM `272.0 MB` vs `893.6 MB`)이며, `rg` 매치 수 일치 **20/20**과 4개 코퍼스 전부에서 가장 빠른 리터럴 AST 검색(Linux `1.7 s` vs `ast-grep` `10.7 s` / `aft` `43.0 s`)을 단일 바이너리에서 제공합니다. 다만 **모든 항목에서 1등은 아닙니다**: 상주 `tgrep serve`는 Rust/LLVM `regex with literal`(`119.2 ms`/`19.9 ms` vs `lancet auto` `508.7 ms`/`295.8 ms`)에서, `grix --no-auto-index`는 Linux 희귀 리터럴(`11.5 ms` vs `--trust-index` `43.6 ms`)에서, 상주 `aft`는 Rust 희귀 리터럴(`8.5 ms` vs `lancet auto` `73.5 ms`)에서 더 빠릅니다. (`Apple Silicon macOS arm64` 단일 머신 측정치이며 Linux x86_64 재현 검증은 열려 있습니다.)
+> **인덱스·에이전트 검색 도구**(`tgrep`, `grix`, `aft`, `tensor-grep`, `probe`, lancet 0.1.x로 쟀고 그 뒤로 다시 재지 않음, [`bench/results/COMPETITORS.md`](../bench/results/COMPETITORS.md)): 상주 데몬이나 인덱스만 믿는 도구는 인덱싱한 내용으로 답하니, 같은 조건의 비교 상대는 `--trust-index`입니다. 그 측정에서 lancet은 데몬 없이 **편집 직후(0 ms) 20/20 최신성**을 지켰고(`aft` 워처와 `tgrep` 서버리스는 0 ms에서 0/20), 인덱스는 Linux에서 `aft`/`tgrep`의 **1/3~1/7 크기**, 빌드 피크 메모리는 `grix`의 **약 1/3**, `rg`와 매치 수 **20/20 일치**였고, 리터럴 AST 검색은 4개 코퍼스 모두에서 가장 빨랐습니다(Linux `1.7 s`, `ast-grep` `10.7 s`, `aft` `43.0 s`). 그때 `grix --no-auto-index`는 Linux 희귀 리터럴에서 더 빨랐고(`11.5 ms` 대 `43.6 ms`, 지금 lancet `--trust-index`는 8.0 ms), 상주 `tgrep serve`는 리터럴 있는 정규식(Rust, LLVM)에서, 상주 `aft`는 Rust 희귀 리터럴에서 lancet auto 모드보다 빨랐습니다.
 
 <p align="center">
-  <img src="assets/bench-index-footprint.ko.svg" width="100%" alt="8개 코드베이스에서 lancet과 zoekt의 인덱스 빌드 시간, 디스크 크기, 피크 메모리 비교: lancet은 4~25배 빠르게 빌드되고 9~30배 작으며 메모리를 3.2~5.0배 적게 씁니다.">
+  <img src="assets/bench-index-footprint.ko.svg" width="100%" alt="8개 코드베이스에서 lancet과 zoekt의 인덱스 빌드 시간, 디스크 크기, 피크 메모리 비교: lancet은 4~25배 빠르게 빌드되고 9~25배 작으며 메모리를 2.0~3.8배 적게 씁니다.">
 </p>
 
 <p align="center">
-  <img src="assets/bench-workload-profile.ko.svg" width="100%" alt="LLVM 19.1의 8개 텍스트 쿼리 유형별 ripgrep 대비 속도 배수 및 8개 코드베이스의 리터럴 포함/미포함 AST 검색의 ast-grep 대비 속도 비교.">
+  <img src="assets/bench-workload-profile.ko.svg" width="100%" alt="LLVM 19.1의 8개 텍스트 쿼리 유형별 ripgrep 대비 속도 배수와, 8개 코드베이스의 리터럴 있는/없는 AST 검색의 ast-grep 대비 속도.">
 </p>
 
-위 차트들은 Apple M4 Pro(웜 캐시, `hyperfine` 5회 중앙값)에서 측정한 [`bench/results/suite-final.json`](../bench/results/suite-final.json)과 [`bench/results/failure_modes.json`](../bench/results/failure_modes.json) 데이터를 바탕으로 [`bench/readme_figures.py`](../bench/readme_figures.py)로 생성했습니다. 인덱스 없는 `--no-index` / `scan` 모드에서는 텍스트 검색이 ripgrep과 같은 속도이며, 위 배수는 인덱스에서 나옵니다.
-
-**0.2.0에서 다시 확인 (2026-11-29):** 0.2.0 빌드로 전체 스위트를 다시 돌렸습니다([`bench/results/suite-0.2.0.json`](../bench/results/suite-0.2.0.json)). 8개 코드베이스의 모든 쿼리에서 lancet의 모든 모드(auto, `--trust-index`, `--no-index`)가 ripgrep과 똑같이 출력했고, 희귀 리터럴의 ripgrep 대비 배수도 차트와 측정 잡음 범위 안에서 같았습니다(예: auto 모드 Linux 7.3배 → 7.1배, LLVM 7.7배 → 8.0배). 그 측정 중에는 기계가 더 바빴기 때문에 차트는 조용할 때 잰 값을 유지합니다. 인덱스 빌드 시간은 따로 번갈아 다시 쟀고 그대로입니다(Linux: 0.1.5와 0.2.0 모두 2.5초).
+2026-11-29, Apple M4 Pro(macOS, 고사양 모드, 웜 캐시, `hyperfine -N` 5회 중앙값, AST는 3회)에서 ripgrep 16.0.0, fd 10.5.2, ast-grep 0.51.3, ugrep 7.8.5, zoekt로 쟀습니다. 데이터는 [`bench/results/suite-0.2.3.json`](../bench/results/suite-0.2.3.json)이고, 차트는 [`bench/readme_figures.py`](../bench/readme_figures.py)로 다시 만듭니다. 다른 기계, 특히 Linux x86_64에서 재현해 주시면 이슈로 남겨 주세요.
 
 <details>
 <summary><b>크레이트 소스 코퍼스 (파일 28,352개, 452.6 MiB) — 검색·탐색·AST·문서</b></summary>

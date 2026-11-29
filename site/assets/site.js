@@ -391,18 +391,18 @@
     reset();
   })();
 
-  /* benchmark chart: numbers from README / bench/results/SUITE.md */
+  /* benchmark chart: numbers from bench/results/suite-0.2.3.json */
   const data = [
-    ['Linux v6.12', 'C', 86680, '3.3 s · 134 MB', [5.8, 7.5], [13, 403], '4.0×'],
-    ['LLVM 19.1', 'C++', 146319, '4.7 s · 122 MB', [6.1, 8.0], [34, 786], '2.3×'],
-    ['rust 1.83', 'Rust', 49964, '1.2 s · 29 MB', [1.5, 9.6], [2, 273], '1.8×'],
-    ['kubernetes 1.31', 'Go', 26232, '1.0 s · 30 MB', [3.5, 5.8], [9, 210], '1.9×'],
-    ['VS Code 1.95', 'TypeScript', 7708, '0.4 s · 12 MB', [2.1, 3.9], [4, 63], '2.7×'],
-    ['Django 5.1', 'Python', 6815, '0.2 s · 7 MB', [2.4, 2.9], [10, 60], '1.4×'],
-    ['CPython 3.13', 'C / Python', 4882, '0.3 s · 10 MB', [3.0, 5.4], [5, 30], '2.6×'],
-    ['Spring 6.1', 'Java', 10163, '0.3 s · 12 MB', [2.9, 5.3], [6, 95], '3.1×'],
+    ['Linux v6.12', 'C', 86680, '3.3 s · 172 MB', [5.4, 10.3], [11, 459], '5.4×'],
+    ['LLVM 19.1', 'C++', 146319, '4.3 s · 151 MB', [7.2, 8.9], [35, 866], '2.3×'],
+    ['rust 1.83', 'Rust', 49964, '1.1 s · 33 MB', [1.4, 9.8], [2, 281], '2.5×'],
+    ['kubernetes 1.31', 'Go', 26232, '0.9 s · 40 MB', [3.4, 5.7], [8, 185], '2.4×'],
+    ['VS Code 1.95', 'TypeScript', 7708, '0.3 s · 18 MB', [1.9, 3.8], [3, 60], '3.4×'],
+    ['Django 5.1', 'Python', 6815, '0.2 s · 8 MB', [2.3, 2.8], [10, 62], '1.5×'],
+    ['CPython 3.13', 'C / Python', 4882, '0.2 s · 14 MB', [2.7, 5.3], [5, 29], '2.7×'],
+    ['Spring 6.1', 'Java', 10163, '0.3 s · 16 MB', [3.0, 5.4], [6, 108], '3.0×'],
   ];
-  $('#bench-rows').innerHTML = data.map(d => `<tr><td>${d[0]} <span style="color:var(--text-3)">(${d[1]})</span></td><td class="num">${fmt(d[2])}</td><td class="num">${d[3]}</td><td class="num">${d[4][0]}–${d[4][1]}×</td><td class="num">${d[5][0]}–${d[5][1]}×</td><td class="num">${d[6]}</td></tr>`).join('');
+  $('#bench-rows').innerHTML = data.map(d => `<tr><td>${d[0]} <span style="color:var(--text-3)">(${d[1]})</span></td><td class="num">${fmt(d[2])}</td><td class="num">${d[3]}</td><td class="num">${d[4][0].toFixed(1)}–${d[4][1].toFixed(1)}×</td><td class="num">${d[5][0]}–${d[5][1]}×</td><td class="num">${d[6]}</td></tr>`).join('');
 
   const tip = $('#tip');
   function drawChart() {
@@ -423,7 +423,7 @@
       const ya = y + 16, yt = y + 30;
       s += `<line class="bar" x1="${x(d[4][0])}" x2="${x(d[4][1])}" y1="${ya}" y2="${ya}" stroke="var(--series-1)"/>`;
       s += `<line class="bar" x1="${x(d[5][0])}" x2="${x(d[5][1])}" y1="${yt}" y2="${yt}" stroke="var(--series-2)"/>`;
-      s += `<text class="val" x="${x(d[4][1]) + 8}" y="${ya + 4}">${d[4][1]}×</text>`;
+      s += `<text class="val" x="${x(d[4][1]) + 8}" y="${ya + 4}">${d[4][1].toFixed(1)}×</text>`;
       s += `<text class="val" x="${x(d[5][1]) + 8}" y="${yt + 4}">${d[5][1]}×</text>`;
     });
     s += `</svg>`;
@@ -432,7 +432,7 @@
       r.addEventListener('mousemove', e => {
         const d = data[+r.dataset.i];
         tip.innerHTML = `<b>${d[0]} <span style="color:var(--text-3);font-weight:400">${d[1]}</span></b>
-          <div><span>${T('auto vs rg', 'auto 대 rg')}</span><span>${d[4][0]}–${d[4][1]}×</span></div>
+          <div><span>${T('auto vs rg', 'auto 대 rg')}</span><span>${d[4][0].toFixed(1)}–${d[4][1].toFixed(1)}×</span></div>
           <div><span>${T('trust vs rg', 'trust 대 rg')}</span><span>${d[5][0]}–${d[5][1]}×</span></div>
           <div><span>${T('files', '파일 수')}</span><span>${fmt(d[2])}</span></div>
           <div><span>${T('index build · size', '인덱스 빌드 · 크기')}</span><span>${d[3]}</span></div>

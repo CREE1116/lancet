@@ -12,7 +12,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/assets/bench-suite.ko.svg" width="100%" alt="8개 코드베이스·7개 언어(파일 338,763개)에서 lancet은 희귀 리터럴 검색을 항상 최신인 auto 모드로 ripgrep보다 2.8~9.6배, --trust-index로 17~292배 빠르게 처리하며 모든 출력이 ripgrep과 바이트 단위로 일치합니다.">
+  <img src="docs/assets/bench-suite.ko.svg" width="100%" alt="8개 코드베이스·7개 언어(파일 338,763개)에서 lancet은 희귀 리터럴 검색을 항상 최신인 auto 모드로 ripgrep보다 2.8~9.7배, --trust-index로 21~335배 빠르게 처리하며 모든 출력이 ripgrep과 바이트 단위로 일치합니다.">
 </p>
 
 Lancet은 AI 코딩 에이전트와 그 옆에서 일하는 사람을 위한 Rust 바이너리 하나입니다. `rg` + `fd` + `ast-grep` + `cat` + `sed` + `patch`로 이어지던 도구 사슬을 대신하고, 모든 단계가 인덱스 하나와 줄 번호 하나를 공유합니다. 파일 찾기, 텍스트·구문 검색, 정확한 범위·심볼 읽기, 편집까지 — 소스 코드든 PDF든 엑셀이든 한글(HWP) 문서든 압축 파일이든 똑같이 동작합니다.
@@ -25,7 +25,7 @@ irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex    
 brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install lancet   # Homebrew
 ```
 
-다른 방법(cargo, 4 MB짜리 텍스트 전용 빌드)은 [설치 안내](https://cree1116.github.io/lancet/ko/docs/)에 있습니다.
+전체 바이너리는 모든 문법과 문서 어댑터를 넣어 약 40 MB입니다. cargo, 4 MB짜리 텍스트 전용 빌드 같은 다른 방법은 [설치 안내](https://cree1116.github.io/lancet/ko/docs/)에 있습니다.
 
 ## 1분 사용법
 
@@ -44,13 +44,13 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 
 ## 왜 lancet인가
 
-에이전트는 도구를 이어 붙여 일하고, 문제는 도구 *사이*에서 터집니다. 아래 숫자는 모두 이 저장소의 스크립트로 다시 잴 수 있고([`bench/failure_modes.py`](./bench/failure_modes.py), [`bench/suite.py`](./bench/suite.py), CI 호환성 작업), 각각 무엇을 비교했는지 적었습니다.
+에이전트는 도구를 이어 붙여 일하고, 문제는 도구 *사이*에서 터집니다. 아래 숫자는 모두 이 저장소의 스크립트로 다시 잴 수 있고([`bench/failure_modes.py`](./bench/failure_modes.py), [`bench/suite.py`](./bench/suite.py), CI 호환성 작업), 각각 무엇을 비교했는지 적었습니다. Apple Silicon Mac 한 대에서 쟀으니, Linux x86_64에서 재현해 주시면 이슈로 남겨 주세요.
 
 | | 무엇을 비교했나 |
 |---|---|
 | **유실 0 / 800** | 에이전트 4개가 같은 파일을 읽고-고치고-다시 씀. 잠금이나 버전 확인 없이 하면 업데이트 800개 중 600개가 사라졌고, 같은 흐름에 lancet의 `--rev` 확인을 넣으면 0개. 진 쪽은 `conflict`를 받고 다시 시도합니다. |
 | **호환 300 / 300** | CI에서 `lancet rg`·`lancet fd`를 ripgrep 16, fd 10.5와 대조(167 + 133개): 출력과 종료 코드가 같습니다. 모델이 이미 아는 플래그가 그대로 통합니다. |
-| **ripgrep보다 7–8배** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준. auto 모드는 인덱스 뒤에 바뀐 파일을 다시 읽습니다. 그 확인을 건너뛰는 `--trust-index`면 최대 400배(Linux), 786배(LLVM). 찾을 리터럴이 없으면 인덱스가 도움이 안 됩니다(아래 참고). |
+| **ripgrep보다 9–10배** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준(9.7배, 8.9배). auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 전체 스캔과 같습니다. 그 확인을 건너뛰는 `--trust-index`면 최대 459배(Linux), 866배(LLVM). 찾을 리터럴이 없는 정규식은 ripgrep과 같은 속도입니다. |
 | **정확한 줄 40 / 40** | `.docx`를 `rga`로 검색하고 그 줄을 `pandoc`으로 읽으면 40번 중 0번 맞았습니다. 두 도구가 텍스트를 다르게 뽑기 때문입니다. lancet은 검색과 읽기가 같은 추출 결과를 씁니다. |
 
 다중 에이전트 프로토콜, 파일 정체성, 받아들인 비판까지 담은 전체 설명: **[docs/why-one-tool.ko.md](./docs/why-one-tool.ko.md)**.
@@ -73,21 +73,13 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 | `lancet read` | 줄 범위, `--symbol`, PDF 페이지, 스프레드시트 셀, 압축 파일 항목, 토큰 예산 |
 | `lancet edit` / `write` | 줄, 심볼, 정확한 텍스트, 여러 hunk를 한 번에 고침. `--rev`로 보호 |
 | `lancet patch` | `git diff` / `diff -u`를 여러 파일에 전부 적용하거나 하나도 안 함 |
-| `lancet refs` / `outline` | 정의와 사용처(주석·문자열 제외), 선언 골격(`--budget-tokens`로 토큰 예산에 맞춤) |
+| `lancet refs` / `outline` | 정의와 사용처(주석·문자열 제외, 어휘 기반이라 다른 스코프의 같은 이름도 나옴), 선언 골격(`--budget-tokens`로 토큰 예산에 맞춤) |
 | `lancet rename` | 스코프를 해석해 지역 변수 이름 바꾸기 (17개 언어: Rust, Python, JS/TS, Go, C/C++, Java, C#, Kotlin, Swift, Ruby, PHP 등) |
 | `lancet index` | 인덱스 만들기·갱신 |
 | `lancet mcp` | 셸이 없는 클라이언트를 위한 MCP 서버 |
 | `lancet completions` | 셸 자동 완성(설치 스크립트가 알아서 설치) |
 
 문서와 압축 파일: PDF, DOCX, PPTX, ODT, HWP, HWPX, EPUB, XLSX/XLS/ODS, ZIP, TAR, GZ — 크기 상한을 두고 프로세스 안에서 추출합니다.
-
-## lancet이 이기지 못하는 곳
-
-- **리터럴이 없는 정규식**(`\w+\s*=\s*\d{6,}`): 인덱스로 좁힐 수 없어 ripgrep 속도이거나 최대 1.4배 느립니다.
-- **리터럴이 없는 AST 패턴**(`$A == $A`): 모든 파일을 파싱합니다. ast-grep의 0.6–1.0배 속도.
-- **`refs`는 어휘 기반**이고 타입을 보지 않습니다. 다른 스코프의 같은 이름도 나옵니다.
-- **바이너리 크기**는 문법과 문서 어댑터를 모두 넣으면 약 40 MB(텍스트 전용은 약 4 MB).
-- **벤치마크는 모두 Apple Silicon Mac 한 대에서 쟀습니다.** Linux x86_64에서 재현해 주시면 이슈로 숫자를 남겨 주세요.
 
 ## 에이전트와 함께 쓰기
 

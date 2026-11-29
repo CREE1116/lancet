@@ -3,12 +3,12 @@
 [한국어](./how-it-works.ko.md) · The README has the three-line version. Deeper: [design article](./lancet-design.md), [architecture](./ARCHITECTURE.md).
 
 
-### 1 · Lightweight document-level trigram index (`LANCET04` LSM)
+### 1 · Lightweight document-level trigram index (`LANCET05` LSM)
 
-<p align="center"><img src="assets/index-lifecycle.svg" width="100%" alt="Working tree compared by mtime, size, ctime and inode; new files go to immutable mmap segments with tombstones; small segments are merged by tiered compaction. Linux v6.12: 3.33 s cold build, 358 MB peak RAM, 134 MB index (9.5%), 125 ms no-op sync, 15 segments."></p>
+<p align="center"><img src="assets/index-lifecycle.svg" width="100%" alt="Working tree compared by mtime, size, ctime and inode; new files go to immutable mmap segments with tombstones; small segments are merged by tiered compaction. Linux v6.12: 3.29 s cold build, 406 MB peak RAM, 172 MB index (12.2%), 123 ms no-op sync, 15 segments."></p>
 
-- **Document-level, not positional.** Instead of storing every byte offset (which balloons Zoekt to 2.1–2.8× the source tree), `LANCET04` stores only file-level trigram bitsets/postings — **8–23% of corpus size** (9–30× smaller than Zoekt) and **4–25× faster to build**.
-- **Zero-copy mmap segments & bounded-RAM LSM.** Opening an index reads a 40-byte header on an `mmap`'d segment with zero lookup allocations; line numbers are computed only for matching spans. Changed files append to immutable segments with tombstones and merge via tiered compaction, reusing build buffers to keep a Linux-kernel cold build at **358 MB peak RAM**.
+- **Document-level, not positional.** Instead of storing every byte offset (which balloons Zoekt to 2.1–2.8× the source tree), `LANCET05` stores only file-level trigram postings — **10–30% of corpus size** (9–25× smaller than Zoekt) and **4–25× faster to build**. Trigrams are case-folded, so one key serves case-insensitive searches; a trigram holding an ASCII capital also gets an exact-case key, so a case-sensitive `PM_RESUME` isn't narrowed by `res`, `sum`, `ume` alone (Linux: 3,283 candidate files → 283).
+- **Zero-copy mmap segments & bounded-RAM LSM.** Opening an index reads a 40-byte header on an `mmap`'d segment with zero lookup allocations; line numbers are computed only for matching spans. Changed files append to immutable segments with tombstones and merge via tiered compaction, reusing build buffers to keep a Linux-kernel cold build at **406 MB peak RAM**.
 
 ### 2 · Sound candidate filtering & exact re-verification
 

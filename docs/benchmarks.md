@@ -1,37 +1,35 @@
 # Benchmarks
 
-[한국어](./benchmarks.ko.md) · The README has the summary; these are the full tables. The 0.2.0 re-check closes the main section.
+[한국어](./benchmarks.ko.md) · The README has the summary; these are the full tables.
 
+**Compare like with like.** In its default auto mode lancet re-reads every file changed since indexing, so its results always equal a full scan: compare it with the scanners that give that guarantee (ripgrep, ugrep, git grep, fd, ast-grep). With `--trust-index` it answers from the index alone, like zoekt: compare it with those. The index only decides which files not to open; every candidate is checked by the same code a scan uses.
 
-**8 codebases, 7 languages** ([`bench/suite.py`](../bench/suite.py), full tables in [`bench/results/SUITE.md`](../bench/results/SUITE.md)): every lancet text output was checked byte-for-byte against ripgrep; AST match sets were cross-checked against ast-grep with documented scope differences (for example, `lancet --lang cpp` includes `.h` headers while `ast-grep -l cpp` excludes `.h`, and `if` vs `if-else` statement matching).
+**8 codebases, 7 languages** ([`bench/suite.py`](../bench/suite.py), full tables in [`bench/results/SUITE.md`](../bench/results/SUITE.md)): every lancet text output, in every mode, was checked byte for byte against ripgrep. AST match sets were cross-checked against ast-grep with documented scope differences (`lancet --lang cpp` also parses `.h` headers, which `ast-grep -l cpp` leaves out; `if` vs `if-else` statement matching).
 
-| Corpus | Files | Index build · size (lancet / zoekt) | Text: auto / trust vs rg | AST w/ literal vs ast-grep |
-|---|---:|---|---|---|
-| Linux v6.12 (C) | 86,680 | 3.3 s · 134 MB / 82 s · 2.9 GB | 5.8–7.5× / 13–403× | 4.0× |
-| LLVM 19.1 (C++) | 146,319 | 4.7 s · 122 MB / 53 s · 3.7 GB | 6.1–8.0× / 34–786× | 2.3× |
-| rust 1.83 (Rust) | 49,964 | 1.2 s · 29 MB / 4.9 s · 327 MB | 1.5–9.6× / 2–273× | 1.8× |
-| kubernetes 1.31 (Go) | 26,232 | 1.0 s · 30 MB / 4.1 s · 537 MB | 3.5–5.8× / 9–210× | 1.9× |
-| VS Code 1.95 (TS) | 7,708 | 0.4 s · 12 MB / 2.4 s · 245 MB | 2.1–3.9× / 4–63× | 2.7× |
-| Django 5.1 (Python) | 6,815 | 0.2 s · 7 MB / 1.2 s · 95 MB | 2.4–2.9× / 10–60× | 1.4× |
-| CPython 3.13 (C/Python) | 4,882 | 0.3 s · 10 MB / 3.7 s · 227 MB | 3.0–5.4× / 5–30× | 2.6× |
-| Spring 6.1 (Java) | 10,163 | 0.3 s · 12 MB / 1.9 s · 146 MB | 2.9–5.3× / 6–95× | 3.1× |
+| Corpus | Files | Index build · size (lancet / zoekt) | Text with a literal: auto / trust vs rg | AST with a literal vs ast-grep | No literal: regex vs rg / AST vs ast-grep |
+|---|---:|---|---|---|---|
+| Linux v6.12 (C) | 86,680 | 3.3 s · 172 MB / 81 s · 2.8 GB | 5.4–10.3× / 11–459× | 5.4× | 1.00× / 0.91× |
+| LLVM 19.1 (C++) | 146,319 | 4.3 s · 151 MB / 54 s · 3.6 GB | 7.2–8.9× / 35–866× | 2.3× | 1.02× / 0.83× |
+| rust 1.83 (Rust) | 49,964 | 1.1 s · 33 MB / 4.4 s · 327 MB | 1.4–9.8× / 2–281× | 2.5× | 1.03× / 1.01× |
+| kubernetes 1.31 (Go) | 26,232 | 0.9 s · 40 MB / 4.0 s · 537 MB | 3.4–5.7× / 8–185× | 2.4× | 1.03× / 0.92× |
+| VS Code 1.95 (TS) | 7,708 | 0.3 s · 18 MB / 2.2 s · 245 MB | 1.9–3.8× / 3–60× | 3.4× | 1.03× / 0.95× |
+| Django 5.1 (Python) | 6,815 | 0.2 s · 8 MB / 1.1 s · 95 MB | 2.3–2.8× / 10–62× | 1.5× | 1.03× / 0.86× |
+| CPython 3.13 (C/Python) | 4,882 | 0.2 s · 14 MB / 3.5 s · 227 MB | 2.7–5.3× / 5–29× | 2.7× | 1.04× / 0.81× |
+| Spring 6.1 (Java) | 10,163 | 0.3 s · 16 MB / 1.9 s · 146 MB | 3.0–5.4× / 6–108× | 3.0× | 1.04× / 1.11× |
 
-Where lancet does **not** win: literal-free regex (the index can't narrow it — ripgrep's speed or up to 1.4× slower) and literal-free structural AST patterns (0.6–1.0× ast-grep's speed). Details in [docs/why-one-tool.md §7](./why-one-tool.md#7-where-lancet-does-not-win).
+**No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow anything, so lancet does what the baseline does: regexes run at ripgrep's speed (1.00–1.04×), and literal-free AST patterns parse every file at about ast-grep's speed (0.8–1.1×; on LLVM lancet parses 13,121 more `.h` headers and finds 6,820 more matches).
 
-> **vs. agent & indexed-search tools (`tgrep`, `grix`, `aft`, `tensor-grep`, `probe`) — [`bench/results/COMPETITORS.md`](../bench/results/COMPETITORS.md):**
-> Without a resident daemon, `lancet` achieves **20/20 immediate (0 ms) post-edit freshness** (vs `0/20` at 0 ms for `aft` watcher lag and `tgrep` serverless), keeps a **1/3–1/7× smaller on-disk index** than `aft` / `tgrep` (`141.8 MB` vs `368.5 MB` / `955.2 MB` on Linux) and **~1/3× the peak build RAM** of `grix` (`353.5 MB` vs `1,001.6 MB` on Linux; `272.0 MB` vs `893.6 MB` on LLVM), preserves **20/20 `rg` match-count parity**, and leads literal AST search across all 4 tested corpora (`1.7 s` vs `10.7 s` `ast-grep` / `43.0 s` `aft` on Linux). `lancet` is **not fastest in every cell**: resident `tgrep serve` leads `regex with literal` on Rust/LLVM (`119.2 ms` / `19.9 ms` vs `508.7 ms` / `295.8 ms` `lancet auto`), `grix --no-auto-index` leads Linux rare literal (`11.5 ms` vs `43.6 ms` `--trust-index`), and resident `aft` leads Rust rare literal (`8.5 ms` vs `73.5 ms` `lancet auto`). Measured on a single `Apple Silicon macOS arm64` machine; Linux x86_64 validation is open for reproduction.
+> **Indexed and agent search tools** (`tgrep`, `grix`, `aft`, `tensor-grep`, `probe`; measured with lancet 0.1.x and not re-run since, [`bench/results/COMPETITORS.md`](../bench/results/COMPETITORS.md)): a resident daemon or a trust-only index answers from what it indexed, so the like-for-like comparison is with `--trust-index`. In that run lancet kept **20/20 immediate (0 ms) post-edit freshness** without a daemon (`aft`'s watcher and `tgrep` serverless: 0/20 at 0 ms), a **1/3–1/7 smaller index** than `aft` / `tgrep` on Linux, **~1/3 of `grix`'s peak build RAM**, **20/20 `rg` match-count parity**, and led literal AST search on all 4 corpora (`1.7 s` vs `10.7 s` `ast-grep` / `43.0 s` `aft` on Linux). `grix --no-auto-index` was faster on Linux rare literal then (`11.5 ms` vs `43.6 ms`; lancet `--trust-index` now takes 8.0 ms), resident `tgrep serve` on regex with literal (Rust, LLVM) and resident `aft` on Rust rare literal, each against lancet's auto mode.
 
 <p align="center">
-  <img src="assets/bench-index-footprint.svg" width="100%" alt="Index build time, disk footprint, and peak build RAM across 8 codebases: lancet builds 4–25× faster, uses 9–30× less disk space, and takes 3.2–5.0× less peak RAM than zoekt.">
+  <img src="assets/bench-index-footprint.svg" width="100%" alt="Index build time, disk footprint, and peak build RAM across 8 codebases: lancet builds 4–25× faster, uses 9–25× less disk space, and takes 2.0–3.8× less peak RAM than zoekt.">
 </p>
 
 <p align="center">
-  <img src="assets/bench-workload-profile.svg" width="100%" alt="Full workload profile comparing all 8 text query types on LLVM 19.1 against ripgrep and both literal and literal-free structural AST patterns across all 8 codebases against ast-grep.">
+  <img src="assets/bench-workload-profile.svg" width="100%" alt="Full workload profile: all 8 text query types on LLVM 19.1 against ripgrep, and literal and literal-free AST patterns across all 8 codebases against ast-grep.">
 </p>
 
-All charts above are measured on an Apple M4 Pro (warm cache, median of 5 `hyperfine` runs) from [`bench/results/suite-final.json`](../bench/results/suite-final.json) and [`bench/results/failure_modes.json`](../bench/results/failure_modes.json), and regenerated by [`bench/readme_figures.py`](../bench/readme_figures.py). Without an index (`--no-index` / `scan`), text queries run at ripgrep's speed; the multiples come from the index.
-
-**Re-checked on 0.2.0 (2026-11-29):** the whole suite ran again on the 0.2.0 build ([`bench/results/suite-0.2.0.json`](../bench/results/suite-0.2.0.json)). Every lancet mode (auto, `--trust-index`, `--no-index`) printed exactly ripgrep's output for every query on all 8 codebases, and the rare-literal speedups over ripgrep came out within run-to-run noise of the charts (for example Linux 7.3× → 7.1×, LLVM 7.7× → 8.0× in auto mode). The machine was busier during that run, so the charts keep the quieter measurements; index build times were re-checked separately and are unchanged (Linux: 2.5 s for both 0.1.5 and 0.2.0, interleaved).
+Measured 2026-11-29 on an Apple M4 Pro (macOS, High Power mode, warm cache, median of 5 `hyperfine -N` runs; 3 for AST) with ripgrep 16.0.0, fd 10.5.2, ast-grep 0.51.3, ugrep 7.8.5 and zoekt: [`bench/results/suite-0.2.3.json`](../bench/results/suite-0.2.3.json), charts regenerated by [`bench/readme_figures.py`](../bench/readme_figures.py). Reproductions on other machines, Linux x86_64 especially, are welcome as an issue.
 
 <details>
 <summary><b>Crate-source corpus (28,352 files, 452.6 MiB) — search, discovery, AST, documents</b></summary>

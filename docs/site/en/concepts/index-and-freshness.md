@@ -1,12 +1,12 @@
 ---
-nav_title: "Index (LANCET04) & Freshness"
-title: "The LANCET04 Trigram LSM Index & Freshness Model"
-description: "LANCET04 binary layout, zero-copy mmap, sound trigram lowering, (mtime, size, ctime, inode), racy windows, and compaction."
+nav_title: "Index (LANCET05) & Freshness"
+title: "The LANCET05 Trigram LSM Index & Freshness Model"
+description: "LANCET05 binary layout, zero-copy mmap, sound trigram lowering, (mtime, size, ctime, inode), racy windows, and compaction."
 lede: "How Lancet achieves Scan == Auto without a background daemon — down to the 40-byte header and racy-timestamp guard."
 keywords: "lancet04 segment mmap trigram q-gram mtime ctime inode racy window flag_racy compact windows"
 source: "https://github.com/CREE1116/lancet/blob/main/docs/why-one-tool.md"
 ---
-Unlike search servers that rely on an asynchronous background watcher (lagging behind rapid agent edits) or serve stale cached lines, Lancet uses a daemonless, immutable **LSM trigram index (`LANCET04`)** designed around one invariant: **`Scan == Auto`**.
+Unlike search servers that rely on an asynchronous background watcher (lagging behind rapid agent edits) or serve stale cached lines, Lancet uses a daemonless, immutable **LSM trigram index (`LANCET05`)** designed around one invariant: **`Scan == Auto`**.
 
 ![How an indexed query skips 91% of files on Linux v6.12 while staying exact.](diagram:pipeline.svg "Measured on Linux v6.12 (86,218 files) for `"spin_lock"` in `auto` mode: 7,814 opened (9.1%), 7,073 matches (8.2%).")
 
@@ -14,15 +14,17 @@ Unlike search servers that rely on an asynchronous background watcher (lagging b
 
 Queries are compiled into required byte-trigram boolean trees (literals, regex HIR branches, AST pattern literals, `refs` identifiers, `refs --rank` glob literals). When no requirement can be derived (for example `\w+`), every file is a candidate. Any file missing those trigrams cannot possibly satisfy the predicate, so skipping it produces **zero false negatives**. Every remaining candidate goes through the exact full-scan evaluator.
 
-## On-Disk LANCET04 Format & Zero-Copy mmap {#segment-format}
+Trigrams are stored case-folded, so one key serves case-insensitive searches. A trigram that holds an ASCII capital also gets an **exact-case key** (bit 24 set), and case-sensitive regex runs require those: a case-sensitive `PM_RESUME` is no longer narrowed by `res`, `sum` and `ume` alone (Linux v6.12: 3,283 candidate files → 283, `--trust-index` 41 → 9 ms), for about 30% more index.
+
+## On-Disk LANCET05 Format & Zero-Copy mmap {#segment-format}
 
 Located in `PATH/.lancet` (discovered up ancestor directories automatically unless `--index-dir` is set), consisting of `manifest.json` and immutable zero-copy segments (`seg-NNNNNN.wseg`):
 
-```text title="LANCET04 Binary Layout (src/index/segment.rs)"
-header (40 B):  "LANCET04" | ndocs:u32 | nkeys:u32 | doc_offs_off:u64 | keys_off:u64 | post_off:u64
+```text title="LANCET05 Binary Layout (src/index/segment.rs)"
+header (40 B):  "LANCET05" | ndocs:u32 | nkeys:u32 | doc_offs_off:u64 | keys_off:u64 | post_off:u64
 doc_offs:       (ndocs + 1) * u32 offsets relative to docs_off
 docs:           per doc (sorted by rel UTF-8): mtime_ns:u64 | size:u64 | ctime_ns:u64 | ino:u64 | flags:u8 | rel_utf8
-keys:           nkeys * (key:u32 | off:u32) + sentinel_end_off:u32 (sorted by trigram key)
+keys:           nkeys * (key:u32 | off:u32) + sentinel_end_off:u32 (sorted; folded trigrams, then exact-case keys with bit 24 set)
 postings:       varint(count) followed by delta-varint doc IDs
 ```
 

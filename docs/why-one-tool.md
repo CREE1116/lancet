@@ -87,7 +87,7 @@ editor) are not serialised, but a change they made before the check still yields
 - **Content revisions (`rev`).** XXH3-64 of the file's bytes (change detection, not a cryptographic digest); reported by `read`,
   `ast` and `edit`, absent for extracted documents and archive entries (those are
   read-only — there is no byte range to write back to).
-- **Index versions.** The on-disk format is versioned (`LANCET04`). An index from an older
+- **Index versions.** The on-disk format is versioned (`LANCET05`). An index from an older
   version, or a damaged one, is rebuilt automatically by `lancet index` — it is a cache,
   never a source of truth.
 - **The edited file stays the same file** (scenario I): symlinks are followed and kept,
@@ -118,7 +118,7 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 
 | Choice | Alternative | Why (measured) |
 |---|---|---|
-| **Document-level trigram index + exact re-verification** | Positional index (zoekt); no index (ripgrep) | Across 8 codebases the index is 8–23% of the corpus vs zoekt's 2.1–2.8× (9–30× smaller), builds 4–25× faster with 3.2–5.0× less peak memory. Every candidate is re-checked by the full-scan evaluator, so results equal a scan (differential fuzzing: random corpora × random edits × random queries). |
+| **Document-level trigram index + exact re-verification** | Positional index (zoekt); no index (ripgrep) | Across 8 codebases the index is 10–30% of the corpus vs zoekt's 2.1–2.8× (9–25× smaller), builds 4–25× faster with 2.0–3.8× less peak memory. Every candidate is re-checked by the full-scan evaluator, so results equal a scan (differential fuzzing: random corpora × random edits × random queries). |
 | **Immutable mmap segments + tiered compaction (LSM)** | Rewrite one big index | Incremental sync touches only changed files; build buffers are reused across segments — Linux cold build peak memory went from 1.3 GiB to ~350 MB. |
 | **Daemonless freshness (mtime, size, ctime, inode, racy window)** | File watcher daemon; macOS FSEvents history | No process to keep alive or to get out of sync. FSEvents was implemented and rejected: it coalesces a path's events into an earlier record, so a change right after the sync cursor could be missing — a correctness hole. |
 | **`--trust-index` as an explicit choice** | Silently skipping the freshness check | Speed for freshness is a trade the caller makes knowingly (zoekt makes it always — scenario G). |
@@ -126,24 +126,25 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 | **Tree-sitter AST with literal prefilters** | Parse every file (ast-grep) | Pattern identifiers prune files via the index and subtrees via `memmem` before matching. `$$$` matching is memoised with a per-node step budget, so `f($$$A, $$$B, $$$C, $$$D, x)` on a 200-argument call takes ~0.03 s instead of minutes, and a truly pathological pattern stops with a warning instead of hanging. |
 | **One write path (`src/change.rs`)** | Each command writes its own way | `edit`, `write`, `patch`, `rename` and `ast --rewrite` share revision checks, locking, file-identity rules, syntax checks (a net increase in Tree-sitter errors is refused) and all-or-nothing writes across files. |
 
-## 7. Where lancet does not win
+## 7. Limits, and what each guarantee costs
 
-- **Literal-free regex** (`\w+\s*=\s*\d{6,}`): the index cannot narrow anything; lancet is
-  at ripgrep's speed or up to ~1.4× slower on small trees.
-- **Literal-free structural AST patterns** (`if ($C) { $$$B }`): every file must be parsed;
-  lancet is 0.6–1.0× ast-grep's speed. Semantics also differ: lancet matches the exact
-  shape (an `if` with an `else` is a different shape), ast-grep also matches `if … else`.
+- **No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow
+  anything, so lancet does the baseline's work at the baseline's speed: regexes at ripgrep's
+  (1.00–1.04×), literal-free AST patterns at about ast-grep's (0.8–1.1×; every file is parsed).
+  AST semantics differ: lancet matches the exact shape (an `if` with an `else` is a different
+  shape), ast-grep also matches `if … else`.
 - **`refs` is lexical**, not semantic: no type resolution, so same-named symbols in other
   scopes are included. It is a finder, not a rename engine.
-- **Auto mode stats every file** to stay fresh: ~100 ms on 87k files, more on monorepos with
-  millions of files (use `--trust-index` knowingly there).
+- **Auto mode checks the disk on every search**: that is what keeps results equal to a scan
+  without a daemon. It costs about one file walk (Linux ~95 ms, LLVM ~200 ms) and grows with
+  monorepos of millions of files; `--trust-index` skips it when you know the tree hasn't changed.
 - **Binary size** ~40 MB with all 27 grammars and document adapters
   (`--no-default-features` builds a text/code-only binary).
 
 ## 8. Benchmark summary
 
-Apple M4 Pro, warm cache, median of 5 runs (hyperfine 2, output piped). Full tables:
-`bench/results/SUITE.md`.
+2026-11-29, Apple M4 Pro, High Power mode, warm cache, median of 5 runs (hyperfine 2, output piped). Data:
+`bench/results/suite-0.2.3.json`; full tables: `bench/results/SUITE.md`.
 
 <p align="center">
   <img src="./assets/bench-index-footprint.svg" width="100%" alt="Index build time, disk size, and peak build RAM across 8 codebases: lancet vs zoekt.">
@@ -155,14 +156,14 @@ Apple M4 Pro, warm cache, median of 5 runs (hyperfine 2, output piped). Full tab
 
 | Corpus | Files | lancet index (build · size · peak) | zoekt index (build · size · peak) | text, auto vs rg | text, trust vs rg | AST with literal vs ast-grep |
 |---|---:|---|---|---|---|---|
-| Linux v6.12 (C) | 86,680 | 3.3 s · 134 MB · 358 MB | 82 s · 2.9 GB · 1.2 GB | 5.8–7.5× | 13–403× | 4.0× |
-| LLVM 19.1 (C++) | 146,319 | 4.7 s · 122 MB · 280 MB | 53 s · 3.7 GB · 1.3 GB | 6.1–8.0× | 34–786× | 2.3× |
-| rust 1.83 (Rust) | 49,964 | 1.2 s · 29 MB · 184 MB | 4.9 s · 327 MB · 739 MB | 1.5–9.6× | 2–273× | 1.8× |
-| kubernetes 1.31 (Go) | 26,232 | 1.0 s · 30 MB · 224 MB | 4.1 s · 537 MB · 1.0 GB | 3.5–5.8× | 9–210× | 1.9× |
-| VS Code 1.95 (TS) | 7,708 | 0.4 s · 12 MB · 114 MB | 2.4 s · 245 MB · 573 MB | 2.1–3.9× | 4–63× | 2.7× |
-| Django 5.1 (Python) | 6,815 | 0.2 s · 7 MB · 76 MB | 1.2 s · 95 MB · 302 MB | 2.4–2.9× | 10–60× | 1.4× |
-| CPython 3.13 (C/Python) | 4,882 | 0.3 s · 10 MB · 116 MB | 3.7 s · 227 MB · 509 MB | 3.0–5.4× | 5–30× | 2.6× |
-| Spring 6.1 (Java) | 10,163 | 0.3 s · 12 MB · 122 MB | 1.9 s · 146 MB · 395 MB | 2.9–5.3× | 6–95× | 3.1× |
+| Linux v6.12 (C) | 86,680 | 3.3 s · 172 MB · 406 MB | 81 s · 2.8 GB · 1.2 GB | 5.4–10.3× | 11–459× | 5.4× |
+| LLVM 19.1 (C++) | 146,319 | 4.3 s · 151 MB · 323 MB | 54 s · 3.6 GB · 1.2 GB | 7.2–8.9× | 35–866× | 2.3× |
+| rust 1.83 (Rust) | 49,964 | 1.1 s · 33 MB · 261 MB | 4.4 s · 327 MB · 774 MB | 1.4–9.8× | 2–281× | 2.5× |
+| kubernetes 1.31 (Go) | 26,232 | 0.9 s · 40 MB · 291 MB | 4.0 s · 537 MB · 1009 MB | 3.4–5.7× | 8–185× | 2.4× |
+| VS Code 1.95 (TS) | 7,708 | 0.3 s · 18 MB · 175 MB | 2.2 s · 245 MB · 552 MB | 1.9–3.8× | 3–60× | 3.4× |
+| Django 5.1 (Python) | 6,815 | 0.2 s · 8 MB · 128 MB | 1.1 s · 95 MB · 290 MB | 2.3–2.8× | 10–62× | 1.5× |
+| CPython 3.13 (C/Python) | 4,882 | 0.2 s · 14 MB · 177 MB | 3.5 s · 227 MB · 507 MB | 2.7–5.3× | 5–29× | 2.7× |
+| Spring 6.1 (Java) | 10,163 | 0.3 s · 16 MB · 198 MB | 1.9 s · 146 MB · 396 MB | 3.0–5.4× | 6–108× | 3.0× |
 
 "Text" covers rare/common literals, `-i`, `-w`, regex with a literal, no-hit and `-c`; every
 lancet output (auto, trust and no-index) was checked byte-for-byte against ripgrep's.

@@ -91,5 +91,5 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 - 시작하기 | 도구 전환 가이드 & 필터 규칙 | rg/fd/sg/sed/patch 1:1 대조표와 .gitignore, 글롭, 파일 타입 평가 규칙. | migration.md
 - 탐색과 검색 | 탐색 · rg · AST · 문서 읽기 | fd/outline/refs 랭킹, ripgrep 호환 검색, 27개 언어 AST, PDF/HWP/압축파일. | guides/explore.md
 - 편집과 에이전트 | 편집 · 패치 · 이름 변경 · MCP | --rev CAS 동시성 제어, patch 롤백, 스코프 증명 기반 rename, MCP 연동. | guides/edit.md
-- 내부 구조 & 레퍼런스 | LANCET04 · 쓰기 안전성 · 스키마 | 바이너리 세그먼트 포맷, racy 검사, OS 잠금, CLI/JSON/MCP 명세 및 문제 해결. | reference/cli.md
+- 내부 구조 & 레퍼런스 | LANCET05 · 쓰기 안전성 · 스키마 | 바이너리 세그먼트 포맷, racy 검사, OS 잠금, CLI/JSON/MCP 명세 및 문제 해결. | reference/cli.md
 :::

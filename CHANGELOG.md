@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Faster
+
+- **Literal-free regexes at ripgrep's speed again:** a regex with nothing for the index to narrow goes straight to the single-phase scan, and the whole-buffer prefilter uses `find` (regex-automata's `is_match` fell back to the PikeVM). Linux v6.12: 1,781 ms in 0.2.2 → 949 ms (ripgrep 949 ms).
+- **Case-sensitive literals narrow far better (index format `LANCET05`):** trigrams holding an ASCII capital also get an exact-case key, so `PM_RESUME` is no longer narrowed by `res`, `sum`, `ume` alone. Linux: `--trust-index` 41 → 8 ms, auto 134 → 101 ms; the index is about 30% larger. Existing indexes are rebuilt by the next `lancet index` (searches fall back to a scan with a warning until then).
+- **AST without literals at ast-grep's speed:** parsing runs on the walker's threads, and every per-file loop (`ast`, `outline`, `refs`, indexing) hands out one file per job, so a cluster of big files no longer leaves one thread working alone. VS Code: 1,002 → 651 ms (ast-grep 655 ms).
+- **`lancet fd` at fd's speed:** fewer allocations per entry; Linux `fd -e c` 83.9 → 77 ms (fd 77 ms).
+
+### Fixed
+
+- `lancet fd` read ripgrep's `.rgignore` as well as `.fdignore`; it now reads only `.fdignore`, as fd does.
+- `lancet rename --help` listed 5 languages; it supports all 17.
+
 ## 0.2.2 — 2026-11-29
 
 ### Faster
