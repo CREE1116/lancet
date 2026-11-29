@@ -373,32 +373,8 @@ fn plan_targets_with_req(
         }
         out.sort_by(|a, b| a.rel.cmp(&b.rel));
     } else {
-        // Compact O(1) bitset per segment for fast membership checks (10 KiB for 80k docs).
-        let allowed_bits: Vec<Option<Vec<u64>>> = allowed
-            .iter()
-            .enumerate()
-            .map(|(si, opt)| {
-                opt.as_ref().map(|ids| {
-                    let mut bits = vec![0u64; ix.segs[si].ndocs().div_ceil(64)];
-                    for &id in ids {
-                        let idx = (id as usize) >> 6;
-                        if idx < bits.len() {
-                            bits[idx] |= 1u64 << (id & 63);
-                        }
-                    }
-                    bits
-                })
-            })
-            .collect();
-        let ok = |si: usize, id: u32| -> bool {
-            match &allowed_bits[si] {
-                None => true,
-                Some(bits) => {
-                    let idx = (id as usize) >> 6;
-                    idx < bits.len() && (bits[idx] & (1u64 << (id & 63))) != 0
-                }
-            }
-        };
+        let allowed_bits = allowed_bits(ix, &allowed);
+        let ok = |si: usize, id: u32| bit_ok(&allowed_bits, si, id);
         if let Some(entries) = walk_cache {
             let mut cursors = vec![0u32; ix.segs.len()];
             let mut stale = 0usize;
@@ -453,124 +429,236 @@ fn plan_targets_with_req(
             }
             stats.stale_files = Some(stale);
         } else {
-            // Parallel in-flight freshness check: validate each walked entry directly
-            // on the walker threads so non-matching clean files never allocate a Target
-            // and the full tree is never materialized or sorted in memory.
+            // Parallel in-flight freshness check on the walker threads: clean files the
+            // index rules out never allocate a Target, and the tree is never sorted whole.
             use std::sync::Mutex;
-            struct Acc {
+            struct Sink<'a> {
                 out: Vec<Target>,
-                considered: usize,
-                cands: usize,
-                stale: usize,
+                shared: &'a Mutex<Vec<Target>>,
             }
-            struct Worker<'a> {
-                shared: &'a Mutex<Acc>,
-                out: Vec<Target>,
-                full_buf: String,
-                full_base: usize,
-                considered: usize,
-                cands: usize,
-                stale: usize,
-            }
-            impl Drop for Worker<'_> {
+            impl Drop for Sink<'_> {
                 fn drop(&mut self) {
                     if let Ok(mut g) = self.shared.lock() {
-                        g.out.append(&mut self.out);
-                        g.considered += self.considered;
-                        g.cands += self.cands;
-                        g.stale += self.stale;
+                        g.append(&mut self.out);
                     }
                 }
             }
-            let shared = Mutex::new(Acc {
-                out: Vec::new(),
-                considered: 0,
-                cands: 0,
-                stale: 0,
-            });
-            crate::walk::visit_files(
-                root,
-                walk_opts,
+            let shared = Mutex::new(Vec::new());
+            let c = visit_fresh(
+                ix,
+                &ok,
                 filter,
-                || {
-                    let full_buf = if !rel_prefix.is_empty() && is_dir {
-                        let mut s = String::with_capacity(rel_prefix.len() + 64);
-                        s.push_str(rel_prefix);
-                        s.push('/');
-                        s
-                    } else {
-                        String::new()
-                    };
-                    let full_base = full_buf.len();
-                    Worker {
-                        shared: &shared,
-                        out: Vec::new(),
-                        full_buf,
-                        full_base,
-                        considered: 0,
-                        cands: 0,
-                        stale: 0,
-                    }
+                root,
+                rel_prefix,
+                walk_opts,
+                || Sink {
+                    out: Vec::new(),
+                    shared: &shared,
                 },
-                |w, ent, rel, is_sym| {
-                    w.considered += 1;
-                    let hit = if rel_prefix.is_empty() {
-                        ix.lookup_live(rel.as_bytes())
-                    } else if is_dir {
-                        w.full_buf.truncate(w.full_base);
-                        w.full_buf.push_str(rel);
-                        ix.lookup_live(w.full_buf.as_bytes())
-                    } else {
-                        ix.lookup_live(rel_prefix.as_bytes())
-                    };
-                    let keep = match hit {
-                        Some((si, id)) => {
-                            let meta = ix.segs[si].doc_meta(id);
-                            let fs_meta = if walk_opts.follow && is_sym {
-                                std::fs::metadata(ent.path())
-                            } else {
-                                ent.metadata().map_err(std::io::Error::other)
-                            };
-                            let (size, mtime, (ctime, ino)) = match fs_meta {
-                                Ok(m) => (
-                                    m.len(),
-                                    crate::walk::mtime_ns(&m),
-                                    crate::walk::change_stamp(&m),
-                                ),
-                                Err(_) => (0, 0, (0, 0)),
-                            };
-                            if meta.matches_stat(mtime, size, ctime, ino) {
-                                let flags = meta.flags;
-                                let k = flags & FLAG_BINARY == 0
-                                    && (flags & (FLAG_ERROR | FLAG_OVERSIZE) != 0 || ok(si, id));
-                                w.cands += k as usize;
-                                k
-                            } else {
-                                w.stale += 1;
-                                true
-                            }
-                        }
-                        None => {
-                            w.stale += 1;
-                            true
-                        }
-                    };
-                    if keep {
-                        w.out.push(Target {
-                            path: ent.path().to_path_buf(),
-                            rel: rel.to_string(),
-                        });
-                    }
-                    ignore::WalkState::Continue
+                |w, ent, rel| {
+                    w.out.push(Target {
+                        path: ent.path().to_path_buf(),
+                        rel: rel.to_string(),
+                    })
                 },
             );
-            let acc = shared.into_inner().unwrap();
-            stats.files_considered += acc.considered;
-            stats.stale_files = Some(acc.stale);
-            cands = acc.cands;
-            out = acc.out;
+            stats.files_considered += c.considered;
+            stats.stale_files = Some(c.stale);
+            cands = c.cands;
+            out = shared.into_inner().unwrap();
         }
     }
     stats.index_candidates = Some(cands);
     out
+}
+
+/// One bitset per segment of the doc ids a query allows (`None`: every doc).
+fn allowed_bits(ix: &Index, allowed: &[Option<Vec<u32>>]) -> Vec<Option<Vec<u64>>> {
+    allowed
+        .iter()
+        .enumerate()
+        .map(|(si, opt)| {
+            opt.as_ref().map(|ids| {
+                let mut bits = vec![0u64; ix.segs[si].ndocs().div_ceil(64)];
+                for &id in ids {
+                    let idx = (id as usize) >> 6;
+                    if idx < bits.len() {
+                        bits[idx] |= 1u64 << (id & 63);
+                    }
+                }
+                bits
+            })
+        })
+        .collect()
+}
+
+fn bit_ok(bits: &[Option<Vec<u64>>], si: usize, id: u32) -> bool {
+    match &bits[si] {
+        None => true,
+        Some(b) => {
+            let idx = (id as usize) >> 6;
+            idx < b.len() && (b[idx] & (1u64 << (id & 63))) != 0
+        }
+    }
+}
+
+struct FreshCounts {
+    considered: usize,
+    cands: usize,
+    stale: usize,
+}
+
+/// Auto mode's walk: `on` runs on the walker's threads for every file a full scan
+/// would have to read (a candidate the index allows, or a file changed or new since
+/// indexing). Per-thread state comes from `init` and is dropped on that thread.
+#[allow(clippy::too_many_arguments)]
+fn visit_fresh<S: Send>(
+    ix: &Index,
+    ok: &(dyn Fn(usize, u32) -> bool + Sync),
+    filter: &FileFilter,
+    root: &Path,
+    rel_prefix: &str,
+    walk_opts: &WalkOpts,
+    init: impl Fn() -> S + Sync,
+    on: impl Fn(&mut S, &ignore::DirEntry, &str) + Sync,
+) -> FreshCounts {
+    use std::sync::Mutex;
+    struct Worker<'a, S> {
+        user: S,
+        shared: &'a Mutex<FreshCounts>,
+        full_buf: String,
+        full_base: usize,
+        c: FreshCounts,
+    }
+    impl<S> Drop for Worker<'_, S> {
+        fn drop(&mut self) {
+            if let Ok(mut g) = self.shared.lock() {
+                g.considered += self.c.considered;
+                g.cands += self.c.cands;
+                g.stale += self.c.stale;
+            }
+        }
+    }
+    let is_dir = root.is_dir();
+    let shared = Mutex::new(FreshCounts {
+        considered: 0,
+        cands: 0,
+        stale: 0,
+    });
+    crate::walk::visit_files(
+        root,
+        walk_opts,
+        filter,
+        || {
+            let full_buf = if !rel_prefix.is_empty() && is_dir {
+                let mut s = String::with_capacity(rel_prefix.len() + 64);
+                s.push_str(rel_prefix);
+                s.push('/');
+                s
+            } else {
+                String::new()
+            };
+            let full_base = full_buf.len();
+            Worker {
+                user: init(),
+                shared: &shared,
+                full_buf,
+                full_base,
+                c: FreshCounts {
+                    considered: 0,
+                    cands: 0,
+                    stale: 0,
+                },
+            }
+        },
+        |w, ent, rel, is_sym| {
+            w.c.considered += 1;
+            let hit = if rel_prefix.is_empty() {
+                ix.lookup_live(rel.as_bytes())
+            } else if is_dir {
+                w.full_buf.truncate(w.full_base);
+                w.full_buf.push_str(rel);
+                ix.lookup_live(w.full_buf.as_bytes())
+            } else {
+                ix.lookup_live(rel_prefix.as_bytes())
+            };
+            let keep = match hit {
+                Some((si, id)) => {
+                    let meta = ix.segs[si].doc_meta(id);
+                    let fs_meta = if walk_opts.follow && is_sym {
+                        std::fs::metadata(ent.path())
+                    } else {
+                        ent.metadata().map_err(std::io::Error::other)
+                    };
+                    let (size, mtime, (ctime, ino)) = match fs_meta {
+                        Ok(m) => (
+                            m.len(),
+                            crate::walk::mtime_ns(&m),
+                            crate::walk::change_stamp(&m),
+                        ),
+                        Err(_) => (0, 0, (0, 0)),
+                    };
+                    if meta.matches_stat(mtime, size, ctime, ino) {
+                        let flags = meta.flags;
+                        let k = flags & FLAG_BINARY == 0
+                            && (flags & (FLAG_ERROR | FLAG_OVERSIZE) != 0 || ok(si, id));
+                        w.c.cands += k as usize;
+                        k
+                    } else {
+                        w.c.stale += 1;
+                        true
+                    }
+                }
+                None => {
+                    w.c.stale += 1;
+                    true
+                }
+            };
+            if keep {
+                on(&mut w.user, ent, rel);
+            }
+            ignore::WalkState::Continue
+        },
+    );
+    shared.into_inner().unwrap()
+}
+
+/// Auto mode for one directory root with `on` called on the walker's threads (see
+/// `visit_fresh`), so callers can do their per-file work while the walk is still going.
+/// Returns false, doing nothing, when there is no usable index or it can't be used
+/// as-is (the caller then plans as usual, which reports why).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn visit_auto<S: Send>(
+    root: &Path,
+    index_dir: Option<&Path>,
+    walk_opts: &WalkOpts,
+    req: &Req,
+    filter: &FileFilter,
+    stats: &mut Stats,
+    init: impl Fn() -> S + Sync,
+    on: impl Fn(&mut S, &ignore::DirEntry, &str) + Sync,
+) -> bool {
+    // The same conditions under which `plan` turns the index off.
+    if !walk_opts.ignore.is_default() || walk_opts.one_file_system || !root.is_dir() {
+        return false;
+    }
+    let Ok(Some((ix, prefix))) = crate::index::discover(root, index_dir) else {
+        return false;
+    };
+    let allowed: Vec<Option<Vec<u32>>> = ix.segs.iter().map(|seg| req.eval(seg)).collect();
+    let bits = allowed_bits(&ix, &allowed);
+    let c = visit_fresh(
+        &ix,
+        &|si, id| bit_ok(&bits, si, id),
+        filter,
+        root,
+        &prefix,
+        walk_opts,
+        init,
+        on,
+    );
+    stats.files_considered += c.considered;
+    stats.stale_files = Some(c.stale);
+    stats.index_candidates = Some(c.cands);
+    true
 }

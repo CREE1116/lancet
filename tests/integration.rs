@@ -3309,3 +3309,67 @@ fn old_index_format_is_rebuilt_on_first_search_newer_is_left_alone() {
     assert!(index::discover(root, None).is_err());
     assert_eq!(version(), current + 1, "newer index never erased");
 }
+
+#[test]
+fn ast_auto_parses_on_walker_threads_and_still_equals_a_scan() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("src/sub")).unwrap();
+    fs::write(
+        root.join("src/a.rs"),
+        "fn a(o: Option<u8>) { o.unwrap(); }\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/sub/b.rs"),
+        "fn b(o: Option<u8>) { o.unwrap(); }\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/sub/gone.rs"),
+        "fn g(o: Option<u8>) { o.unwrap(); }\n",
+    )
+    .unwrap();
+    for i in 0..8 {
+        fs::write(
+            root.join(format!("src/sub/f{i}.rs")),
+            format!("fn f{i}() {{}}\n"),
+        )
+        .unwrap();
+    }
+    index::sync(root, &index::default_dir(root), &WalkOpts::default()).unwrap();
+    // After indexing: a file the index ruled out gains a match, one is new, one is gone.
+    std::thread::sleep(Duration::from_millis(20));
+    fs::write(
+        root.join("src/sub/f3.rs"),
+        "fn f3(o: Option<u8>) { o.unwrap(); }\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/sub/new.rs"),
+        "fn n(o: Option<u8>) { o.unwrap(); }\n",
+    )
+    .unwrap();
+    fs::remove_file(root.join("src/sub/gone.rs")).unwrap();
+
+    let hits = |root: &Path, mode: IndexMode| {
+        let mut o = AstOptions::new("$X.unwrap()", root);
+        o.lang = Some("rs".into());
+        o.index = mode;
+        let r = search_ast(&o);
+        assert_eq!(r.status, Status::Complete);
+        let files: Vec<String> = r.matches.iter().map(|m| m.path.clone()).collect();
+        (files, r.mode)
+    };
+    // The whole tree, and a subdirectory answered from the parent's index (a prefix).
+    for r in [root.to_path_buf(), root.join("src/sub")] {
+        let (scan, scan_mode) = hits(&r, IndexMode::Off);
+        let (auto, auto_mode) = hits(&r, IndexMode::Auto);
+        assert_eq!(auto, scan, "auto == scan under {}", r.display());
+        assert_eq!((scan_mode.as_str(), auto_mode.as_str()), ("scan", "index"));
+        assert!(
+            auto.iter().any(|f| f.ends_with("f3.rs")) && auto.iter().any(|f| f.ends_with("new.rs"))
+        );
+        assert!(!auto.iter().any(|f| f.ends_with("gone.rs")));
+    }
+}
