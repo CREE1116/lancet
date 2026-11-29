@@ -108,7 +108,9 @@ pub struct Summary {
 ///
 /// Walking first and searching afterwards measured faster than overlapping the two
 /// (searching on the walker's threads, or streaming files into rayon): see
-/// `bench/results/baseline-step1.md`.
+/// `bench/results/baseline-step1.md`. That no longer holds when the index can't
+/// narrow anything: `rg` (`run_direct_scan`) and `ast` (`parse_while_walking`) then
+/// search on the walker's threads instead.
 pub fn plan(
     r: &Request,
     req: &Req,

@@ -426,9 +426,14 @@ pub(crate) fn run_fd(cli: FdCli, cli_io: &mut CliIo<'_>) -> u8 {
             total += r.total;
             truncated |= r.truncated;
             warnings.extend(r.warnings.iter().cloned());
-            entries.extend(r.entries.iter().map(|e| FdEntry {
-                path: crate::walk::display_path(root, &e.path),
-                ..e.clone()
+            entries.extend(r.entries.iter().map(|e| {
+                FdEntry {
+                    path: crate::walk::display_path(root, &e.path),
+                    // Computed here, not per walked entry: only JSON shows it.
+                    file_type: (e.kind == "file")
+                        .then(|| crate::query::FileType::from_path(Path::new(&e.path))),
+                    ..e.clone()
+                }
             }));
         }
         let errors: Vec<String> = resps

@@ -739,7 +739,10 @@ fn search_file(
     let data: &[u8] = &data;
 
     // Prefilter: no match anywhere in the buffer means no matching line.
-    let any = cx.eng.buf_re.is_match(data);
+    // `find`, not `is_match`: when regex's reverse-inner strategy bails out to avoid
+    // quadratic work, `is_match` falls back to the PikeVM but `find` to the lazy DFA
+    // (regex-automata 0.4: `\w+\s*=\s*\d{6,}` on Linux, 1.43 s -> see bench).
+    let any = cx.eng.buf_re.find(data).is_some();
     if !any && !o.invert && !o.passthru {
         if !o.files_without_match && !o.include_zero && !o.stats && !o.json {
             return None;
@@ -1515,6 +1518,7 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
     if direct_ok {
         let no_index = o.index == IndexMode::Off
             || o.text
+            || matches!(req, Req::All)
             || !o.walk.ignore.is_default()
             || o.walk.one_file_system
             || {
@@ -1581,6 +1585,7 @@ pub fn run(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
         }
         let results: Vec<FileOut> = chunk
             .par_iter()
+            .with_max_len(1) // one file per job: big files cluster in path order
             .filter_map(|c| {
                 READ_BUF.with(|cell| {
                     let mut buf = cell.borrow_mut();

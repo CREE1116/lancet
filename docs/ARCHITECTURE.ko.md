@@ -127,7 +127,7 @@ static LANGS: &[LangSpec] = &[LangSpec {
 ```
 
 - 129곳의 `match Lang::X`가 표 조회로 바뀐다. 언어 추가는 표에 한 줄과 테스트.
-- 스코프 해석기처럼 언어마다 로직이 진짜 다른 부분만 `trait ScopeRules`로 둔다(Rust, Python, JS/TS, Go 네 개).
+- 스코프 해석기처럼 언어마다 로직이 진짜 다른 부분만 `trait ScopeRules`로 둔다(프로그래밍 언어마다 하나, 모두 17개).
 - `cfg(feature = "ast")`는 이 표와 tree-sitter를 감싸는 한 곳에만 둔다(지금 5개 파일에 흩어짐).
 
 #### ④ 계획과 실행을 나눈다 (수정, 안전)

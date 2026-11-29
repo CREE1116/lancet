@@ -364,6 +364,7 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
     let finder = memmem::Finder::new(sym.as_bytes());
     let per_file: Vec<Option<FileRefs>> = targets
         .par_iter()
+        .with_max_len(1) // one file per job: big files cluster in path order
         .map(|t| scan_one_file(t, sym, &finder))
         .collect();
 
@@ -583,6 +584,7 @@ pub fn rank_symbols(opts: &RefsOptions, kinds: &[String]) -> RankResponse {
     let per_file: Vec<Found> = planned
         .targets
         .par_iter()
+        .with_max_len(1) // one file per job: big files cluster in path order
         .filter_map(|t| {
             let src = fs::read(&t.path).ok()?;
             if !lit.is_empty() && finder.find(&src).is_none() {

@@ -1,10 +1,11 @@
-//! Zero-copy immutable trigram index segment (`LANCET04`).
+//! Zero-copy immutable trigram index segment (`LANCET05`).
 //!
 //! ```text
-//! header (40 B): "LANCET04" ndocs:u32 nkeys:u32 doc_offs_off:u64 keys_off:u64 post_off:u64
+//! header (40 B): "LANCET05" ndocs:u32 nkeys:u32 doc_offs_off:u64 keys_off:u64 post_off:u64
 //! doc_offs:      (ndocs + 1) x u32 offsets relative to docs_off (docs_off = doc_offs_off + (ndocs + 1) * 4)
 //! docs:          per doc (sorted by rel_utf8_bytes): mtime_ns:u64 size:u64 ctime_ns:u64 ino:u64 flags:u8 rel_utf8_bytes
-//! keys:          nkeys x (key:u32 off:u32) + sentinel_end_off:u32, sorted by key
+//! keys:          nkeys x (key:u32 off:u32) + sentinel_end_off:u32, sorted by key;
+//!                folded trigrams, then exact-case ones (`fold::CASE_KEY` set)
 //! postings:      varint(count) then delta-varint doc ids
 //! ```
 //!
@@ -12,7 +13,6 @@
 //! allocations regardless of document count.
 
 use crate::content;
-use crate::fold::file_grams_bounded;
 use crate::walk::FileEntry;
 use anyhow::{bail, Result};
 use memmap2::Mmap;
@@ -53,7 +53,7 @@ pub fn racy_window_ns(entries: &[FileEntry]) -> u64 {
 /// Files larger than 64 MiB are marked `FLAG_OVERSIZE` and streamed via mmap at query time.
 pub const MAX_INDEX_FILE_BYTES: u64 = 64 << 20;
 
-const MAGIC: &[u8; 8] = b"LANCET04";
+const MAGIC: &[u8; 8] = b"LANCET05";
 /// Bytes before the relative path in a doc record.
 const DOC_FIXED: usize = 33;
 const HEADER: usize = 40;
@@ -104,7 +104,7 @@ fn u64_at(b: &[u8], o: usize) -> u64 {
 /// Trigram keys of a file's folded content using bounded scratch memory.
 pub fn file_grams(bytes: &[u8]) -> Vec<u32> {
     // Dedup leaves capacity at ~file length; 2048 of these live per sub-batch.
-    let mut g = file_grams_bounded(bytes);
+    let mut g = crate::fold::index_grams(bytes);
     g.shrink_to_fit();
     g
 }
@@ -216,6 +216,7 @@ pub fn build(
     for sub in entries.chunks(SUB_BATCH) {
         let per: Vec<(u8, Vec<u32>)> = sub
             .par_iter()
+            .with_max_len(1) // one file per job: big files cluster in path order
             .map(|e| {
                 if e.size > MAX_INDEX_FILE_BYTES {
                     return (FLAG_OVERSIZE, Vec::new());

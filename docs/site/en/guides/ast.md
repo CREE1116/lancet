@@ -45,4 +45,4 @@ lancet ast 'console.log($$$ARGS)' web/ --lang tsx
 > - **No silent extra parts:** `if ($C) { $$$B }` matches an `if` without `else` (ast-grep also matches `if … else`, and a rewrite would then delete the `else`). Write `if ($C) { $$$B } else { $$$E }` to match both parts. Measured differences: [ast-grep differences](https://github.com/CREE1116/lancet/blob/main/docs/ast-grep-parity.md).
 > - **Comments are kept:** patterns skip comments, so a match whose comment the template wouldn't carry over is not rewritten (a warning; `--apply` refuses).
 > - **`--lang cpp` includes `.h`:** C++ AST searches inspect `.h` headers in addition to `.cpp`/`.cc`/`.cxx`/`.hpp`.
-> - **Literal-free patterns:** patterns without any 3+ byte literal cannot prune via `.lancet` and must parse all language files (~0.6–1.0× `ast-grep` speed); worst-case `$$$` backtracking is capped by memoization and a step budget.
+> - **Literal-free patterns:** patterns without any 3+ byte literal cannot prune via `.lancet` and must parse all language files, at about `ast-grep`'s speed (0.8–1.1×); worst-case `$$$` backtracking is capped by memoization and a step budget.

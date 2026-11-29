@@ -17,7 +17,7 @@
 
 ---
 
-## 3. `lancet ast` (24 Languages & Metavariables)
+## 3. `lancet ast` (27 Languages & Metavariables)
 
 ### `--lang` Identifiers
 

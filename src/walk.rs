@@ -345,6 +345,12 @@ impl Drop for Flush<'_> {
 /// `.rgignore` included), symlinks, depth and size limits from `opts`, and the
 /// index directory left out.
 pub fn builder(root: &Path, opts: &WalkOpts) -> WalkBuilder {
+    builder_with(root, opts, ".rgignore")
+}
+
+/// [`builder`] with another tool's ignore file in place of `.rgignore`
+/// (`lancet fd` reads `.fdignore`, as fd does, and not `.rgignore`).
+pub fn builder_with(root: &Path, opts: &WalkOpts, custom_ignore: &str) -> WalkBuilder {
     let mut b = WalkBuilder::new(root);
     let ig = !opts.no_ignore;
     let io = &opts.ignore;
@@ -363,7 +369,7 @@ pub fn builder(root: &Path, opts: &WalkOpts) -> WalkBuilder {
         .threads(opts.threads)
         .filter_entry(|e| e.file_name() != crate::index::DIR_NAME);
     if ig && !io.no_dot {
-        b.add_custom_ignore_filename(".rgignore"); // as ripgrep does
+        b.add_custom_ignore_filename(custom_ignore);
     }
     if !io.no_files {
         for f in &io.files {

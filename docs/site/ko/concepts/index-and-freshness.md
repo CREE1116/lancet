@@ -1,12 +1,12 @@
 ---
-nav_title: "인덱스(LANCET04) & 최신성"
-title: "LANCET04 트라이그램 LSM 인덱스와 최신성 모델"
-description: "LANCET04 바이너리 포맷, 제로카피 mmap, 건전한 트라이그램 컴파일, 4종 메타데이터, racy 창, 컴팩션."
+nav_title: "인덱스(LANCET05) & 최신성"
+title: "LANCET05 트라이그램 LSM 인덱스와 최신성 모델"
+description: "LANCET05 바이너리 포맷, 제로카피 mmap, 건전한 트라이그램 컴파일, 4종 메타데이터, racy 창, 컴팩션."
 lede: "상주 데몬 없이도 40바이트 헤더 O(1) mmap과 racy-timestamp 방어로 Scan == Auto를 보장하는 원리."
 keywords: "lancet04 segment mmap 트라이그램 q-gram mtime ctime inode racy window flag_racy compact windows"
 source: "https://github.com/CREE1116/lancet/blob/main/docs/why-one-tool.ko.md"
 ---
-백그라운드 워처가 따라잡기를 기다리거나 인덱스 캐시만으로 근사 결과를 돌려주는 도구와 달리, Lancet은 데몬 없는 불변 **LSM 트라이그램 인덱스(`LANCET04`)** 위에서 단 하나의 불변식 **`Scan == Auto`**를 보장합니다.
+백그라운드 워처가 따라잡기를 기다리거나 인덱스 캐시만으로 근사 결과를 돌려주는 도구와 달리, Lancet은 데몬 없는 불변 **LSM 트라이그램 인덱스(`LANCET05`)** 위에서 단 하나의 불변식 **`Scan == Auto`**를 보장합니다.
 
 ![Linux v6.12에서 인덱스 쿼리가 91%를 건너뛰며 정확한 결과를 내는 과정.](diagram:pipeline.ko.svg "Linux v6.12(86,218개 파일)에서 `"spin_lock"` `auto` 모드 실측: 7,814개만 열어(9.1%) 7,073개(8.2%) 정확히 일치.")
 
@@ -14,15 +14,17 @@ source: "https://github.com/CREE1116/lancet/blob/main/docs/why-one-tool.ko.md"
 
 리터럴, 정규식 HIR 분기, AST 패턴 리터럴, `refs` 식별자, `refs --rank` 글롭 리터럴은 필수 바이트 트라이그램 논리식으로 컴파일됩니다. 조건을 뽑을 수 없으면(예: `\w+`) 모든 파일이 후보가 됩니다. 필수 트라이그램이 없는 파일은 논리적으로 매치할 수 없으므로 건너뛰어도 **누락이 0건**이며, 남은 모든 후보는 풀스캔과 완전히 동일한 평가기로 검증됩니다.
 
-## 디스크 LANCET04 바이너리 구조 & 제로카피 mmap {#segment-format}
+트라이그램은 소문자로 접어 저장해서 키 하나로 대소문자 무시 검색도 처리합니다. ASCII 대문자가 든 트라이그램은 **대소문자 그대로인 키**(비트 24 표시)도 저장하고, 대소문자를 구분하는 정규식은 이 키를 요구합니다. 그래서 대소문자를 구분하는 `PM_RESUME`을 `res`, `sum`, `ume`만으로 거르지 않습니다(Linux v6.12 후보 파일 3,283개 → 283개, `--trust-index` 41 → 9 ms). 대신 인덱스가 약 30% 커집니다.
+
+## 디스크 LANCET05 바이너리 구조 & 제로카피 mmap {#segment-format}
 
 `PATH/.lancet`(또는 상위 디렉터리 자동 탐색, `--index-dir`로 변경 가능) 안에 `manifest.json`과 불변 세그먼트(`seg-NNNNNN.wseg`)가 저장됩니다:
 
-```text title="LANCET04 바이너리 레이아웃 (src/index/segment.rs)"
-header (40 B):  "LANCET04" | ndocs:u32 | nkeys:u32 | doc_offs_off:u64 | keys_off:u64 | post_off:u64
+```text title="LANCET05 바이너리 레이아웃 (src/index/segment.rs)"
+header (40 B):  "LANCET05" | ndocs:u32 | nkeys:u32 | doc_offs_off:u64 | keys_off:u64 | post_off:u64
 doc_offs:       (ndocs + 1) * u32 오프셋 (docs_off 기준)
 docs:           문서별(상대 UTF-8 순): mtime_ns:u64 | size:u64 | ctime_ns:u64 | ino:u64 | flags:u8 | rel_utf8
-keys:           nkeys * (key:u32 | off:u32) + sentinel_end_off:u32 (트라이그램 키 순 정렬)
+keys:           nkeys * (key:u32 | off:u32) + sentinel_end_off:u32 (정렬: 접은 트라이그램, 그다음 비트 24가 켜진 대소문자 키)
 postings:       varint(count) + delta-varint 문서 ID
 ```
 

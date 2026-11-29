@@ -1,16 +1,16 @@
 ---
 nav_title: "Local Scope Rename"
 title: "Scope-Proven Local Rename (lancet rename)"
-description: "Rename local bindings across Rust, Python, JS, TS, TSX, and Go with two-pass scope and shadowing verification."
+description: "Rename local bindings in all 17 programming languages with two-pass scope and shadowing verification."
 lede: "Refuses ambiguous or cross-file bindings rather than guessing, and proves zero shadowing or capture before writing."
 keywords: "rename local scope python parameter shadowing capture comment_mentions refs fallback"
 source: "https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/edit-patch-rename.md"
 ---
 `lancet rename` performs **tier-1 local-scope symbol renaming** within a single file. Instead of heuristics or plain text substitution, it resolves lexical scopes per language and re-resolves the whole file after substitution to prove zero shadowing or variable capture.
 
-## Target Syntax & Supported Languages (6) {#usage}
+## Target Syntax & Supported Languages (17) {#usage}
 
-Supported languages: **Rust** (`.rs`), **Python** (`.py`), **JavaScript** (`.js`), **TypeScript** (`.ts`), **TSX** (`.tsx`), and **Go** (`.go`).
+Supported languages: all 17 programming languages lancet parses — **Rust**, **Python**, **JavaScript**, **TypeScript**/**TSX**, **Go**, **C**, **C++**, **Zig**, **Java**, **C#**, **Kotlin**, **Scala**, **Swift**, **Ruby**, **PHP**, **Bash** and **Lua**.
 
 ```bash title="Terminal"
 # Dry-run diff (COL is optional when OLD only resolves to one binding on LINE)

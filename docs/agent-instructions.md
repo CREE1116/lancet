@@ -16,12 +16,12 @@ Use `lancet` as your unified CLI (or single `lancet` MCP tool) instead of `rg`, 
 | Edit multiple files | `lancet edit --edits - --apply` (JSON array on stdin, all-or-nothing) |
 | Create / replace file | `lancet write docs/new.md --with-file - --apply <<'EOF' ... EOF` (existing file needs `--rev`) |
 | Apply patch | `lancet patch - --apply` (unified diff or Codex `*** Begin Patch`, all-or-nothing) |
-| Rename local variable | `lancet rename src/x.rs:42 old_name new_name --apply` (Rust, Python, JS/TS, Go) |
+| Rename local variable | `lancet rename src/x.rs:42 old_name new_name --apply` (all 17 programming languages) |
 | Build index (large repos) | `lancet index .` (optional; `lancet index --status` to inspect) |
 
 ## Safety & Editing Rules
 
-- **Preview first, then `--apply`:** `edit`, `write`, `patch`, `rename`, and `ast --rewrite` print a dry-run diff by default; pass `--apply` to write atomically.
+- **Preview first, then `--apply`:** `edit`, `write`, `patch`, `rename`, and `ast --rewrite` print a dry-run diff by default; pass `--apply` to write atomically. Add `-q` to print only the summary and the new `rev` instead of the diff.
 - **Compare-and-swap (`--rev`):** `lancet read` prints `# PATH rev REV` on line 1. Pass `--rev <REV>` for `--lines`/`--symbol` edits, overwriting via `write`, or whenever multiple agents touch the same repo. On `conflict` (exit 2), re-read the file, re-apply your change, and retry with the new `rev`.
 - **Multi-file & multi-hunk atomicity:** Put multiple edits in one `lancet edit --edits - --apply` JSON array (keys: `path`, `rev`, `old_string`/`lines`/`symbol`, `new_string`/`delete`/`insert_before`/`insert_after`, `replace_all`, or `content`). All hunks resolve against original coordinates and commit all-or-nothing.
 - **Syntax gate:** Changes that add Tree-sitter syntax errors are refused (`--allow-syntax-errors` overrides). PDFs, Office files, HWP, and archives are read-only.

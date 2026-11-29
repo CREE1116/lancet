@@ -93,7 +93,7 @@ Hunks may carry `"path"` (and, optionally, that file's `"rev"`); then PATH is op
 
 - **CLI:** `lancet rename FILE:LINE[:COL] OLD NEW [--rev REV] [--apply] [--json]`
 - **MCP:** `{"args": ["rename", "FILE:LINE", "OLD", "NEW", "--rev", "REV", "--apply"]}`
-- **Supported languages:** Rust, Python, JavaScript / TypeScript / TSX, Go.
+- **Supported languages:** Rust, Python, JavaScript, TypeScript/TSX, Go, C, C++, Zig, Java, C#, Kotlin, Scala, Swift, Ruby, PHP, Bash, Lua.
 - **How it works & when it refuses (by design):**
   - Identifies a **local binding** (variable, parameter, closure param, loop variable) at `FILE:LINE[:COL]` (`col` optional when `old` only refers to one binding on that line).
   - Refuses module/top-level declarations, struct fields, methods, exported symbols, macros, JSX tag names, Go composite-literal keys, or dynamic scopes (`eval`/`with`/`locals()`/`global`/`nonlocal`).

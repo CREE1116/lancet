@@ -113,7 +113,7 @@
     <div class="stats">
       <div class="stat"><b>0 / 800</b><span>updates lost</span><p>Four agents doing read → change → write back on the same files. With no lock or version check, 600 were lost. The same workflow with lancet's <code>--rev</code> check lost none: the loser gets <code>conflict</code> and retries.</p></div>
       <div class="stat"><b>300 / 300</b><span>parity cases</span><p><code>lancet rg</code> and <code>lancet fd</code> print exactly what ripgrep and fd print (167 + 133 cases, in CI). The flags your model already knows just work.</p></div>
-      <div class="stat"><b>7–8×</b><span>faster than ripgrep</span><p>On Linux and LLVM, and never stale: files changed since indexing are scanned live. Up to 400× when you pass <code>--trust-index</code>.</p></div>
+      <div class="stat"><b>9–10×</b><span>faster than ripgrep</span><p>On Linux and LLVM, and never stale: files changed since indexing are scanned live. Up to 866× when you pass <code>--trust-index</code>.</p></div>
       <div class="stat"><b>40 / 40</b><span>reads on the right line</span><p>Search a <code>.docx</code> with <code>rga</code>, read the hit's line with <code>pandoc</code>: 0 of 40 reads held the hit, because the two tools extract text differently. lancet's search and read share one extraction.</p></div>
     </div>
     <h3 class="sub-h">Tool chains fail between the steps</h3>
@@ -289,7 +289,7 @@
   <div class="wrap">
     <div class="eyebrow">Benchmarks</div>
     <h2>8 codebases, 7 languages, same output as ripgrep.</h2>
-    <p class="lede">Speedup over ripgrep on rare-literal queries. <b>auto</b> checks freshness on every query (the default); <b>trust</b> answers from the index alone (<code>--trust-index</code>). Every text result was compared byte for byte with ripgrep's.</p>
+    <p class="lede">Speedup over ripgrep on the 7 queries that have a literal to look up (rare and common literals, -i, -w, regex, no hit, -c). <b>auto</b> checks freshness on every query (the default); <b>trust</b> answers from the index alone (<code>--trust-index</code>). Every text result was compared byte for byte with ripgrep's.</p>
 
     <div class="chart">
       <div class="chart-head">
@@ -306,7 +306,7 @@
         </table>
       </details>
     </div>
-    <p class="honest"><b>Where lancet doesn't win:</b> regexes with no literal text (the index can't narrow them, so it runs at ripgrep's speed or up to 1.4× slower) and AST patterns with no literal text (0.6–1.0× ast-grep's speed). <a href="docs/concepts/benchmarks.html">Benchmarks &amp; competitor tradeoffs →</a> · <a href="https://github.com/CREE1116/lancet/blob/main/bench/results/SUITE.md">Full tables →</a></p>
+    <p class="honest"><b>Compared like with like:</b> auto mode keeps results equal to a full scan, so it is measured against ripgrep, fd and ast-grep; <code>--trust-index</code> answers from the index alone, like zoekt. With no literal to look up, the index can't narrow anything: regexes run at ripgrep's speed and literal-free AST patterns at about ast-grep's. <a href="docs/concepts/benchmarks.html">Benchmarks &amp; competitor tradeoffs →</a> · <a href="https://github.com/CREE1116/lancet/blob/main/bench/results/SUITE.md">Full tables →</a></p>
   </div>
 </section>
 
@@ -367,6 +367,6 @@ follow the lancet skill for read --rev -&gt; edit --apply.</pre>
 
 <!-- Optional zero-cookie analytics (GoatCounter): replace YOUR_CODE and uncomment -->
 <!-- <script data-goatcounter="https://YOUR_CODE.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script> -->
-<script src="assets/site.js?v=12"></script>
+<script src="assets/site.js?v=13"></script>
 </body>
 </html>

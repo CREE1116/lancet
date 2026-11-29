@@ -52,7 +52,7 @@ lancet outline logs/crash_bundle.tar.gz
 
 ## 어휘 AST 참조 & 사용 빈도 랭킹 (lancet refs) {#refs-and-rank}
 
-`lancet refs`는 24개 Tree-sitter 문법으로 후보 파일을 파싱해 `[def]` 선언과 `[ref]` 참조 위치를 분리하고, 감싸는 함수(`enclosing`)를 기록하며, **주석과 문자열 리터럴을 자동 제외**합니다.
+`lancet refs`는 27개 Tree-sitter 문법으로 후보 파일을 파싱해 `[def]` 선언과 `[ref]` 참조 위치를 분리하고, 감싸는 함수(`enclosing`)를 기록하며, **주석과 문자열 리터럴을 자동 제외**합니다.
 
 ```bash title="터미널"
 # 정의와 모든 어휘 호출·참조 위치 조회

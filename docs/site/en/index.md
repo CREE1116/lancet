@@ -91,5 +91,5 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 - Getting Started | Migration & Filtering Rules | Exact Rosetta Stone from rg/fd/sg/sed/patch plus how .gitignore, globs, and file types evaluate. | migration.md
 - Search & Discovery | Explore, rg, AST & Documents | Low-context exploration funnel, ripgrep-compatible search, 27-language AST rewrites, PDF/HWP/ZIP reading. | guides/explore.md
 - Editing & Agents | Edit, Patch, Rename & MCP | Locked --rev CAS editing, multi-file patch rollback, tier-1 scope-proven rename, MCP setup. | guides/edit.md
-- Internals & Reference | LANCET04, Write Safety & Schemas | Index segment format, racy-timestamp rules, OS locking, CLI flags, JSON structs, and troubleshooting. | reference/cli.md
+- Internals & Reference | LANCET05, Write Safety & Schemas | Index segment format, racy-timestamp rules, OS locking, CLI flags, JSON structs, and troubleshooting. | reference/cli.md
 :::

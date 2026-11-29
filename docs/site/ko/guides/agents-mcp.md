@@ -71,7 +71,7 @@ args = ["mcp", "--root", "."]
 
 ## 공식 에이전트 스킬 설치 {#skill-install}
 
-[`skills/lancet/`](https://github.com/CREE1116/lancet/tree/main/skills/lancet)는 `SKILL.md`와 `rg`·AST 패턴·24개 AST 언어·edit/patch/rename CAS 규칙·MCP 설정용 `references/` 문서를 포함합니다.
+[`skills/lancet/`](https://github.com/CREE1116/lancet/tree/main/skills/lancet)는 `SKILL.md`와 `rg`·AST 패턴·27개 AST 언어·edit/patch/rename CAS 규칙·MCP 설정용 `references/` 문서를 포함합니다.
 
 ```bash title="터미널"
 # 프로젝트 로컬 (.agents 공통 규약)

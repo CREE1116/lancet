@@ -29,16 +29,16 @@ lancet's index remembers only **which files contain a given trigram** (three con
 
 An index that stores positions too (zoekt and others) can answer a query inside the index, but it grows to nearly the size of the source. lancet goes the other way: the index is used **only to narrow down candidate files**, and the final decision is always made by the same regex engine as ripgrep, reading the actual bytes of the file.
 
-- Across 8 codebases the index is **9–30× smaller** than zoekt's, **builds 4–25× faster**, and uses **3.2–5.0× less** peak memory while building.
+- Across 8 codebases the index is **9–25× smaller** than zoekt's, **builds 4–25× faster**, and uses **2.0–3.8× less** peak memory while building.
   - Linux v6.12 (86,680 files): lancet 3.3 s and 134 MB; zoekt 82 s and 2.9 GB.
 - Because the final decision is made on the source, results are the same with or without the index. This is not an index that is "fast but sometimes misses".
 
 ### 2.2 On-disk format: segments written once and read as they are
 
-The index is a set of immutable segment files (`LANCET04`) plus a table of contents (`manifest.json`).
+The index is a set of immutable segment files (`LANCET05`) plus a table of contents (`manifest.json`).
 
 ```text
-header (40 B)   "LANCET04" · doc count · key count · section offsets
+header (40 B)   "LANCET05" · doc count · key count · section offsets
 doc_offs        document record offsets (u32 array)
 docs            sorted by path: mtime · size · ctime · inode · flags · path
 keys            sorted array of (trigram: u32, offset: u32)
@@ -195,9 +195,9 @@ The index only narrows candidates and the decision is made on the source. Freshn
 
 ---
 
-## 8. Where lancet doesn't win
+## 8. Where the index has nothing to add
 
-Honestly:
+In these cases lancet does the baseline's work at the baseline's speed:
 
 - **The first time.** For one or two searches in a repository without an index, it's the same as ripgrep. The gain comes from repetition.
 - **Very common patterns.** Short strings in nearly every file (`fn` …) leave the index nothing to filter, so the gain is small (crates source: 508 ms → 441 ms).
