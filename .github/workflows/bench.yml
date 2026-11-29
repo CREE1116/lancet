@@ -1,0 +1,91 @@
+name: Benchmark (Linux x86_64)
+
+# The published numbers come from one Mac; this reruns bench/suite.py on a
+# GitHub-hosted Linux x86_64 runner. Shared runners are noisy: read the
+# ratios, not the absolute times. Results are uploaded as an artifact and
+# shown in the run summary; nothing is committed.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      corpora:
+        description: 'Space-separated corpora (linux llvm rust kubernetes vscode django cpython spring-framework)'
+        default: 'linux kubernetes django cpython'
+      runs:
+        description: 'hyperfine runs per command'
+        default: '5'
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CORPORA: ${{ inputs.corpora || 'linux kubernetes django cpython' }}
+      RUNS: ${{ inputs.runs || '5' }}
+      RG_VERSION: 16.0.0
+      FD_VERSION: 10.5.2
+      FD_SHA256: 7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694
+      SG_VERSION: 0.51.3
+      SG_SHA256: 22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Build lancet
+        run: cargo build --release
+
+      - name: Install ripgrep, fd, ast-grep, hyperfine, ugrep, zoekt
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"; mkdir -p "$bin"; cd "$RUNNER_TEMP"
+
+          base="ripgrep-$RG_VERSION-x86_64-unknown-linux-musl"
+          url="https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/$base.tar.gz"
+          curl -fsSL -o "$base.tar.gz" "$url"
+          curl -fsSL -o "$base.tar.gz.sha256" "$url.sha256"
+          sha256sum -c "$base.tar.gz.sha256"
+          tar -xzf "$base.tar.gz" && cp "$base/rg" "$bin/"
+
+          base="fd-v$FD_VERSION-x86_64-unknown-linux-musl"
+          curl -fsSL -o "$base.tar.gz" "https://github.com/sharkdp/fd/releases/download/v$FD_VERSION/$base.tar.gz"
+          echo "$FD_SHA256  $base.tar.gz" | sha256sum -c -
+          tar -xzf "$base.tar.gz" && cp "$base/fd" "$bin/"
+
+          curl -fsSL -o sg.zip "https://github.com/ast-grep/ast-grep/releases/download/$SG_VERSION/app-x86_64-unknown-linux-gnu.zip"
+          echo "$SG_SHA256  sg.zip" | sha256sum -c -
+          unzip -q -o sg.zip -d sg && cp sg/ast-grep "$bin/"
+
+          sudo apt-get update -qq && sudo apt-get install -y -qq hyperfine ugrep
+          go install github.com/sourcegraph/zoekt/cmd/zoekt@latest github.com/sourcegraph/zoekt/cmd/zoekt-index@latest
+          echo "$bin" >> "$GITHUB_PATH"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Run the suite
+        run: python3 bench/suite.py --fetch --runs "$RUNS" --corpus $CORPORA
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "Runner: $(nproc) vCPU, $(free -g | awk '/Mem:/{print $2}') GiB RAM, $(uname -srm)"
+            echo
+            cat bench/results/SUITE.md 2>/dev/null || echo "no results"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-linux-x86_64
+          path: |
+            bench/results/suite-2*.json
+            bench/results/SUITE.md

@@ -3280,3 +3280,32 @@ fn fd_reads_fdignore_not_rgignore() {
     let names: Vec<String> = find_files(&o).entries.into_iter().map(|e| e.path).collect();
     assert_eq!(names, vec!["hidden_by_rg.txt".to_string()]);
 }
+
+#[test]
+fn old_index_format_is_rebuilt_on_first_search_newer_is_left_alone() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    fs::write(root.join("a.txt"), "hello World\n").unwrap();
+    let ix_dir = index::default_dir(root);
+    index::sync(root, &ix_dir, &WalkOpts::default()).unwrap();
+    let manifest = ix_dir.join("manifest.json");
+    let set_version = |v: u32| {
+        let mut m: serde_json::Value =
+            serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+        m["version"] = v.into();
+        fs::write(&manifest, serde_json::to_vec(&m).unwrap()).unwrap();
+    };
+    let version = || {
+        let m: serde_json::Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+        m["version"].as_u64().unwrap()
+    };
+    let current = version();
+
+    set_version(current as u32 - 1);
+    assert!(index::discover(root, None).unwrap().is_some());
+    assert_eq!(version(), current, "older index rebuilt in place");
+
+    set_version(current as u32 + 1);
+    assert!(index::discover(root, None).is_err());
+    assert_eq!(version(), current + 1, "newer index never erased");
+}

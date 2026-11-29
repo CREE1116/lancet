@@ -49,3 +49,4 @@ postings:       varint(count) + delta-varint 문서 ID
 - **`--trust-index`:** stat 순회를 생략하고 `.lancet`만 신뢰(Linux 커널 약 40 ms, 0건 시 2~3 ms); `lancet index` 전의 미반영 수정은 누락될 수 있습니다.
 - **`--no-index`:** 인덱스를 무시하고 디스크 전체를 직접 스캔합니다.
 - **LSM 컴팩션:** 증분 `lancet index`는 새 세그먼트와 삭제 툼스톤을 `manifest.json.tmp` 원자적 rename으로 반영합니다. 세그먼트가 `COMPACT_MAX_SEGMENTS = 6`을 넘거나 죽은 문서가 `COMPACT_MIN_DEAD = 32` 이상이면 자동 병합하며 `--compact` / `--rebuild`로 수동 실행도 가능합니다.
+- **업그레이드:** 예전 lancet이 만든 인덱스는 캐시이므로, 업그레이드 후 첫 검색이 그 자리에서 한 번 다시 빌드하고 stderr에 알립니다(잠금을 잡고 한 번만, 동시에 돈 다른 검색은 그동안 스캔). 더 *새* lancet이 만든 인덱스는 건드리지 않습니다. `--index-dir`로 지정한 인덱스는 `lancet index`가 다시 빌드합니다.
