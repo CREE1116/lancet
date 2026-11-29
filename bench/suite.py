@@ -13,7 +13,8 @@ byte against ripgrep's output; AST match counts are compared with ast-grep.
 Timing: hyperfine -N, warm cache, median of --runs after one warmup.
 Results: bench/results/suite-<stamp>.json and bench/results/SUITE.md.
 
-Usage: python3 bench/suite.py [--corpus NAME ...] [--runs 5] [--skip-index]
+Usage: python3 bench/suite.py [--corpus NAME ...] [--runs 5] [--skip-index] [--fetch]
+(--fetch shallow-clones missing corpora at their pinned tag into bench/corpora/.)
 """
 
 from __future__ import annotations
@@ -42,48 +43,56 @@ LANCET = ROOT / "target" / "release" / "lancet"
 # thousands of lines (counts are recorded in the results).
 CORPORA: dict[str, dict] = {
     "linux": {
+        "url": "https://github.com/torvalds/linux.git",
         "tag": "v6.12", "lang": "c", "ext": "c",
         "rare": "PM_RESUME", "common": "spin_lock", "icase": "mutex_lock",
         "regex": r"\w+_irqsave\(",
         "ast_lit": "kmalloc($SZ, $FLAGS)", "ast_nolit": "if ($C) { $$$B }",
     },
     "llvm": {
+        "url": "https://github.com/llvm/llvm-project.git",
         "tag": "llvmorg-19.1.0", "lang": "cpp", "ext": "cpp",
         "rare": "getNumSuccessors", "common": "getContext", "icase": "dyn_cast",
         "regex": r"llvm::\w+Pass\b",
         "ast_lit": "dyn_cast<$T>($X)", "ast_nolit": "if ($C) { $$$B }",
     },
     "rust": {
+        "url": "https://github.com/rust-lang/rust.git",
         "tag": "1.83.0", "lang": "rs", "ext": "rs",
         "rare": "DefPathHash", "common": "unwrap", "icase": "tyctxt",
         "regex": r"fn \w+_\w+\(",
         "ast_lit": "$X.unwrap()", "ast_nolit": "if $C { $$$B }",
     },
     "kubernetes": {
+        "url": "https://github.com/kubernetes/kubernetes.git",
         "tag": "v1.31.0", "lang": "go", "ext": "go",
         "rare": "ShouldPodContainersBeTerminating", "common": "fmt.Errorf", "icase": "podspec",
         "regex": r"func \(\w+ \*\w+\) Get\w+\(",
         "ast_lit": "fmt.Errorf($A, $B)", "ast_nolit": "if $C { $$$B }",
     },
     "vscode": {
+        "url": "https://github.com/microsoft/vscode.git",
         "tag": "1.95.0", "lang": "ts", "ext": "ts",
         "rare": "IWorkspaceTrustManagementService", "common": "this._register", "icase": "disposable",
         "regex": r"private readonly _\w+Emitter",
         "ast_lit": "this._register($X)", "ast_nolit": "if ($C) { $$$B }",
     },
     "django": {
+        "url": "https://github.com/django/django.git",
         "tag": "5.1", "lang": "py", "ext": "py",
         "rare": "get_prefetch_querysets", "common": "self.assertEqual", "icase": "queryset",
         "regex": r"def test_\w+_\w+\(self\)",
         "ast_lit": "self.assertEqual($A, $B)", "ast_nolit": "if $C:\n    $$$B",
     },
     "cpython": {
+        "url": "https://github.com/python/cpython.git",
         "tag": "v3.13.0", "lang": "c", "ext": "c",
         "rare": "PyUnstable_Object_ClearWeakRefsNoCallbacks", "common": "Py_DECREF", "icase": "pyobject",
         "regex": r"Py\w+_Check\(",
         "ast_lit": "Py_DECREF($X);", "ast_nolit": "if ($C) { $$$B }",
     },
     "spring-framework": {
+        "url": "https://github.com/spring-projects/spring-framework.git",
         "tag": "v6.1.14", "lang": "java", "ext": "java",
         "rare": "BeanDefinitionRegistryPostProcessor", "common": "Assert.notNull", "icase": "beanfactory",
         "regex": r"public \w+ get\w+Bean\(",
@@ -132,7 +141,7 @@ def hyperfine(cmds: dict[str, list[str]], cwd: Path, runs: int) -> dict[str, dic
     for name, r in zip(cmds, data["results"]):
         if "summary" in r:  # hyperfine >= 2
             t = r["summary"]["time_wall_clock"]
-            res[name] = {k: round(t[k] * 1000, 2) for k in ("median", "mean", "stddev", "min", "max")}
+            res[name] = {k: round((t[k] or 0) * 1000, 2) for k in ("median", "mean", "stddev", "min", "max")}  # stddev is null for 1 run
             mem = r["summary"].get("memory_peak_resident")
             if mem:
                 res[name]["peak_rss_mib"] = round(mem["median"] / 2**20, 1)
@@ -325,7 +334,15 @@ def main() -> int:
     ap.add_argument("--corpus", nargs="*", default=None)
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--skip-index", action="store_true", help="reuse existing indexes")
+    ap.add_argument("--fetch", action="store_true", help="clone missing corpora at their pinned tag")
     args = ap.parse_args()
+    if args.fetch:
+        for n in args.corpus or CORPORA:
+            dst = CORPORA_DIR / n
+            if not dst.exists():
+                print(f"cloning {n} @ {CORPORA[n]['tag']}", flush=True)
+                subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", CORPORA[n]["tag"],
+                                CORPORA[n]["url"], str(dst)], check=True)
     names = args.corpus or [n for n in CORPORA if (CORPORA_DIR / n).exists()]
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M")
     env = {

@@ -29,7 +29,7 @@
   <img src="assets/bench-workload-profile.ko.svg" width="100%" alt="LLVM 19.1의 8개 텍스트 쿼리 유형별 ripgrep 대비 속도 배수와, 8개 코드베이스의 리터럴 있는/없는 AST 검색의 ast-grep 대비 속도.">
 </p>
 
-2026-11-29, Apple M4 Pro(macOS, 고사양 모드, 웜 캐시, `hyperfine -N` 5회 중앙값, AST는 3회)에서 ripgrep 16.0.0, fd 10.5.2, ast-grep 0.51.3, ugrep 7.8.5, zoekt로 쟀습니다. 데이터는 [`bench/results/suite-0.2.3.json`](../bench/results/suite-0.2.3.json)이고, 차트는 [`bench/readme_figures.py`](../bench/readme_figures.py)로 다시 만듭니다. 다른 기계, 특히 Linux x86_64에서 재현해 주시면 이슈로 남겨 주세요.
+2026-11-29, Apple M4 Pro(macOS, 고사양 모드, 웜 캐시, `hyperfine -N` 5회 중앙값, AST는 3회)에서 ripgrep 16.0.0, fd 10.5.2, ast-grep 0.51.3, ugrep 7.8.5, zoekt로 쟀습니다. 데이터는 [`bench/results/suite-0.2.3.json`](../bench/results/suite-0.2.3.json)이고, 차트는 [`bench/readme_figures.py`](../bench/readme_figures.py)로 다시 만듭니다. 다른 기계, 특히 Linux x86_64에서 재현해 주시면 이슈로 남겨 주세요. [`bench.yml`](../.github/workflows/bench.yml)이 릴리스마다 GitHub의 Linux x86_64 러너에서 같은 벤치를 다시 돌립니다(`python3 bench/suite.py --fetch`가 고정된 코퍼스를 받아 옵니다). 공유 러너는 측정 잡음이 커서 절대 시간보다 배율을 보세요.
 
 <details>
 <summary><b>크레이트 소스 코퍼스 (파일 28,352개, 452.6 MiB) — 검색·탐색·AST·문서</b></summary>
