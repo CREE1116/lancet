@@ -107,6 +107,122 @@ pub fn trigrams(folded: &[u8]) -> Vec<u32> {
     acc
 }
 
+/// Set on keys that hold a trigram exactly as written (not folded). Only trigrams
+/// with an ASCII capital get one: an all-lowercase trigram's key is the same either
+/// way. Folded keys use 24 bits, so the two kinds never collide.
+pub const CASE_KEY: u32 = 1 << 24;
+
+/// Exact-case keys ([`CASE_KEY`]) for the trigrams of `input` that contain an ASCII
+/// capital, sorted and deduplicated, appended to `out`. Case-sensitive searches
+/// require these, so `PM_RESUME` isn't narrowed by `res`, `sum`, `ume` alone.
+pub fn case_grams(input: &[u8], out: &mut Vec<u32>) {
+    let mut acc: Vec<u32> = Vec::new();
+    if input.len() < 3 {
+        return;
+    }
+    let last = input.len() - 3; // last window start
+    let mut next = 0usize; // first window start not emitted yet
+    for (i, b) in input.iter().enumerate() {
+        if !b.is_ascii_uppercase() {
+            continue;
+        }
+        // The windows holding byte i start at i-2..=i.
+        let (lo, hi) = (i.saturating_sub(2).max(next), i.min(last));
+        for w in input[lo..].windows(3).take((hi + 1).saturating_sub(lo)) {
+            acc.push(CASE_KEY | ((w[0] as u32) << 16) | ((w[1] as u32) << 8) | w[2] as u32);
+        }
+        next = next.max(hi + 1);
+        if acc.len() >= 262_144 {
+            acc.sort_unstable();
+            acc.dedup();
+        }
+    }
+    acc.sort_unstable();
+    acc.dedup();
+    out.extend(acc);
+}
+
+thread_local! {
+    /// One bit per possible key (folded and exact-case: 2^25 bits, 4 MiB), cleared
+    /// after each file. Deduplicating as keys are produced means only distinct keys
+    /// get sorted; sorting every window, duplicates included, dominated indexing.
+    static SEEN: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Every key the index stores for `input`: its folded trigrams, then the
+/// exact-case ones ([`case_grams`]), sorted and deduplicated. Equal to
+/// [`file_grams_bounded`] followed by [`case_grams`], using bounded scratch memory.
+pub fn index_grams(input: &[u8]) -> Vec<u32> {
+    SEEN.with(|cell| {
+        let mut seen = cell.borrow_mut();
+        if seen.is_empty() {
+            seen.resize(((CASE_KEY as usize) << 1) / 64, 0);
+        }
+        let mut out: Vec<u32> = Vec::new();
+        let mut push = |seen: &mut [u64], k: u32| {
+            let (w, m) = ((k >> 6) as usize, 1u64 << (k & 63));
+            if seen[w] & m == 0 {
+                seen[w] |= m;
+                out.push(k);
+            }
+        };
+        let key = |w: &[u8]| ((w[0] as u32) << 16) | ((w[1] as u32) << 8) | w[2] as u32;
+        // Folded trigrams, folding at most 64 KiB at a time (2 bytes carried over).
+        const CHUNK: usize = 65_536;
+        let mut buf: Vec<u8> = Vec::with_capacity(CHUNK.min(input.len()) + 16);
+        let flush = |buf: &mut Vec<u8>, seen: &mut [u64], push: &mut dyn FnMut(&mut [u64], u32)| {
+            if buf.len() >= 3 {
+                for w in buf.windows(3) {
+                    push(seen, key(w));
+                }
+                let from = buf.len() - 2;
+                buf.copy_within(from.., 0);
+                buf.truncate(2);
+            }
+        };
+        for uchunk in input.utf8_chunks() {
+            let mut s = uchunk.valid();
+            while !s.is_empty() {
+                let mut take = CHUNK.min(s.len());
+                while take < s.len() && !s.is_char_boundary(take) {
+                    take += 1;
+                }
+                fold_bytes(&s.as_bytes()[..take], &mut buf);
+                if buf.len() >= CHUNK {
+                    flush(&mut buf, &mut seen, &mut push);
+                }
+                s = &s[take..];
+            }
+            if !uchunk.invalid().is_empty() {
+                buf.extend_from_slice(uchunk.invalid());
+                if buf.len() >= CHUNK {
+                    flush(&mut buf, &mut seen, &mut push);
+                }
+            }
+        }
+        flush(&mut buf, &mut seen, &mut push);
+        // Exact-case keys: the windows around each ASCII capital.
+        if input.len() >= 3 {
+            let last = input.len() - 3;
+            let mut next = 0usize;
+            for (i, b) in input.iter().enumerate() {
+                if b.is_ascii_uppercase() {
+                    let (lo, hi) = (i.saturating_sub(2).max(next), i.min(last));
+                    for st in lo..=hi {
+                        push(&mut seen, CASE_KEY | key(&input[st..st + 3]));
+                    }
+                    next = next.max(hi + 1);
+                }
+            }
+        }
+        for &k in &out {
+            seen[(k >> 6) as usize] &= !(1u64 << (k & 63));
+        }
+        out.sort_unstable();
+        out
+    })
+}
+
 /// Extract exact sorted, deduplicated folded trigrams from `input` using a
 /// bounded ~64 KiB scratch buffer (prevents multi-hundred-MiB allocations on large files).
 pub fn file_grams_bounded(input: &[u8]) -> Vec<u32> {
@@ -165,6 +281,55 @@ pub fn file_grams_bounded(input: &[u8]) -> Vec<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn index_grams_equals_folded_then_case() {
+        let mut big = String::new();
+        for i in 0..20_000 {
+            big.push_str(&format!(
+                "Line {i} PM_RESUME spin_lock Ünïcödé \u{212A}elvin\n"
+            ));
+        }
+        let mut bytes = big.into_bytes();
+        bytes.extend_from_slice(b"\xff\xfeAB\x80C");
+        for input in [&b""[..], b"ab", b"aBc", b"Hello World", &bytes[..]] {
+            let mut want = file_grams_bounded(input);
+            case_grams(input, &mut want);
+            assert_eq!(index_grams(input), want);
+            assert_eq!(
+                index_grams(input),
+                want,
+                "second call reuses the cleared bitmap"
+            );
+        }
+    }
+
+    #[test]
+    fn case_grams_are_the_windows_with_a_capital() {
+        for input in [
+            &b""[..],
+            b"A",
+            b"AB",
+            b"ABC",
+            b"abc",
+            b"xAy",
+            b"PM_RESUME x",
+            b"aaaaZ",
+            b"Zaaaa",
+            b"aZaZa\xffQ",
+        ] {
+            let mut got = Vec::new();
+            case_grams(input, &mut got);
+            let mut want: Vec<u32> = input
+                .windows(3)
+                .filter(|w| w.iter().any(u8::is_ascii_uppercase))
+                .map(|w| CASE_KEY | ((w[0] as u32) << 16) | ((w[1] as u32) << 8) | w[2] as u32)
+                .collect();
+            want.sort_unstable();
+            want.dedup();
+            assert_eq!(got, want, "{input:?}");
+        }
+    }
 
     #[test]
     fn orbits_share_representative() {

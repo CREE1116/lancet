@@ -1,4 +1,4 @@
-//! Optional on-disk trigram index (`LANCET04`) with zero-allocation mmap
+//! Optional on-disk trigram index (`LANCET05`) with zero-allocation mmap
 //! lookups and tiered LSM segment compaction.
 //!
 //! Layout (`<root>/.lancet/` by default):
@@ -23,7 +23,7 @@ pub use segment::{
 };
 
 pub const DIR_NAME: &str = ".lancet";
-const FORMAT_VERSION: u32 = 4;
+const FORMAT_VERSION: u32 = 5;
 const MANIFEST: &str = "manifest.json";
 /// Max input bytes per new segment (bounds memory during build).
 const SEGMENT_INPUT_BYTES: u64 = 96 << 20;

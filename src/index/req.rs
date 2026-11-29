@@ -3,7 +3,7 @@
 //! unsure we return `All` (no constraint), so the index can never drop a match.
 
 use super::segment::Segment;
-use crate::fold::{fold_char, fold_str, trigrams};
+use crate::fold::{case_grams, fold_char, fold_str, trigrams};
 use crate::query::{Expr, Matcher};
 use regex_syntax::hir::{Class, Hir, HirKind};
 use serde::Serialize;
@@ -240,27 +240,69 @@ fn hir_req(h: &Hir) -> Req {
     match h.kind() {
         HirKind::Concat(subs) => {
             let mut parts = Vec::new();
+            // A run of fixed chars: folded for the folded keys, and the stretches
+            // written in exact case (not under `(?i)`) for the exact-case keys.
             let mut run = String::new();
+            let mut exact = String::new();
+            let mut case = Vec::new();
             for s in subs {
                 if let Some(chars) = as_chars(s) {
                     run.push_str(&chars);
+                    match as_exact(s) {
+                        Some(e) => exact.push_str(&e),
+                        None => case_grams(std::mem::take(&mut exact).as_bytes(), &mut case),
+                    }
                 } else {
                     if !run.is_empty() {
-                        parts.push(grams_of_folded(&std::mem::take(&mut run)));
+                        case_grams(std::mem::take(&mut exact).as_bytes(), &mut case);
+                        parts.push(run_grams(&std::mem::take(&mut run), &mut case));
                     }
                     parts.push(hir_req(s));
                 }
             }
             if !run.is_empty() {
-                parts.push(grams_of_folded(&run));
+                case_grams(exact.as_bytes(), &mut case);
+                parts.push(run_grams(&run, &mut case));
             }
             Req::And(parts)
         }
-        HirKind::Literal(_) => as_chars(h).map(|s| grams_of_folded(&s)).unwrap_or(Req::All),
+        HirKind::Literal(_) => match as_chars(h) {
+            Some(folded) => {
+                let mut case = Vec::new();
+                if let Some(e) = as_exact(h) {
+                    case_grams(e.as_bytes(), &mut case);
+                }
+                run_grams(&folded, &mut case)
+            }
+            None => Req::All,
+        },
         HirKind::Capture(c) => hir_req(&c.sub),
         HirKind::Repetition(r) if r.min >= 1 => hir_req(&r.sub),
         HirKind::Alternation(alts) => Req::Or(alts.iter().map(hir_req).collect()),
         _ => Req::All,
+    }
+}
+
+/// Folded trigrams of `folded` plus the exact-case keys in `case` (taken).
+fn run_grams(folded: &str, case: &mut Vec<u32>) -> Req {
+    let mut keys = trigrams(folded.as_bytes());
+    keys.append(case);
+    keys.sort_unstable();
+    keys.dedup();
+    Req::Grams(keys)
+}
+
+/// If `h` matches exactly one string with its case as written (a literal, or a
+/// one-char class), return it. `(?i)` turns literals into classes, so it yields None.
+fn as_exact(h: &Hir) -> Option<String> {
+    match h.kind() {
+        HirKind::Literal(lit) => std::str::from_utf8(&lit.0).ok().map(str::to_string),
+        HirKind::Class(Class::Unicode(cu)) => match cu.ranges() {
+            [r] if r.start() == r.end() => Some(r.start().to_string()),
+            _ => None,
+        },
+        HirKind::Capture(c) => as_exact(&c.sub),
+        _ => None,
     }
 }
 
@@ -315,5 +357,29 @@ mod tests {
     #[test]
     fn case_insensitive_regex_still_uses_grams() {
         assert_eq!(rx("(?i)hello"), Req::Grams(trigrams(b"hello")));
+        // No exact-case keys under (?i), even with capitals in the pattern.
+        assert_eq!(rx("(?i)HELLO"), Req::Grams(trigrams(b"hello")));
+    }
+
+    #[test]
+    fn capitals_add_exact_case_keys() {
+        let case = |s: &str| {
+            let mut v = Vec::new();
+            case_grams(s.as_bytes(), &mut v);
+            v
+        };
+        let mut want = trigrams(b"pm_resume");
+        want.extend(case("PM_RESUME"));
+        want.sort_unstable();
+        assert_eq!(rx("PM_RESUME"), Req::Grams(want));
+        // Lowercase patterns are unchanged.
+        assert_eq!(rx("spin_lock"), Req::Grams(trigrams(b"spin_lock")));
+        // Only the exact stretch gets exact keys: `(?i:x)` breaks it.
+        let mut want = trigrams(b"abcxdef");
+        want.extend(case("ABC"));
+        want.extend(case("DEF"));
+        want.sort_unstable();
+        want.dedup();
+        assert_eq!(rx("ABC(?i:x)DEF"), Req::Grams(want));
     }
 }
