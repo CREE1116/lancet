@@ -3290,7 +3290,8 @@ fn old_index_format_is_rebuilt_on_first_search_newer_is_left_alone() {
     index::sync(root, &ix_dir, &WalkOpts::default()).unwrap();
     let manifest = ix_dir.join("manifest.json");
     let set_version = |v: u32| {
-        let mut m: serde_json::Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+        let mut m: serde_json::Value =
+            serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
         m["version"] = v.into();
         fs::write(&manifest, serde_json::to_vec(&m).unwrap()).unwrap();
     };
