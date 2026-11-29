@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Faster
+
+- **AST auto mode overlaps the freshness walk with parsing:** files the index can't rule out are parsed on the walker's threads as they are found, instead of after the whole tree has been stat'ed. Auto mode is no longer slower than `--no-index` when a literal is in many files (Django `self.assertEqual`: 25% of files). Literal AST, auto: 2–20% faster on 6 of 8 corpora, unchanged on Linux and LLVM. `--no-index` with a literal takes the same single-phase path.
+
 ### Changed
 
 - **No silent slowdown after an upgrade:** a search that finds an index from an older lancet rebuilds it in place once (under a lock, so parallel searches don't all rebuild) and says so on stderr. Before, every search quietly fell back to a full scan until you ran `lancet index`. An index from a newer lancet is left alone.

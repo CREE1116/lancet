@@ -1339,12 +1339,12 @@ mod imp {
             paths: opts.paths.clone(),
             ..Default::default()
         };
-        // Nothing for the index to narrow: parse on the walker's threads as files are
-        // found and sort afterwards, instead of walking the whole tree first (3-20%
-        // faster on the benchmark corpora). Trust mode keeps the index's file list,
-        // and rewrites, several roots and file roots keep the planner.
-        if matches!(req, Req::All)
-            && opts.rewrite.is_none()
+        // Parse on the walker's threads as files are found and sort afterwards, instead
+        // of listing the tree first and parsing after: with no index (or nothing for it
+        // to narrow) every file, in auto mode every file the index can't rule out. The
+        // freshness walk then overlaps the parsing. Trust mode keeps the index's file
+        // list, and rewrites, several roots and file roots keep the planner.
+        if opts.rewrite.is_none()
             && opts.index != crate::scope::IndexMode::Trust
             && opts.roots.len() <= 1
         {
@@ -1362,22 +1362,29 @@ mod imp {
                         )
                     }
                 };
-                let (file_results, considered) =
-                    parse_while_walking(&root, opts.roots.is_empty(), opts, &filter, &compiled);
-                let stats = crate::output::Stats {
-                    files_considered: considered,
-                    ..Default::default()
-                };
-                return finish(
+                let use_index =
+                    opts.index == crate::scope::IndexMode::Auto && !matches!(req, Req::All);
+                let implicit = opts.roots.is_empty();
+                let walked = parse_while_walking(
+                    &root,
+                    implicit,
                     opts,
-                    t0,
-                    lang_name,
+                    &filter,
                     &compiled,
-                    Vec::new(),
-                    "scan".into(),
-                    stats,
-                    file_results,
+                    use_index.then_some(&req),
                 );
+                if let Some((file_results, stats, mode)) = walked {
+                    return finish(
+                        opts,
+                        t0,
+                        lang_name,
+                        &compiled,
+                        Vec::new(),
+                        mode.into(),
+                        stats,
+                        file_results,
+                    );
+                }
             }
         }
 
@@ -1447,15 +1454,17 @@ mod imp {
         )
     }
 
-    /// Searches every file under `root` on the walker's threads; results come back
-    /// in path order, with the number of files walked.
+    /// Searches the files under `root` on the walker's threads (with `req`, only those
+    /// auto mode can't rule out); results come back in path order. `None` when `req`
+    /// is given but the index can't be used here: the caller plans instead.
     fn parse_while_walking(
         root: &std::path::Path,
         implicit: bool,
         opts: &AstOptions,
         filter: &FileFilter,
         compiled: &CompiledPattern,
-    ) -> (Vec<Option<FileResult>>, usize) {
+        req: Option<&Req>,
+    ) -> Option<(Vec<Option<FileResult>>, crate::output::Stats, &'static str)> {
         use std::sync::{atomic::AtomicUsize, atomic::Ordering, Mutex};
         type Found = Vec<(String, FileResult)>;
         struct Worker<'a> {
@@ -1470,39 +1479,57 @@ mod imp {
             }
         }
         let shared = Mutex::new(Found::new());
-        let considered = AtomicUsize::new(0);
-        crate::walk::visit_files(
-            root,
-            &opts.walk,
-            filter,
-            || Worker {
-                found: Vec::new(),
-                shared: &shared,
-            },
-            |w, ent, rel, _| {
+        let init = || Worker {
+            found: Vec::new(),
+            shared: &shared,
+        };
+        let parse = |w: &mut Worker, ent: &ignore::DirEntry, rel: &str| {
+            // Shown as `plan` shows it (Shown::Clean).
+            let rel = if implicit {
+                rel.to_string()
+            } else {
+                crate::walk::display_path(root, rel)
+            };
+            let t = Target {
+                path: ent.path().to_path_buf(),
+                rel,
+            };
+            if let Some(r) = process_file(&t, compiled, None, opts.allow_syntax_errors) {
+                w.found.push((t.rel, r));
+            }
+        };
+        let mut stats = crate::output::Stats::default();
+        let mode = if let Some(req) = req {
+            let used = crate::scope::visit_auto(
+                root,
+                opts.index_dir.as_deref(),
+                &opts.walk,
+                req,
+                filter,
+                &mut stats,
+                init,
+                parse,
+            );
+            if !used {
+                return None;
+            }
+            "index"
+        } else {
+            let considered = AtomicUsize::new(0);
+            crate::walk::visit_files(root, &opts.walk, filter, init, |w, ent, rel, _| {
                 considered.fetch_add(1, Ordering::Relaxed);
-                // Shown as `plan` shows it (Shown::Clean).
-                let rel = if implicit {
-                    rel.to_string()
-                } else {
-                    crate::walk::display_path(root, rel)
-                };
-                let t = Target {
-                    path: ent.path().to_path_buf(),
-                    rel,
-                };
-                if let Some(r) = process_file(&t, compiled, None, opts.allow_syntax_errors) {
-                    w.found.push((t.rel, r));
-                }
+                parse(w, ent, rel);
                 ignore::WalkState::Continue
-            },
-        );
+            });
+            stats.files_considered = considered.into_inner();
+            "scan"
+        };
         let mut found = shared.into_inner().unwrap_or_default();
         found.sort_unstable_by(|a, b| {
             crate::scope::cmp_path_components(a.0.as_bytes(), b.0.as_bytes())
         });
         let results = found.into_iter().map(|(_, r)| Some(r)).collect();
-        (results, considered.into_inner())
+        Some((results, stats, mode))
     }
 
     #[allow(clippy::too_many_arguments)]
