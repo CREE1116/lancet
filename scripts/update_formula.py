@@ -78,6 +78,7 @@ def main() -> int:
       bin.install "lancet"
       doc.install "README.md", "LICENSE-MIT", "LICENSE-APACHE"
     end
+    generate_completions_from_executable(bin/"lancet", "completions")
   end
 
   test do
