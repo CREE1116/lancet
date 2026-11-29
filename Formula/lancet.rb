@@ -1,30 +1,30 @@
 class Lancet < Formula
   desc "Find, read, and change code and documents — on one coordinate system, at index speed"
   homepage "https://github.com/CREE1116/lancet"
-  version "0.2.2"
+  version "0.2.3"
   license any_of: ["MIT", "Apache-2.0"]
   head "https://github.com/CREE1116/lancet.git", branch: "main"
   depends_on "rust" => :build if build.head?
 
   on_macos do
     on_arm do
-      url "https://github.com/CREE1116/lancet/releases/download/v0.2.2/lancet-v0.2.2-aarch64-apple-darwin.tar.gz"
-      sha256 "ac05e6cbd208122450599b98677f8eee4dc7e530bfa71748cabb2b638334b458"
+      url "https://github.com/CREE1116/lancet/releases/download/v0.2.3/lancet-v0.2.3-aarch64-apple-darwin.tar.gz"
+      sha256 "76a5914cb9924cff5372027ef575eebce49f4a0136f899a98939b0f7926558f9"
     end
     on_intel do
-      url "https://github.com/CREE1116/lancet/releases/download/v0.2.2/lancet-v0.2.2-x86_64-apple-darwin.tar.gz"
-      sha256 "0fd744bd2745bc88cafcf8f8dc538dc78573701fe6abf1e253a5c6a26b55d196"
+      url "https://github.com/CREE1116/lancet/releases/download/v0.2.3/lancet-v0.2.3-x86_64-apple-darwin.tar.gz"
+      sha256 "9d619b30f8a2a64f39cc8e20a8e096bb22dabd06b0dda1f04f5b3225cca775bd"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/CREE1116/lancet/releases/download/v0.2.2/lancet-v0.2.2-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "f3e2a5a7d68d9db683775271c512c260961ea4487583d311206165e7cab7081f"
+      url "https://github.com/CREE1116/lancet/releases/download/v0.2.3/lancet-v0.2.3-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "8c5dffbc989cc1310441a92868dbef1572a780a197b10250c008dc074ce18bd8"
     end
     on_intel do
-      url "https://github.com/CREE1116/lancet/releases/download/v0.2.2/lancet-v0.2.2-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "5686a3a9c1a3a3829583fbc4f0af3a1f53c4c8b2ef8332fc4561da4669480de2"
+      url "https://github.com/CREE1116/lancet/releases/download/v0.2.3/lancet-v0.2.3-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "6aac50532401d60381c3abfcc26ff62bc654f3ac714375d05107c7242c2a5645"
     end
   end
 
