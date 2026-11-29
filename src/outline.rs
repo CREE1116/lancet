@@ -587,6 +587,7 @@ fn build_outline_raw(opts: &OutlineOptions) -> OutlineResponse {
 
     let mut files: Vec<FileOutline> = targets
         .par_iter()
+        .with_max_len(1) // one file per job: big files cluster in path order
         .filter_map(|(p, rel)| extract_single_file(p, rel.clone(), opts.ocr))
         .filter(|fo| opts.path.is_file() || !fo.items.is_empty())
         .collect();
