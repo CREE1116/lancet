@@ -40,7 +40,7 @@ lancet edit src/net.rs --old-string 'retries = 3' --new-string 'retries = 5' --r
 git diff | lancet patch --apply                   # all files or none
 ```
 
-Every write is a diff until `--apply`. [Try these in the browser](https://cree1116.github.io/lancet/#try) on a small project — the outputs there are recorded from the real binary.
+Every write is a diff until `--apply` (`-q` for just the summary and new rev). [Try these in the browser](https://cree1116.github.io/lancet/#try) on a small project — the outputs there are recorded from the real binary.
 
 ## Why lancet
 
@@ -73,10 +73,11 @@ Index format, compaction, AST prefiltering and the full benchmark tables: [docs/
 | `lancet read` | Line ranges, `--symbol`, PDF pages, spreadsheet cells, archive entries, token budgets |
 | `lancet edit` / `write` | Change lines, a symbol, exact text or many hunks at once; guarded by `--rev` |
 | `lancet patch` | Apply `git diff` / `diff -u` across files, all or nothing |
-| `lancet refs` / `outline` | Definitions and uses (comments and strings skipped); declaration skeletons |
-| `lancet rename` | Rename a local variable with scope resolution (Rust, Python, JS/TS, Go) |
+| `lancet refs` / `outline` | Definitions and uses (comments and strings skipped); declaration skeletons, fitted to a token budget with `--budget-tokens` |
+| `lancet rename` | Rename a local variable with scope resolution (17 languages: Rust, Python, JS/TS, Go, C/C++, Java, C#, Kotlin, Swift, Ruby, PHP and more) |
 | `lancet index` | Build or update the index |
 | `lancet mcp` | MCP server for clients without a shell |
+| `lancet completions` | Shell completions (the installers set them up) |
 
 Documents and archives: PDF, DOCX, PPTX, ODT, HWP, HWPX, EPUB, XLSX/XLS/ODS, ZIP, TAR, GZ — extracted in-process with size caps.
 

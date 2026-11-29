@@ -14,7 +14,7 @@ pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
 #[command(
     name = "lancet rename",
     about = "Rename a local variable, parameter or closure/loop variable and every use of it (dry-run diff unless --apply)",
-    long_about = "Rename a local binding by position. A per-language scope resolver (Rust, Python, JavaScript, TypeScript, Go) links every use to its declaration, and the file is resolved again after renaming: if any name would refer to something else (shadowing, capture), nothing is written. Names declared outside a function, fields, methods, Python parameters, and names used inside macros or eval are refused rather than guessed."
+    long_about = "Rename a local binding by position. A per-language scope resolver (17 languages: Rust, Python, JavaScript, TypeScript, Go, C, C++, Zig, Java, C#, Kotlin, Scala, Swift, Ruby, PHP, Bash, Lua) links every use to its declaration, and the file is resolved again after renaming: if any name would refer to something else (shadowing, capture), nothing is written. Names declared outside a function, fields, methods, Python parameters, and names used inside macros or eval are refused rather than guessed."
 )]
 pub(crate) struct RenameCli {
     /// Where the name occurs: FILE:LINE or FILE:LINE:COL (1-based byte column, as `lancet rg --column` prints)

@@ -1,16 +1,16 @@
 ---
 nav_title: "로컬 스코프 이름 변경"
 title: "스코프 증명 기반 로컬 이름 변경 (lancet rename)"
-description: "Rust, Python, JS, TS, TSX, Go에서 2패스 스코프·섀도잉 검증으로 로컬 바인딩만 안전하게 변경."
+description: "17개 프로그래밍 언어 전체에서 2패스 스코프·섀도잉 검증으로 로컬 바인딩만 안전하게 변경."
 lede: "모호하거나 파일 경계를 넘는 심볼은 추측 대신 거절하고, 섀도잉·변수 캡처가 없음을 증명한 뒤에만 기록합니다."
 keywords: "rename 로컬 스코프 python 매개변수 섀도잉 캡처 comment_mentions refs 폴백"
 source: "https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/edit-patch-rename.md"
 ---
 `lancet rename`은 단일 파일 내부의 **1단계(tier-1) 로컬 스코프 심볼 이름 변경**을 수행합니다. 문자열 치환이나 휴리스틱 대신 언어별 어휘 스코프를 해석하고, 변경 후 파일 전체를 재해석해 섀도잉과 변수 캡처가 0건임을 증명할 때만 씁니다.
 
-## 대상 지정 문법 & 지원 6개 언어 {#usage}
+## 대상 지정 문법 & 지원 17개 언어 {#usage}
 
-지원 언어: **Rust**(`.rs`), **Python**(`.py`), **JavaScript**(`.js`), **TypeScript**(`.ts`), **TSX**(`.tsx`), **Go**(`.go`).
+지원 언어: lancet이 파싱하는 17개 프로그래밍 언어 전체 — **Rust**, **Python**, **JavaScript**, **TypeScript**/**TSX**, **Go**, **C**, **C++**, **Zig**, **Java**, **C#**, **Kotlin**, **Scala**, **Swift**, **Ruby**, **PHP**, **Bash**, **Lua**.
 
 ```bash title="터미널"
 # Dry-run diff (해당 줄에 OLD 바인딩이 하나뿐이면 COL 생략 가능)

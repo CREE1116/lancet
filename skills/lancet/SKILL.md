@@ -15,7 +15,7 @@ One binary for find → read → change, used **instead of** the built-in file t
 | **Edit** | `lancet edit src/x.rs --old-string 'retries = 3' --new-string 'retries = 5' --apply` (`--replace-all`) |
 | **Write** | `lancet write docs/new.md --with-file - --apply <<'EOF' … EOF` |
 | apply_patch | `lancet patch - --apply` (unified diff or Codex `*** Begin Patch`) |
-| Rename a local | `lancet rename src/x.rs:42 count total --apply` (locals and parameters only; Rust, Python, JS/TS, Go; checks scopes) |
+| Rename a local | `lancet rename src/x.rs:42 count total --apply` (locals and parameters only; all 17 programming languages; checks scopes) |
 | Rename a function / type used across files | `lancet refs NAME src` to see every use, then one `lancet edit --edits - --apply` with a hunk per file (`replace_all` where every hit is it) |
 | Definitions + uses | `lancet refs SearchOptions src` (code only; skips other types' `.name` and same-named locals) |
 | Layout | `lancet fd --tree --dirs -d 2 .` · `lancet outline src/server.rs src/db.rs` |
@@ -26,7 +26,7 @@ Images: over MCP `read` returns the image; with the CLI use your own image viewe
 ## Editing
 
 - **Edit straight from what you saw.** An `rg` hit or a `read` already shows the text: pass it as `--old-string`. It must occur exactly once (the error lists where it does: add context, or `--replace-all`), so it can't hit the wrong place.
-- **The printed diff is the check.** `--apply` prints exactly what changed; you don't need to re-read or re-grep. Leave out `--apply` to preview.
+- **The printed diff is the check.** `--apply` prints exactly what changed; you don't need to re-read or re-grep. Leave out `--apply` to preview. For a large change, `-q` prints just the summary and the new rev.
 - **Several files in one call:** `lancet edit --edits - --apply` with a JSON array on stdin. Everything is checked first; if anything fails, nothing is written.
   ```json
   [{"path": "src/a.rs", "old_string": "old_call(", "new_string": "new_call(", "replace_all": true},

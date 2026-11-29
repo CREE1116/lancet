@@ -137,7 +137,7 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
   scopes are included. It is a finder, not a rename engine.
 - **Auto mode stats every file** to stay fresh: ~100 ms on 87k files, more on monorepos with
   millions of files (use `--trust-index` knowingly there).
-- **Binary size** ~40 MB with all 24 grammars and document adapters
+- **Binary size** ~40 MB with all 27 grammars and document adapters
   (`--no-default-features` builds a text/code-only binary).
 
 ## 8. Benchmark summary

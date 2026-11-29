@@ -40,7 +40,7 @@ lancet edit src/net.rs --old-string 'retries = 3' --new-string 'retries = 5' --r
 git diff | lancet patch --apply                   # 모든 파일에 적용하거나 하나도 안 하거나
 ```
 
-모든 쓰기는 `--apply` 전까지 diff만 보여 줍니다. 작은 예제 프로젝트에서 [브라우저로 직접 실행해 보세요](https://cree1116.github.io/lancet/ko/#try). 출력은 실제 바이너리로 녹화한 것입니다.
+모든 쓰기는 `--apply` 전까지 diff만 보여 줍니다(`-q`면 요약과 새 rev만). 작은 예제 프로젝트에서 [브라우저로 직접 실행해 보세요](https://cree1116.github.io/lancet/ko/#try). 출력은 실제 바이너리로 녹화한 것입니다.
 
 ## 왜 lancet인가
 
@@ -69,14 +69,15 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 |---|---|
 | `lancet rg` | lancet 인덱스와 문서 추출기 위에서 ripgrep의 플래그와 출력 ([대조표](./docs/rg-parity.md)) |
 | `lancet fd` | fd의 플래그·출력·종료 코드, 그리고 `--tree`, `--type-class` ([대조표](./docs/fd-parity.md)) |
-| `lancet ast` | 24개 언어의 Tree-sitter 검색과 `--rewrite` ([ast-grep과의 차이](./docs/ast-grep-parity.md)) |
+| `lancet ast` | 27개 언어의 Tree-sitter 검색과 `--rewrite` ([ast-grep과의 차이](./docs/ast-grep-parity.md)) |
 | `lancet read` | 줄 범위, `--symbol`, PDF 페이지, 스프레드시트 셀, 압축 파일 항목, 토큰 예산 |
 | `lancet edit` / `write` | 줄, 심볼, 정확한 텍스트, 여러 hunk를 한 번에 고침. `--rev`로 보호 |
 | `lancet patch` | `git diff` / `diff -u`를 여러 파일에 전부 적용하거나 하나도 안 함 |
-| `lancet refs` / `outline` | 정의와 사용처(주석·문자열 제외), 선언 골격 |
-| `lancet rename` | 스코프를 해석해 지역 변수 이름 바꾸기 (Rust, Python, JS/TS, Go) |
+| `lancet refs` / `outline` | 정의와 사용처(주석·문자열 제외), 선언 골격(`--budget-tokens`로 토큰 예산에 맞춤) |
+| `lancet rename` | 스코프를 해석해 지역 변수 이름 바꾸기 (17개 언어: Rust, Python, JS/TS, Go, C/C++, Java, C#, Kotlin, Swift, Ruby, PHP 등) |
 | `lancet index` | 인덱스 만들기·갱신 |
 | `lancet mcp` | 셸이 없는 클라이언트를 위한 MCP 서버 |
+| `lancet completions` | 셸 자동 완성(설치 스크립트가 알아서 설치) |
 
 문서와 압축 파일: PDF, DOCX, PPTX, ODT, HWP, HWPX, EPUB, XLSX/XLS/ODS, ZIP, TAR, GZ — 크기 상한을 두고 프로세스 안에서 추출합니다.
 

@@ -52,7 +52,7 @@ lancet outline logs/crash_bundle.tar.gz
 
 ## Lexical AST References & Usage Ranking (lancet refs) {#refs-and-rank}
 
-Unlike plain `rg`, `lancet refs` parses candidate files with Tree-sitter across all 24 supported languages, separates `[def]` declarations from `[ref]` identifier sites, records the enclosing symbol, and **excludes comments and string literals**.
+Unlike plain `rg`, `lancet refs` parses candidate files with Tree-sitter across all 27 supported languages, separates `[def]` declarations from `[ref]` identifier sites, records the enclosing symbol, and **excludes comments and string literals**.
 
 ```bash title="Terminal"
 # Find definitions and all lexical call/reference sites

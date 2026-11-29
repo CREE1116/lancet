@@ -127,7 +127,7 @@ static LANGS: &[LangSpec] = &[LangSpec {
 ```
 
 - The 129 `match Lang::X` become table lookups. Adding a language is a table row and a test.
-- Only the parts whose logic really differs per language, like scope resolution, get their own code (Rust, Python, JS/TS, Go).
+- Only the parts whose logic really differs per language, like scope resolution, get their own code (one resolver per programming language, 17 in all).
 - `cfg(feature = "ast")` wraps this table and tree-sitter in one place (it was spread over five files).
 
 #### ④ Separate planning from doing (maintainability, safety)

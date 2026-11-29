@@ -71,7 +71,7 @@ args = ["mcp", "--root", "."]
 
 ## Installing the Official Agent Skill {#skill-install}
 
-The [`skills/lancet/`](https://github.com/CREE1116/lancet/tree/main/skills/lancet) directory bundles `SKILL.md` plus detailed `references/` for `rg` and AST patterns, 24 AST languages, edit/patch/rename CAS rules, and MCP configs.
+The [`skills/lancet/`](https://github.com/CREE1116/lancet/tree/main/skills/lancet) directory bundles `SKILL.md` plus detailed `references/` for `rg` and AST patterns, 27 AST languages, edit/patch/rename CAS rules, and MCP configs.
 
 ```bash title="Terminal"
 # Project-local (.agents standard)
