@@ -3182,3 +3182,86 @@ fn rename_supports_c_cpp_java_csharp_and_kotlin() {
         .unwrap()
         .contains("return updated * 2"));
 }
+
+#[test]
+fn rename_supports_zig_scala_swift_ruby_php_bash_and_lua() {
+    use lancet::rename::{rename, RenameOptions};
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+
+    let cases = [
+        (
+            "calc.zig",
+            "fn add(x: i32) i32 {\n    const acc = x + 1;\n    return acc * 2;\n}\n",
+            2,
+            "acc",
+            "total",
+            "return total * 2;",
+        ),
+        (
+            "Calc.scala",
+            "object Calc {\n  def add(x: Int): Int = {\n    val acc = x + 1\n    acc * 2\n  }\n}\n",
+            3,
+            "acc",
+            "total",
+            "total * 2",
+        ),
+        (
+            "Calc.swift",
+            "func add(_ x: Int) -> Int {\n    let acc = x + 1\n    return acc * 2\n}\n",
+            2,
+            "acc",
+            "total",
+            "return total * 2",
+        ),
+        (
+            "calc.rb",
+            "def add(x)\n  acc = x + 1\n  acc * 2\nend\n",
+            2,
+            "acc",
+            "total",
+            "total * 2",
+        ),
+        (
+            "calc.php",
+            "<?php\nfunction add($x) {\n    $acc = $x + 1;\n    return $acc * 2;\n}\n",
+            3,
+            "acc",
+            "total",
+            "return $total * 2;",
+        ),
+        (
+            "calc.sh",
+            "add() {\n  local acc=1\n  echo \"$acc\"\n}\n",
+            2,
+            "acc",
+            "total",
+            "echo \"$total\"",
+        ),
+        (
+            "calc.lua",
+            "local function add(x)\n  local acc = x + 1\n  return acc * 2\nend\n",
+            2,
+            "acc",
+            "total",
+            "return total * 2",
+        ),
+    ];
+
+    for (file, src, line, old, new, expect) in cases {
+        let p = root.join(file);
+        fs::write(&p, src).unwrap();
+        let r = rename(&RenameOptions {
+            path: p.clone(),
+            line,
+            col: None,
+            old: old.into(),
+            new: new.into(),
+            rev: None,
+            apply: true,
+        });
+        assert_eq!(r.status, Status::Complete, "{file}: {:?}", r.error);
+        let got = fs::read_to_string(&p).unwrap();
+        assert!(got.contains(expect), "{file}: got:\n{got}");
+    }
+}

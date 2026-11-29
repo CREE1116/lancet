@@ -2,6 +2,7 @@
 //! arguments, its `main(args)` and its output; the shared helpers are here.
 
 pub(crate) mod ast;
+pub(crate) mod completions;
 pub(crate) mod edit;
 pub(crate) mod fd;
 pub(crate) mod index;
@@ -80,6 +81,7 @@ const RUNNERS: &[(&str, Runner)] = &[
     ("rename", rename::main),
     ("index", index::main),
     ("mcp", mcp::main),
+    ("completions", completions::main),
 ];
 
 /// Entry point for the `lancet` binary.

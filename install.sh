@@ -101,6 +101,25 @@ mkdir -p "$INSTALL_DIR"
 install -m 0755 "${TMP}/lancet" "${INSTALL_DIR}/lancet"
 
 echo "Installed lancet ${TAG} to ${INSTALL_DIR}/lancet"
+
+# Best-effort shell completion installation for bash / zsh / fish.
+if "${INSTALL_DIR}/lancet" completions zsh >/dev/null 2>&1; then
+  case "$(basename "${SHELL:-}")" in
+    zsh)
+      COMP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions"
+      mkdir -p "$COMP_DIR" 2>/dev/null && "${INSTALL_DIR}/lancet" completions zsh > "${COMP_DIR}/_lancet" 2>/dev/null && echo "Installed zsh completions to ${COMP_DIR}/_lancet" || true
+      ;;
+    bash)
+      COMP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"
+      mkdir -p "$COMP_DIR" 2>/dev/null && "${INSTALL_DIR}/lancet" completions bash > "${COMP_DIR}/lancet" 2>/dev/null && echo "Installed bash completions to ${COMP_DIR}/lancet" || true
+      ;;
+    fish)
+      COMP_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/fish/completions"
+      mkdir -p "$COMP_DIR" 2>/dev/null && "${INSTALL_DIR}/lancet" completions fish > "${COMP_DIR}/lancet.fish" 2>/dev/null && echo "Installed fish completions to ${COMP_DIR}/lancet.fish" || true
+      ;;
+  esac
+fi
+
 case ":${PATH}:" in
   *":${INSTALL_DIR}:"*) ;;
   *) echo "Note: add ${INSTALL_DIR} to your PATH (e.g. export PATH=\"${INSTALL_DIR}:\$PATH\")" ;;

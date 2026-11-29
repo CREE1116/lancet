@@ -45,6 +45,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     cmd("rename", "rename FILE:LINE OLD NEW", "rename a local variable and its uses", true, false),
     cmd("index", "index [PATH]", "build or update the index (optional; results are always fresh; `--status`)", true, false),
     cmd("mcp", "mcp", "MCP server with one `lancet` tool taking these arguments", false, false),
+    cmd("completions", "completions SHELL", "generate shell completions (bash, zsh, fish, elvish, powershell)", false, false),
 ];
 
 pub fn get(name: &str) -> Option<&'static CommandSpec> {
@@ -68,7 +69,10 @@ mod tests {
     #[test]
     fn skill_shows_every_command_an_agent_runs() {
         let skill = include_str!("../skills/lancet/SKILL.md");
-        for c in COMMANDS.iter().filter(|c| !matches!(c.name, "mcp")) {
+        for c in COMMANDS
+            .iter()
+            .filter(|c| !matches!(c.name, "mcp" | "completions"))
+        {
             assert!(
                 skill.contains(&format!("lancet {} ", c.name)),
                 "skills/lancet/SKILL.md never shows `lancet {}`",
