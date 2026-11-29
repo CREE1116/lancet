@@ -3,7 +3,7 @@
 //!
 //! Layout (`<root>/.lancet/` by default):
 //! - `manifest.json`: format version, segment list, sorted tombstones.
-//! - `seg-NNNNNN.wseg`: immutable zero-copy segment (`LANCET04`, mmap'd at query time).
+//! - `seg-NNNNNN.wseg`: immutable zero-copy segment (`LANCET05`, mmap'd at query time).
 
 pub mod req;
 pub mod segment;
@@ -46,7 +46,7 @@ pub fn discover(target: &Path, explicit_dir: Option<&Path>) -> Result<Option<(In
     }
     let local_dir = default_dir(target);
     if local_dir.join(MANIFEST).exists() {
-        if let Some(ix) = Index::open(&local_dir)? {
+        if let Some(ix) = open_upgrading(&local_dir)? {
             return Ok(Some((ix, String::new())));
         }
     }
@@ -55,7 +55,7 @@ pub fn discover(target: &Path, explicit_dir: Option<&Path>) -> Result<Option<(In
     while let Some(anc) = cur {
         let candidate = default_dir(anc);
         if candidate.join(MANIFEST).exists() {
-            if let Some(ix) = Index::open(&candidate)? {
+            if let Some(ix) = open_upgrading(&candidate)? {
                 let prefix = match abs_target.strip_prefix(anc) {
                     Ok(r) if !r.as_os_str().is_empty() => r.to_string_lossy().replace('\\', "/"),
                     _ => String::new(),
@@ -95,6 +95,55 @@ pub struct Index {
     pub dir: PathBuf,
     pub manifest: Manifest,
     pub segs: Vec<Segment>,
+}
+
+/// The version and walk scope of an index written by an older lancet, if `dir` holds one.
+/// A newer version is left alone: this binary can't read it and mustn't erase it.
+fn older_format(dir: &Path) -> Option<IndexScope> {
+    #[derive(Deserialize)]
+    struct Head {
+        version: u32,
+        #[serde(default)]
+        scope: IndexScope,
+    }
+    let h: Head = serde_json::from_slice(&fs::read(dir.join(MANIFEST)).ok()?).ok()?;
+    (h.version < FORMAT_VERSION).then_some(h.scope)
+}
+
+/// Open a default `<root>/.lancet` index; one from an older lancet is a cache, so it is
+/// rebuilt in place (once, under a lock) instead of every search silently scanning.
+fn open_upgrading(dir: &Path) -> Result<Option<Index>> {
+    let e = match Index::open(dir) {
+        Err(e) if older_format(dir).is_some() => e,
+        r => return r,
+    };
+    let Some(root) = dir.parent() else {
+        return Err(e);
+    };
+    // Parallel searches after an upgrade: one rebuilds, the others scan this time.
+    let Ok(lock) = fs::File::create(dir.join("upgrade.lock")) else {
+        return Err(e);
+    };
+    if lock.try_lock().is_err() {
+        return Err(e);
+    }
+    let Some(scope) = older_format(dir) else {
+        return Index::open(dir); // another process finished the rebuild first
+    };
+    eprintln!(
+        "lancet: the index in {} is from an older lancet; rebuilding it once",
+        dir.display()
+    );
+    let wopts = WalkOpts {
+        hidden: scope.hidden,
+        no_ignore: scope.no_ignore,
+        ..WalkOpts::default()
+    };
+    // shortcut: the manifest doesn't record --ocr, so OCR text is dropped; store it if OCR indexes become common.
+    if rebuild(root, dir, &wopts).is_err() {
+        return Err(e);
+    }
+    Index::open(dir)
 }
 
 impl Index {

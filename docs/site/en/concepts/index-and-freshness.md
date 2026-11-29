@@ -49,3 +49,4 @@ Why is `(mtime, size)` alone broken? Tools like `cp -p`, `tar`, or same-length r
 - **`--trust-index`:** skips metadata walk and answers strictly from `.lancet` (~40 ms on Linux kernel, 2–3 ms no-hit); misses unindexed edits until `lancet index` runs.
 - **`--no-index`:** bypasses `.lancet` and scans disk directly.
 - **LSM compaction:** incremental `lancet index` updates append a segment and tombstones atomically via `manifest.json.tmp` rename; automatic compaction triggers above `COMPACT_MAX_SEGMENTS = 6` or `COMPACT_MIN_DEAD = 32` dead docs (or manually via `lancet index --compact` / `--rebuild`).
+- **Upgrades:** an index written by an older lancet is a cache, so the first search after an upgrade rebuilds it in place (once, under a lock; parallel searches scan meanwhile) and says so on stderr. An index from a *newer* lancet is never touched. Indexes in a custom `--index-dir` are rebuilt by `lancet index`.
