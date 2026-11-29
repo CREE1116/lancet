@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.2 — 2026-11-29
+
+### Faster
+
+- **Single-phase unindexed `rg` (`run_direct_scan`):** Searches directly on parallel walker threads and sorts only matching files afterwards — 2.1×–2.3× faster than `rg --sort path`, matching or beating unsorted `rg 16.0` (96%–116% on Linux v6.12) while cutting unindexed peak RAM by 42% (150 → 87 MiB) and keeping 167/167 byte-for-byte ripgrep parity.
+- **Parallel in-flight Auto freshness + O(1) bitset:** Auto-mode indexed searches validate files directly on parallel walker threads via zero-copy `rel_path_cow` and compact per-segment bitsets, cutting Linux v6.12 Auto search time by 10%–12% and peak RAM by 45% (54.8 → 30.2 MiB).
+- **Zero-allocation streaming posting intersection:** `Segment::intersect_into` decodes postings in-place from mmap with early exit past `acc.last()`.
+
+### Languages, refactoring & agent DX
+
+- **100% programming-language `rename` & lexical scope coverage (17/17):** Expanded `lancet rename` and `lancet refs` local-shadow filtering from 5 to all 17 supported programming languages by adding **C, C++, Java, C#, Kotlin, Zig, Scala, Swift, Ruby, PHP, Bash, and Lua**.
+- **Compact diff omission (`-q` / `--quiet`):** Added `-q` / `--quiet` across `edit`, `write`, `patch`, `rename`, and `ast --rewrite` to omit large unified diff bodies from stdout and `--json` while returning compact summaries and new `rev` hashes.
+- **Selective token-budgeted outline (`lancet outline --budget-tokens N`):** Drops empty files first and round-robin allocates top-level types and functions across non-test files before nested/test items.
+- **Shell completions on install:** Added `lancet completions <bash|zsh|fish|elvish|powershell>` and wired automatic completion installation into both `Formula/lancet.rb` (Homebrew) and `install.sh`.
+
 ## 0.2.1 — 2026-11-29
 
 ### Faster
