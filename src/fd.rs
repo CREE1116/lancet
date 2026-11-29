@@ -11,7 +11,7 @@ use crate::index::{self, Index};
 use crate::output::{ErrorInfo, Status};
 use crate::query::FileType;
 use crate::scope::IndexMode;
-use crate::walk::{mtime_ns, rel_path, WalkOpts};
+use crate::walk::{mtime_ns, rel_path_cow, WalkOpts};
 use ignore::WalkState;
 use regex::bytes::{Regex, RegexBuilder};
 use regex_syntax::hir::{Class, Hir, HirKind};
@@ -575,12 +575,18 @@ impl Matcher {
             }
         }
         if !self.exts.is_empty() {
-            let name = String::from_utf8_lossy(c.name).to_lowercase();
-            let ok = self.exts.iter().any(|e| {
-                name.len() > e.len() + 1
-                    && name.ends_with(e.as_str())
-                    && name.as_bytes()[name.len() - e.len() - 1] == b'.'
-            });
+            let ends_with_ext = |n: &[u8], e: &str| {
+                n.len() > e.len() + 1
+                    && n[n.len() - e.len()..].eq_ignore_ascii_case(e.as_bytes())
+                    && n[n.len() - e.len() - 1] == b'.'
+            };
+            // ASCII names need no lowercased copy (this runs for every entry walked).
+            let ok = if c.name.is_ascii() {
+                self.exts.iter().any(|e| ends_with_ext(c.name, e))
+            } else {
+                let name = String::from_utf8_lossy(c.name).to_lowercase();
+                self.exts.iter().any(|e| ends_with_ext(name.as_bytes(), e))
+            };
             if !ok {
                 return None;
             }
@@ -752,7 +758,10 @@ pub fn find_files(opts: &FdOptions) -> FdResponse {
         }
     }
     let mut entries = entries.unwrap_or_else(|| collect_from_walk(&opts.root, opts, &m));
-    entries.sort_by(|a, b| a.path.cmp(&b.path));
+    {
+        use rayon::slice::ParallelSliceMut;
+        entries.par_sort_unstable_by(|a, b| a.path.cmp(&b.path));
+    }
     let total = entries.len();
     let truncated = opts.limit.is_some_and(|l| total > l);
     if let Some(l) = opts.limit {
@@ -831,7 +840,7 @@ fn collect_from_index(
             };
             if let Some((size, mtime)) = m.accepts(&c) {
                 out.push(FdEntry {
-                    file_type: Some(FileType::from_path(Path::new(local))),
+                    file_type: None, // filled in for --json only
                     path: local.to_string(),
                     kind: "file",
                     size: size.filter(|_| o.need_meta),
@@ -891,10 +900,7 @@ fn collect_from_walk(root: &Path, o: &FdOptions, m: &Matcher) -> Vec<FdEntry> {
     let out: Mutex<Vec<FdEntry>> = Mutex::new(Vec::new());
     let mut wopts = o.walk.clone();
     wopts.max_depth = o.max_depth;
-    let mut b = crate::walk::builder(root, &wopts);
-    if !wopts.no_ignore && !wopts.ignore.no_dot {
-        b.add_custom_ignore_filename(".fdignore"); // as fd does
-    }
+    let mut b = crate::walk::builder_with(root, &wopts, ".fdignore");
     if !o.excludes.is_empty() {
         let mut ob = ignore::overrides::OverrideBuilder::new(root);
         for e in &o.excludes {
@@ -931,7 +937,7 @@ fn collect_from_walk(root: &Path, o: &FdOptions, m: &Matcher) -> Vec<FdEntry> {
                 return WalkState::Continue;
             };
             let kind = kind_of(&ft);
-            let rel = rel_path(root, ent.path());
+            let rel = rel_path_cow(root, ent.path());
             let name = ent.file_name().to_string_lossy();
             let meta = || ent.metadata().ok();
             let c = Candidate {
@@ -948,8 +954,8 @@ fn collect_from_walk(root: &Path, o: &FdOptions, m: &Matcher) -> Vec<FdEntry> {
             };
             let pruned = o.prune && kind == "dir";
             g.buf.push(FdEntry {
-                file_type: (kind == "file").then(|| FileType::from_path(Path::new(&rel))),
-                path: rel,
+                file_type: None, // filled in for --json only
+                path: rel.into_owned(),
                 kind,
                 size: size.filter(|_| o.need_meta),
                 mtime_ns: mtime.filter(|_| o.need_meta),
@@ -1137,7 +1143,21 @@ pub fn print_fd_human(
     }
     let cwd = std::env::current_dir().unwrap_or_default();
     let end: &[u8] = if style.null { b"\0" } else { b"\n" };
+    // The usual case prints the relative path as is: skip fd_line's allocations.
+    let plain = !style.explicit_root
+        && !style.keep_dot_prefix
+        && !style.absolute
+        && style.format.is_none()
+        && style.separator.is_none();
     for e in &resp.entries {
+        if plain && !e.path.starts_with('-') && !e.path.contains('\\') {
+            w.write_all(e.path.as_bytes())?;
+            if e.kind == "dir" {
+                w.write_all(b"/")?;
+            }
+            w.write_all(end)?;
+            continue;
+        }
         w.write_all(fd_line(root, e, style, &cwd).as_bytes())?;
         w.write_all(end)?;
     }

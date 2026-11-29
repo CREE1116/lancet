@@ -3265,3 +3265,18 @@ fn rename_supports_zig_scala_swift_ruby_php_bash_and_lua() {
         assert!(got.contains(expect), "{file}: got:\n{got}");
     }
 }
+
+#[test]
+fn fd_reads_fdignore_not_rgignore() {
+    // fd honours .fdignore and not ripgrep's .rgignore; `lancet fd` must agree.
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    fs::write(root.join(".fdignore"), "hidden_by_fd.txt\n").unwrap();
+    fs::write(root.join(".rgignore"), "hidden_by_rg.txt\n").unwrap();
+    fs::write(root.join("hidden_by_fd.txt"), "").unwrap();
+    fs::write(root.join("hidden_by_rg.txt"), "").unwrap();
+    let mut o = FdOptions::new(root);
+    o.exts = vec!["txt".into()];
+    let names: Vec<String> = find_files(&o).entries.into_iter().map(|e| e.path).collect();
+    assert_eq!(names, vec!["hidden_by_rg.txt".to_string()]);
+}
