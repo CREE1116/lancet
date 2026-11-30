@@ -1,6 +1,7 @@
 //! The command-line interface: one module per command, each with its clap
 //! arguments, its `main(args)` and its output; the shared helpers are here.
 
+pub(crate) mod agents;
 pub(crate) mod ast;
 pub(crate) mod completions;
 pub(crate) mod edit;
@@ -82,6 +83,7 @@ const RUNNERS: &[(&str, Runner)] = &[
     ("index", index::main),
     ("mcp", mcp::main),
     ("completions", completions::main),
+    ("agents", agents::main),
 ];
 
 /// Entry point for the `lancet` binary.

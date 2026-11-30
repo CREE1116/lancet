@@ -58,3 +58,4 @@ source: "https://github.com/CREE1116/lancet/blob/main/src/commands.rs"
 | `lancet index [PATH]` | `--status`(인덱스 상태를 JSON으로 출력, 아무것도 바꾸지 않음), `--rebuild`, `--compact`, `--index-dir DIR`, `--hidden`, `--no-ignore`, `--ocr`, `-j` |
 | `lancet mcp` | `--root DIR`(`.`), `--read-only`(`edit`, `write`, `patch`, `rename`, `index`, `--apply` 거부), `--trust-index`, `-j` |
 | `lancet completions SHELL` | `bash`, `zsh`, `fish`, `elvish`, `powershell`. 설치 스크립트와 Homebrew가 자동으로 설치 |
+| `lancet agents install\|on\|off\|strict\|status\|uninstall` | Claude Code, Codex의 `rg` / `fd`를 lancet으로 실행하는 훅 ([가이드](../guides/agents-mcp.md#hook)) |

@@ -58,3 +58,4 @@ Every change is a preview until `--apply` (`-q` prints only the summary and the 
 | `lancet index [PATH]` | `--status` (print the index's state as JSON, change nothing), `--rebuild`, `--compact`, `--index-dir DIR`, `--hidden`, `--no-ignore`, `--ocr`, `-j` |
 | `lancet mcp` | `--root DIR` (`.`), `--read-only` (refuse `edit`, `write`, `patch`, `rename`, `index` and `--apply`), `--trust-index`, `-j` |
 | `lancet completions SHELL` | `bash`, `zsh`, `fish`, `elvish`, `powershell`; the installer and Homebrew formula set it up for you |
+| `lancet agents install\|on\|off\|strict\|status\|uninstall` | Hook Claude Code and Codex so their `rg` / `fd` run as lancet ([guide](../guides/agents-mcp.md#hook)) |

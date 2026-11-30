@@ -46,6 +46,7 @@ pub static COMMANDS: &[CommandSpec] = &[
     cmd("index", "index [PATH]", "build or update the index (optional; results are always fresh; `--status`)", true, false),
     cmd("mcp", "mcp", "MCP server with one `lancet` tool taking these arguments", false, false),
     cmd("completions", "completions SHELL", "generate shell completions (bash, zsh, fish, elvish, powershell)", false, false),
+    cmd("agents", "agents install|on|off|strict|status", "make coding agents run `rg` and `fd` as lancet (a hook; switch it on or off)", true, false),
 ];
 
 pub fn get(name: &str) -> Option<&'static CommandSpec> {

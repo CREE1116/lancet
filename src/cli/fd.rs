@@ -229,6 +229,12 @@ fn fd_error(json: bool, msg: &str, cli_io: &mut CliIo<'_>) -> u8 {
     1
 }
 
+/// `fd ARGS` runs the same as `lancet fd ARGS` (for `lancet agents hook`).
+pub(crate) fn hookable(args: &[OsString]) -> bool {
+    FdCli::try_parse_from(args)
+        .is_ok_and(|c| !c.list_details && c.exec.is_empty() && c.exec_batch.is_empty())
+}
+
 pub(crate) fn run_fd(cli: FdCli, cli_io: &mut CliIo<'_>) -> u8 {
     init_threads(cli.threads);
     if cli.list_details || !cli.exec.is_empty() || !cli.exec_batch.is_empty() {

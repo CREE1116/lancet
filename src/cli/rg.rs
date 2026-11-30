@@ -401,6 +401,37 @@ const OUTPUT_MODES: [&str; 5] = [
     "files_without_match",
 ];
 
+/// Why lancet refuses a flag ripgrep has, if it does.
+fn refusal(cli: &RgCli) -> Option<&'static str> {
+    if cli.pcre2 || cli.engine.as_deref() == Some("pcre2") {
+        Some("-P/--pcre2: lancet uses Rust regex only, which keeps matching linear-time and lets the index derive a sound trigram filter")
+    } else if cli
+        .engine
+        .as_deref()
+        .is_some_and(|e| e != "default" && e != "auto")
+    {
+        Some("--engine: only the default (Rust regex) engine is available")
+    } else if cli.pre.as_deref().is_some_and(|c| !c.is_empty()) && !cli.no_pre {
+        Some("--pre/--pre-glob: lancet doesn't run a process per file; documents and archives are read in-process with --docs")
+    } else if cli.generate.is_some() {
+        Some("--generate: lancet has no man page or completion generator yet")
+    } else {
+        None
+    }
+}
+
+/// `rg ARGS` runs the same as `lancet rg ARGS` (for `lancet agents hook`).
+pub(crate) fn hookable(args: &[OsString]) -> bool {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let mut io = CliIo {
+        out: &mut out,
+        err: &mut err,
+        stdin: None,
+        is_tty: false,
+    };
+    parse_rg(args, &mut io).is_ok_and(|c| !c.version && !c.pcre2_version && refusal(&c).is_none())
+}
+
 pub(crate) fn run_rg(cli: RgCli, cli_io: &mut CliIo<'_>) -> u8 {
     use crate::rg::{list_files, parse_filesize, run, Case, RgOptions};
     macro_rules! fail {
@@ -420,22 +451,7 @@ pub(crate) fn run_rg(cli: RgCli, cli_io: &mut CliIo<'_>) -> u8 {
         );
         return 1;
     }
-    let refused = if cli.pcre2 || cli.engine.as_deref() == Some("pcre2") {
-        Some("-P/--pcre2: lancet uses Rust regex only, which keeps matching linear-time and lets the index derive a sound trigram filter")
-    } else if cli
-        .engine
-        .as_deref()
-        .is_some_and(|e| e != "default" && e != "auto")
-    {
-        Some("--engine: only the default (Rust regex) engine is available")
-    } else if cli.pre.as_deref().is_some_and(|c| !c.is_empty()) && !cli.no_pre {
-        Some("--pre/--pre-glob: lancet doesn't run a process per file; documents and archives are read in-process with --docs")
-    } else if cli.generate.is_some() {
-        Some("--generate: lancet has no man page or completion generator yet")
-    } else {
-        None
-    };
-    if let Some(why) = refused {
+    if let Some(why) = refusal(&cli) {
         fail!(format!("not supported: {why} (see docs/rg-parity.md)"));
     }
     let _ = (

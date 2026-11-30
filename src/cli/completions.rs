@@ -49,4 +49,5 @@ fn build_full_command() -> clap::Command {
         .subcommand(sub(super::index::IndexCli::command(), "index"))
         .subcommand(sub(super::mcp::McpCli::command(), "mcp"))
         .subcommand(sub(CompletionsCli::command(), "completions"))
+        .subcommand(sub(super::agents::AgentsCli::command(), "agents"))
 }

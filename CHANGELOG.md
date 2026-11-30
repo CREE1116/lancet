@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **`lancet agents`: agents use lancet without being told to.** `lancet agents install` adds a hook to Claude Code and Codex that runs the agent's own `rg` / `fd` commands as `lancet rg` / `lancet fd` (same flags and output). It only rewrites plain calls, optionally piped into read-only filters. Anything else, and any hook failure, runs unchanged. `lancet agents on|off|strict` switches every agent at once through a state file, without editing agent configs; `strict` also refuses Claude Code's Grep and Glob with a pointer to lancet. The skill takes `/lancet on|off`.
+- `docs/agent-setup.md`: instructions an agent can follow to set lancet up for itself, including agents without a hook adapter yet.
+
 ## 0.2.4 — 2026-12-01
 
 ### Faster
