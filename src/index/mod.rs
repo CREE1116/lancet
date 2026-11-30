@@ -83,6 +83,9 @@ pub struct Manifest {
 pub struct IndexScope {
     pub hidden: bool,
     pub no_ignore: bool,
+    /// Built with `--ocr` (absent in older indexes: off).
+    #[serde(default)]
+    pub ocr: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -139,8 +142,7 @@ fn open_upgrading(dir: &Path) -> Result<Option<Index>> {
         no_ignore: scope.no_ignore,
         ..WalkOpts::default()
     };
-    // shortcut: the manifest doesn't record --ocr, so OCR text is dropped; store it if OCR indexes become common.
-    if rebuild(root, dir, &wopts).is_err() {
+    if rebuild_with_ocr(root, dir, &wopts, scope.ocr).is_err() {
         return Err(e);
     }
     Index::open(dir)
@@ -446,6 +448,7 @@ pub fn sync_with_ocr(root: &Path, dir: &Path, wopts: &WalkOpts, ocr: bool) -> Re
     manifest.scope = IndexScope {
         hidden: wopts.hidden,
         no_ignore: wopts.no_ignore,
+        ocr,
     };
     write_manifest(dir, &manifest)?;
     rep.elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;

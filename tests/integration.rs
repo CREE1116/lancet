@@ -3301,9 +3301,15 @@ fn old_index_format_is_rebuilt_on_first_search_newer_is_left_alone() {
     };
     let current = version();
 
+    // An older OCR index stays an OCR index.
+    let mut m: serde_json::Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    m["scope"]["ocr"] = true.into();
+    fs::write(&manifest, serde_json::to_vec(&m).unwrap()).unwrap();
     set_version(current as u32 - 1);
     assert!(index::discover(root, None).unwrap().is_some());
     assert_eq!(version(), current, "older index rebuilt in place");
+    let m: serde_json::Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    assert_eq!(m["scope"]["ocr"], true, "--ocr kept across the rebuild");
 
     set_version(current as u32 + 1);
     assert!(index::discover(root, None).is_err());
