@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 — 2026-12-01
 
 ### Faster
 
@@ -9,6 +9,7 @@
 ### Changed
 
 - **No silent slowdown after an upgrade:** a search that finds an index from an older lancet rebuilds it in place once (under a lock, so parallel searches don't all rebuild) and says so on stderr. Before, every search quietly fell back to a full scan until you ran `lancet index`. An index from a newer lancet is left alone.
+- The index records whether it was built with `--ocr`, so that rebuild keeps OCR text from images and scanned PDFs.
 
 ### Benchmarks
 
