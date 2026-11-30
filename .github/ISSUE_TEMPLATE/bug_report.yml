@@ -1,0 +1,53 @@
+name: Bug report
+description: Wrong output, a crash, or a result that differs from a full scan or from rg / fd / ast-grep
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: lancet --version
+      placeholder: lancet 0.2.4
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and install method
+      placeholder: macOS 26 arm64, Homebrew
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      description: The exact command, and what kind of files it ran on (a public repo and commit is ideal).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What lancet printed
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: For `lancet rg` / `fd` / `ast`, paste what the original tool prints for the same arguments.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: no_index
+    attributes:
+      label: Does `--no-index` give the same wrong result?
+      description: If `--no-index` is right and the default is wrong, it is an index bug.
+      options:
+        - "Not tried"
+        - "Yes, same result"
+        - "No, --no-index is correct"
+        - "No index in this directory"
+    validations:
+      required: true
