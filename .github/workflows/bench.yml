@@ -6,8 +6,10 @@ name: Benchmark (Linux x86_64)
 # shown in the run summary; nothing is committed.
 
 on:
-  release:
-    types: [published]
+  # A tag push, not `release: published`: release.yml publishes with GITHUB_TOKEN,
+  # and events made with that token never start other workflows.
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       corpora:
