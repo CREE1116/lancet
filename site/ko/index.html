@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lancet — 찾고, 읽고, 고치고. 인덱스로 훨씬 빠르게</title>
+<title>lancet — 낡지 않는 검색, 데이터베이스처럼 커밋되는 편집</title>
 <meta name="description" content="AI 코딩 에이전트를 위한 단일 Rust 바이너리: 트라이그램 인덱스 위의 ripgrep 호환 검색, 27개 언어 Tree-sitter AST 검색·치환, 정확한 읽기, 다른 에이전트의 작업을 덮어쓰지 않는 rev 기반 편집.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:url" content="https://cree1116.github.io/lancet/ko/">
-<meta property="og:title" content="lancet — 찾고, 읽고, 고치고. 인덱스로 훨씬 빠르게">
+<meta property="og:title" content="lancet — 낡지 않는 검색, 데이터베이스처럼 커밋되는 편집">
 <meta property="og:description" content="AI 코딩 에이전트를 위한 단일 Rust 바이너리: 트라이그램 인덱스 위의 ripgrep 호환 검색, 27개 언어 Tree-sitter AST 검색·치환, 정확한 읽기, rev 기반 편집.">
 <meta property="og:image" content="https://cree1116.github.io/lancet/assets/og-image-ko.png?v=2">
 <meta property="og:image:type" content="image/png">
@@ -78,8 +78,8 @@
   <div class="wrap">
     <div>
       <div class="eyebrow">AI 코딩 에이전트용 검색 · 읽기 · 편집 도구</div>
-      <h1>찾고, 읽고, 고치고<br><em>인덱스로 훨씬 빠르게</em></h1>
-      <p class="lede"><code>rg</code>, <code>fd</code>, <code>ast-grep</code>, <code>cat</code>, <code>sed</code>를 이어 붙여 쓰던 걸 바이너리 하나로 끝냅니다. 모든 명령이 같은 인덱스, 같은 줄 번호를 씁니다. 결과는 늘 최신이고, 에이전트 둘이 같은 파일을 고쳐도 한쪽 수정이 몰래 사라지지 않습니다.</p>
+      <h1>낡지 않는 검색,<br><em>데이터베이스처럼 커밋되는 편집</em></h1>
+      <p class="lede"><code>rg</code> + <code>fd</code> + <code>ast-grep</code> + <code>cat</code> + <code>sed</code>를 같은 플래그, 같은 출력의 바이너리 하나로 대신합니다. 매치할 수 없는 파일은 인덱스로 건너뛰고 인덱스 뒤에 바뀐 파일은 다시 읽어서, 답이 ripgrep과 바이트 단위로 같습니다. 쓰기는 rev를 확인하고, 전부 아니면 전무로 적용되며, 코드를 망가뜨릴 편집은 거부합니다.</p>
       <div class="badges">
         <span class="badge">출력은 ripgrep과 바이트까지 동일</span>
         <span class="badge">Tree-sitter 27개 언어</span>
@@ -113,7 +113,7 @@
     <div class="stats">
       <div class="stat"><b>0 / 800</b><span>유실된 업데이트</span><p>에이전트 4개가 같은 파일을 읽고-고치고-다시 씁니다. 잠금이나 버전 확인 없이 하면 600개가 사라졌고, 같은 흐름에 lancet의 <code>--rev</code> 확인을 넣으면 0개입니다. 진 쪽은 <code>conflict</code>를 받고 다시 시도합니다.</p></div>
       <div class="stat"><b>300 / 300</b><span>호환성 케이스</span><p><code>lancet rg</code>와 <code>lancet fd</code>는 ripgrep, fd와 똑같이 출력합니다(167 + 133개, CI에서 확인). 모델이 이미 아는 플래그가 그대로 통합니다.</p></div>
-      <div class="stat"><b>9–10배</b><span>ripgrep보다 빠름</span><p>Linux와 LLVM 기준이고, 낡은 결과는 없습니다. 인덱스 뒤에 바뀐 파일은 그 자리에서 다시 읽습니다. 같은 검색을 <code>--trust-index</code>로 하면 123–335배.</p></div>
+      <div class="stat"><b><!--b:rare_auto_head-->2배<!--/b--></b><span>ripgrep보다 빠름</span><p>Linux와 LLVM 기준이고, 낡은 결과는 없습니다. 인덱스 뒤에 바뀐 파일은 그 자리에서 다시 읽습니다. 같은 검색을 <code>--trust-index</code>로 하면 <!--b:rare_trust_head-->16~68배<!--/b-->.</p></div>
       <div class="stat"><b>40 / 40</b><span>정확한 줄 읽기</span><p><code>.docx</code>를 <code>rga</code>로 검색하고 그 줄을 <code>pandoc</code>으로 읽으면 40번 중 0번 맞았습니다. 두 도구가 텍스트를 다르게 뽑기 때문입니다. lancet은 검색과 읽기가 같은 추출 결과를 씁니다.</p></div>
     </div>
     <h3 class="sub-h">도구를 이어 붙이면 이음새에서 터집니다</h3>

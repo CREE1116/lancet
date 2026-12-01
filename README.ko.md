@@ -1,8 +1,10 @@
 <div align="center">
 
+<img src="docs/assets/logo.svg" width="88" height="88" alt="">
+
 # Lancet (란셋)
 
-**코드와 문서를 찾고, 읽고, 고치는 일을 — 하나의 좌표계 위에서, 인덱스로 훨씬 빠르게.**
+**낡지 않는 인덱스로 검색하고, 데이터베이스가 커밋하듯 파일을 고칩니다.**
 
 [![CI](https://github.com/CREE1116/lancet/actions/workflows/ci.yml/badge.svg)](https://github.com/CREE1116/lancet/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#라이선스)
@@ -18,7 +20,21 @@
   <img src="docs/assets/bench-suite.ko.svg" width="100%" alt="8개 코드베이스·7개 언어에서 항상 최신인 auto 모드와 --trust-index로 한 lancet의 희귀 리터럴 검색 시간을 ripgrep과 비교한 차트. 출력은 ripgrep과 바이트 단위로 같습니다.">
 </p>
 
-Lancet은 AI 코딩 에이전트와 그 옆에서 일하는 사람을 위한 Rust 바이너리 하나입니다. `rg` + `fd` + `ast-grep` + `cat` + `sed` + `patch`로 이어지던 도구 사슬을 대신하고, 모든 단계가 인덱스 하나와 줄 번호 하나를 공유합니다. 파일 찾기, 텍스트·구문 검색, 정확한 범위·심볼 읽기, 편집까지 — 소스 코드든 PDF든 엑셀이든 한글(HWP) 문서든 압축 파일이든 똑같이 동작합니다.
+Lancet은 AI 코딩 에이전트와 그 옆에서 일하는 사람을 위한 Rust 바이너리 하나입니다. `rg` + `fd` + `ast-grep` + `cat` + `sed` + `patch`로 이어지던 도구 사슬을 같은 인자, 같은 출력으로 대신하고, 그 사슬로는 얻을 수 없는 세 가지를 더합니다.
+
+**1. 전수조사와 인덱스 사이의 다이얼. 기본값은 가운데입니다.**
+
+| ◀ 전수조사 · `--no-index` | **auto** (기본값) | 인덱스만 · `--trust-index` ▶ |
+|---|---|---|
+| ripgrep처럼 모든 파일을 읽음, 항상 정확 | 매치할 수 없는 파일은 인덱스로 건너뛰고, 인덱스 뒤에 바뀐 파일은 다시 읽어서 출력이 ripgrep과 바이트 단위로 같음 | zoekt처럼 가장 빠름, 고친 직후엔 낡음 |
+
+명령도 출력 형식도 하나이고, 필요할 때 플래그 하나로 양 끝 어디로든 갈 수 있습니다. 낡은 결과는 절대 기본값이 아닙니다. 신선도 확인을 건너뛰는 건 이름을 대고 고르는 선택입니다.
+
+**2. 데이터베이스 트랜잭션처럼 커밋되는 편집.** `read`는 파일마다 `rev`(내용 해시)를 알려 줍니다. `edit`, `write`, `patch`, `rename`, `ast --apply`는 파일 잠금 아래에서 파일이 아직 그 rev일 때만 씁니다. 낙관적 동시성 제어라서 두 에이전트가 서로의 수정을 소리 없이 덮어쓸 수 없고, 진 쪽은 `conflict`를 받고 다시 시도합니다. 여러 파일에 걸친 변경은 전부 적용되거나 하나도 적용되지 않으며, 실패하면 되돌립니다. `--apply` 전까지는 아무것도 쓰지 않고 diff만 보여 줍니다.
+
+**3. 실수는 쓰기 전에 거부합니다.** `--old-string`이 두 군데와 맞으면 추측하지 않고 거부합니다. 구문 오류를 만드는 변경도 거부합니다. `rename`은 17개 언어에서 스코프를 다시 해석하고 주석과 문자열은 건드리지 않으며, AST 재작성은 주석을 지우지 않습니다. 한 파일에 여러 편집을 걸면 모두 원래 줄 번호 기준이라, 두 번째 편집이 밀린 줄에 떨어지지 않습니다. 문서와 바이너리는 읽기 전용입니다.
+
+이 모든 게 소스 코드, PDF, 엑셀, 한글(HWP) 문서, 압축 파일에서 같은 줄 번호로 동작합니다.
 
 ## 설치
 
@@ -53,7 +69,7 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 |---|---|
 | **유실 0 / 800** | 에이전트 4개가 같은 파일을 읽고-고치고-다시 씀. 잠금이나 버전 확인 없이 하면 업데이트 800개 중 600개가 사라졌고, 같은 흐름에 lancet의 `--rev` 확인을 넣으면 0개. 진 쪽은 `conflict`를 받고 다시 시도합니다. |
 | **호환 300 / 300** | CI에서 `lancet rg`·`lancet fd`를 ripgrep 16, fd 10.5와 대조(167 + 133개): 출력과 종료 코드가 같습니다. 모델이 이미 아는 플래그가 그대로 통합니다. |
-| **ripgrep보다 <!--b:rare_auto_head-->2~2배<!--/b-->** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준(<!--b:rare_auto_linux-->2.1배<!--/b-->, <!--b:rare_auto_llvm-->2.1배<!--/b-->). auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 전체 스캔과 같습니다. 같은 검색을 그 확인을 건너뛰는 `--trust-index`로 하면 <!--b:rare_trust_linux-->16배<!--/b-->, <!--b:rare_trust_llvm-->68배<!--/b-->(결과가 없는 리터럴은 <!--b:nohit_trust_linux-->143배<!--/b-->, <!--b:nohit_trust_llvm-->245배<!--/b-->). 찾을 리터럴이 없는 정규식은 ripgrep과 같은 속도입니다. |
+| **ripgrep보다 <!--b:rare_auto_head-->2배<!--/b-->** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준(<!--b:rare_auto_linux-->2.1배<!--/b-->, <!--b:rare_auto_llvm-->2.1배<!--/b-->). auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 전체 스캔과 같습니다. 같은 검색을 그 확인을 건너뛰는 `--trust-index`로 하면 <!--b:rare_trust_linux-->16배<!--/b-->, <!--b:rare_trust_llvm-->68배<!--/b-->(결과가 없는 리터럴은 <!--b:nohit_trust_linux-->143배<!--/b-->, <!--b:nohit_trust_llvm-->245배<!--/b-->). 찾을 리터럴이 없는 정규식은 ripgrep과 같은 속도입니다. |
 | **정확한 줄 40 / 40** | `.docx`를 `rga`로 검색하고 그 줄을 `pandoc`으로 읽으면 40번 중 0번 맞았습니다. 두 도구가 텍스트를 다르게 뽑기 때문입니다. lancet은 검색과 읽기가 같은 추출 결과를 씁니다. |
 
 다중 에이전트 프로토콜, 파일 정체성, 받아들인 비판까지 담은 전체 설명: **[docs/why-one-tool.ko.md](./docs/why-one-tool.ko.md)**.
@@ -62,7 +78,7 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 
 - **인덱스는 열지 않아도 되는 파일만 고릅니다.** 후보 파일은 전체 스캔과 같은 코드로 검사하므로 결과가 스캔과 똑같습니다. 인덱스 뒤에 바뀐 파일은 `(mtime, size, ctime, inode)`로 찾아 다시 읽습니다. 감시 데몬은 없습니다. ([이 확인이 놓칠 수 있는 경우](./docs/how-it-works.ko.md#최신-확인이-놓칠-수-있는-경우))
 - **좌표계가 하나입니다.** 42번째 줄의 검색 결과는 `read`와 `edit`에서도 42번째 줄입니다. PDF, 엑셀, `archive.zip!entry` 안에서도 그렇습니다. `read --symbol`, `outline`, `refs`, `ast`는 같은 Tree-sitter 범위를 씁니다.
-- **모든 쓰기는 compare-and-swap입니다.** `read`가 `rev`(내용 해시)를 알려 주고, `edit`, `ast --apply`, `patch`는 파일 잠금 아래에서 파일이 아직 그 rev일 때만 쓰며, 구문 오류를 늘리는 편집은 거부합니다.
+- **쓰기 경로가 하나입니다.** 파일을 쓰는 모든 명령이 같은 코어를 지납니다: rev 확인, 잠금, 구문 검사, 전부 아니면 전무 커밋.
 
 인덱스 형식, 컴팩션, AST 사전 필터, 전체 벤치마크 표: [docs/how-it-works.ko.md](./docs/how-it-works.ko.md), [docs/benchmarks.ko.md](./docs/benchmarks.ko.md).
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Docs
+
+- README and landing page lead with what sets lancet apart: a dial between a full scan and an index (default in the middle, output byte-identical to ripgrep), edits that commit like database transactions, and edits refused before they break code. The logo is in the README.
+- The landing page's benchmark chart and Korean stats are now rewritten from each release benchmark too.
+
 ## 0.2.8 — 2026-12-02
 
 ### Performance

@@ -391,16 +391,18 @@
     reset();
   })();
 
-  /* benchmark chart: numbers from bench/results/suite-0.2.3.json */
+  /* benchmark chart: rows rewritten by bench/publish.py from the latest release benchmark */
   const data = [
-    ['Linux v6.12', 'C', 86680, '3.3 s · 172 MB', [5.4, 10.3], [11, 459], '5.4×'],
-    ['LLVM 19.1', 'C++', 146319, '4.3 s · 151 MB', [7.2, 8.9], [35, 866], '2.3×'],
-    ['rust 1.83', 'Rust', 49964, '1.1 s · 33 MB', [1.4, 9.8], [2, 281], '2.5×'],
-    ['kubernetes 1.31', 'Go', 26232, '0.9 s · 40 MB', [3.4, 5.7], [8, 185], '2.4×'],
-    ['VS Code 1.95', 'TypeScript', 7708, '0.3 s · 18 MB', [1.9, 3.8], [3, 60], '3.4×'],
-    ['Django 5.1', 'Python', 6815, '0.2 s · 8 MB', [2.3, 2.8], [10, 62], '1.5×'],
-    ['CPython 3.13', 'C / Python', 4882, '0.2 s · 14 MB', [2.7, 5.3], [5, 29], '2.7×'],
-    ['Spring 6.1', 'Java', 10163, '0.3 s · 16 MB', [3.0, 5.4], [6, 108], '3.0×'],
+  /*b:site_rows*/
+    ['Linux v6.12', 'C', 86680, '5.0 s · 172 MB', [1.6, 2.4], [5, 143], '6.1×'],
+    ['LLVM 19.1', 'C++', 146319, '4.9 s · 151 MB', [1.9, 2.1], [14, 245], '2.3×'],
+    ['rust 1.83', 'Rust', 49964, '2.5 s · 33 MB', [0.9, 1.9], [1, 74], '2.1×'],
+    ['kubernetes 1.31', 'Go', 26232, '2.0 s · 40 MB', [1.4, 2.0], [4, 50], '2.2×'],
+    ['VS Code 1.95', 'TypeScript', 7708, '0.7 s · 18 MB', [1.1, 1.9], [2, 19], '3.5×'],
+    ['Django 5.1', 'Python', 6815, '0.4 s · 8 MB', [1.4, 1.9], [3, 22], '1.7×'],
+    ['CPython 3.13', 'C / Python', 4882, '0.7 s · 14 MB', [1.2, 2.0], [2, 14], '2.4×'],
+    ['Spring 6.1', 'Java', 10163, '0.7 s · 16 MB', [1.3, 1.9], [4, 26], '5.5×'],
+  /*/b*/
   ];
   $('#bench-rows').innerHTML = data.map(d => `<tr><td>${d[0]} <span style="color:var(--text-3)">(${d[1]})</span></td><td class="num">${fmt(d[2])}</td><td class="num">${d[3]}</td><td class="num">${d[4][0].toFixed(1)}–${d[4][1].toFixed(1)}×</td><td class="num">${d[5][0]}–${d[5][1]}×</td><td class="num">${d[6]}</td></tr>`).join('');
 
@@ -410,7 +412,7 @@
     const W = Math.max(320, host.clientWidth), narrow = W < 620;
     const L = narrow ? 112 : 170, R = 56, rowH = 46, top = 26;
     const H = top + data.length * rowH + 10;
-    const lo = Math.log10(1), hi = Math.log10(1000);
+    const lo = Math.log10(Math.min(1, ...data.map(d => d[4][0]))), hi = Math.log10(Math.max(1000, ...data.map(d => d[5][1])));
     const x = v => L + (Math.log10(v) - lo) / (hi - lo) * (W - L - R);
     const ticks = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter(t => !narrow || [1, 10, 100, 1000].includes(t));
     let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g class="grid">`;

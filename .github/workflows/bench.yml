@@ -131,7 +131,7 @@ jobs:
           python3 bench/readme_figures.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bench/results/suite-linux.json bench/results/SUITE.md docs README.md README.ko.md site/index.html
+          git add bench/results/suite-linux.json bench/results/SUITE.md docs README.md README.ko.md site/index.html site/ko/index.html site/assets/site.js
           if git diff --cached --quiet; then exit 0; fi
           git commit -q -m "bench: numbers from the $GITHUB_REF_NAME release benchmark"
           git push -q origin main
