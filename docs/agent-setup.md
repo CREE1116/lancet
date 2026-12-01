@@ -116,3 +116,5 @@ To remove everything `install` added:
 ```bash
 lancet agents uninstall
 ```
+
+If you set yourself up through step 3b instead, undo it by hand: delete the `lancet` skill folder you copied and the two lines you added to your instructions file.

@@ -39,6 +39,27 @@ cargo install --git https://github.com/CREE1116/lancet lancet
 cargo install --git https://github.com/CREE1116/lancet lancet --no-default-features
 ```
 
+## Uninstall {#uninstall}
+
+Remove the agent hooks and skills first (this needs the binary), then the binary itself.
+
+```bash title="macOS / Linux"
+lancet agents uninstall
+brew uninstall lancet                          # Homebrew
+rm ~/.local/bin/lancet                         # install.sh (or your LANCET_INSTALL_DIR)
+cargo uninstall lancet                         # cargo install / binstall
+rm -rf ~/.config/lancet                        # agents on/off state
+rm -f ~/.local/share/zsh/site-functions/_lancet ~/.local/share/bash-completion/completions/lancet
+```
+
+```bash title="Windows (PowerShell)"
+lancet agents uninstall
+Remove-Item -Recurse "$env:LOCALAPPDATA\lancet"
+Remove-Item -Recurse "$HOME\.config\lancet"
+```
+
+Each indexed project keeps a `.lancet` folder at its root; delete it with `rm -rf .lancet`. A skill or `AGENTS.md` line you added by hand is yours to delete.
+
 ## 60-Second End-to-End Walkthrough {#walkthrough}
 
 Building `.lancet` is optional. Every command falls back seamlessly when no index exists, and default `auto` mode checks file metadata on disk on every query so edited files are never missed.
