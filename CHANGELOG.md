@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.8 — 2026-12-02
+
+### Performance
+
+- **AST block patterns are faster than ast-grep on Linux again.** Patterns such as `if ($C) { $$$B }` prune the walk with 2-byte literals and borrow captures while matching (#39). Linux release binaries are now built with clang: gcc 15 compiled tree-sitter's generated lexers about 1.6× slower (#40). On musl, tree-sitter's C allocations now go through mimalloc, so the static builds no longer slow down with many threads. Output is unchanged.
+
+### Docs
+
+- How to uninstall lancet: binary, hooks, state file, indexes and a hand-added skill.
+
 ## 0.2.7 — 2026-12-01
 
 ### Fixed
