@@ -27,6 +27,8 @@ All of these are nodes that have **more than the pattern says**. ast-grep lets a
 | `new E(…) { …body… }` (anonymous class) for `throw new $E($$$A);` | 2 | Java |
 | A statement inside a macro body | 1 | C, `list_for_each_entry(…) x->y = z;` |
 
+This is also the match-count gap in the benchmark suite's `if ($C) { $$$B }` on C: on CPython v3.13.0 (lancet 37,344, ast-grep 43,124), 5,781 of the 5,783 ast-grep-only matches are `if … else`; the other 2 have a `#if` line or a comment inside the condition.
+
 **Why lancet keeps this stricter:** a rewrite replaces the whole matched node with the template. If `if ($C) { $$$B }` matched an `if … else`, rewriting it with a template that has no `else` would delete the `else` branch. lancet's rule is that it never rewrites what the pattern didn't describe. To match these with lancet, say so in the pattern: `if ($C) { $$$B } else { $$$E }`, `raise $E($$$A) from $F`, `async def $F(self): $$$B`.
 
 ## Where lancet matches and ast-grep doesn't (141)

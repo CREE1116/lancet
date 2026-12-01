@@ -443,7 +443,9 @@ mod imp {
         false
     }
 
-    fn extract_trigram_literals(
+    /// Word-like leaf texts of the pattern (two bytes or more): a match contains each
+    /// verbatim, since leaves compare by text.
+    fn extract_word_literals(
         root: Node<'_>,
         src: &str,
         sentinels: &HashMap<String, MetaSpec>,
@@ -461,7 +463,7 @@ mod imp {
             }
             if node.child_count() == 0 {
                 if !is_string_or_char_node(node)
-                    && text.len() >= 3
+                    && text.len() >= 2
                     && text.bytes().all(is_word_byte)
                     && !text.starts_with("__LANCET_")
                 {
@@ -624,9 +626,16 @@ mod imp {
                 })?;
             let root_node = node_at_path(pat_tree.root_node(), &node_path)
                 .ok_or_else(|| "internal error locating parsed AST root".to_string())?;
-            let trigram_literals = extract_trigram_literals(root_node, &pat_src, &sentinels);
+            let word_literals = extract_word_literals(root_node, &pat_src, &sentinels);
+            // The index needs trigrams; the byte prefilter and the subtree pruning in
+            // `process_file` also use shorter literals (`if` in `if ($C) { $$$B }`).
+            let trigram_literals = word_literals
+                .iter()
+                .filter(|l| l.len() >= 3)
+                .cloned()
+                .collect();
             let root = build_pat_node(root_node, &pat_src, &sentinels);
-            let mut sorted_lits = trigram_literals.clone();
+            let mut sorted_lits = word_literals;
             sorted_lits.sort_by_key(|s| Reverse(s.len()));
             let prefilters = sorted_lits
                 .into_iter()
@@ -657,12 +666,16 @@ mod imp {
             .collect()
     }
 
-    fn bind_meta(env: &mut BTreeMap<String, String>, spec: &MetaSpec, text: &str) -> bool {
+    /// Metavariable bindings while matching: names borrowed from the pattern, texts
+    /// from the source. Owned copies are made only for a hit.
+    type Env<'a> = BTreeMap<&'a str, &'a str>;
+
+    fn bind_meta<'a>(env: &mut Env<'a>, spec: &'a MetaSpec, text: &'a str) -> bool {
         if let Some(name) = &spec.name {
-            match env.get(name) {
-                Some(prev) => prev == text,
+            match env.get(name.as_str()) {
+                Some(prev) => *prev == text,
                 None => {
-                    env.insert(name.clone(), text.to_string());
+                    env.insert(name, text);
                     true
                 }
             }
@@ -671,11 +684,11 @@ mod imp {
         }
     }
 
-    fn match_node(
-        pnode: &PatNode,
+    fn match_node<'a>(
+        pnode: &'a PatNode,
         snode: Node<'_>,
-        src: &str,
-        env: &mut BTreeMap<String, String>,
+        src: &'a str,
+        env: &mut Env<'a>,
     ) -> bool {
         match pnode {
             PatNode::Meta(spec) => bind_meta(env, spec, &src[snode.byte_range()]),
@@ -717,7 +730,7 @@ mod imp {
 
     /// Whether `p` matches `s` depends only on the slices and on the current values
     /// of the metavariables that occur in `p` (back-references), so those are the key.
-    fn memo_key(p: &[PatNode], s: &[Node<'_>], env: &BTreeMap<String, String>) -> MemoKey {
+    fn memo_key(p: &[PatNode], s: &[Node<'_>], env: &Env<'_>) -> MemoKey {
         use std::hash::{Hash, Hasher};
         fn names<'a>(n: &'a PatNode, out: &mut Vec<&'a str>) {
             match n {
@@ -731,7 +744,7 @@ mod imp {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         if !used.is_empty() {
             for (k, v) in env {
-                if used.contains(&k.as_str()) {
+                if used.contains(k) {
                     (k, v).hash(&mut h);
                 }
             }
@@ -754,11 +767,11 @@ mod imp {
             .count()
     }
 
-    fn match_seq(
-        p_slice: &[PatNode],
+    fn match_seq<'a>(
+        p_slice: &'a [PatNode],
         s_slice: &[Node<'_>],
-        src: &str,
-        env: &mut BTreeMap<String, String>,
+        src: &'a str,
+        env: &mut Env<'a>,
     ) -> bool {
         let steps = MATCH_STEPS.with(|c| {
             let n = c.get().saturating_add(1);
@@ -784,11 +797,11 @@ mod imp {
         ok
     }
 
-    fn match_seq_inner(
-        p_slice: &[PatNode],
+    fn match_seq_inner<'a>(
+        p_slice: &'a [PatNode],
         s_slice: &[Node<'_>],
-        src: &str,
-        env: &mut BTreeMap<String, String>,
+        src: &'a str,
+        env: &mut Env<'a>,
     ) -> bool {
         if let PatNode::Meta(spec) = &p_slice[0] {
             if spec.multi {
@@ -803,11 +816,11 @@ mod imp {
                         &src[s_slice[0].start_byte()..s_slice[take - 1].end_byte()]
                     };
                     let inserted = match &spec.name {
-                        Some(name) => match env.get(name) {
-                            Some(prev) if prev != captured => continue,
+                        Some(name) => match env.get(name.as_str()) {
+                            Some(prev) if *prev != captured => continue,
                             Some(_) => None,
                             None => {
-                                env.insert(name.clone(), captured.to_string());
+                                env.insert(name, captured);
                                 Some(name)
                             }
                         },
@@ -817,7 +830,7 @@ mod imp {
                         return true;
                     }
                     if let Some(name) = inserted {
-                        env.remove(name);
+                        env.remove(name.as_str());
                     }
                 }
                 return false;
@@ -1125,6 +1138,10 @@ mod imp {
                         MATCH_EXHAUSTED.with(|c| c.set(true));
                     }
                     if hit {
+                        let env: BTreeMap<String, String> = env
+                            .into_iter()
+                            .map(|(k, v)| (k.to_string(), v.to_string()))
+                            .collect();
                         let start = node.start_position();
                         let end = node.end_position();
                         let mut rep = rewrite.map(|tpl| render_rewrite(tpl, &env));
