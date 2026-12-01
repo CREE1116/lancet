@@ -67,6 +67,15 @@ jobs:
         if: endsWith(matrix.target, '-musl')
         run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
 
+      # gcc 15 (ubuntu-latest) compiles tree-sitter's generated lexers badly: the C
+      # grammar ran 1.6x slower than with clang or gcc 13/14 (profile-ast, 2026-12).
+      # clang is preinstalled on GitHub's Ubuntu images.
+      - name: Use clang for C code
+        if: runner.os == 'Linux'
+        run: |
+          echo "CC=clang" >> "$GITHUB_ENV"
+          clang --version | head -1
+
       - name: Build release binary
         run: cargo build --release --locked --target ${{ matrix.target }}
 
