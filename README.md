@@ -90,9 +90,9 @@ Documents and archives: PDF, DOCX, PPTX, ODT, HWP, HWPX, EPUB, XLSX/XLS/ODS, ZIP
 
 - **Let the agent set itself up:** tell it to read [docs/agent-setup.md](./docs/agent-setup.md) and follow it.
 - **Hook (Claude Code, Codex, Antigravity):** `lancet agents install` makes the agent's own `rg` and `fd` commands run as lancet, with the same output. `lancet agents off` / `on` switch it for every agent at once.
-- **MCP:** `claude mcp add --transport stdio lancet -- lancet mcp --root .` ([other clients](./docs/mcp.md))
 - **Skill:** copy [`skills/lancet/`](./skills/lancet/) to `~/.claude/skills/`, `~/.codex/skills/` or `.agents/skills/`
 - **AGENTS.md / CLAUDE.md:** paste [docs/agent-instructions.md](./docs/agent-instructions.md)
+- **No shell (Claude Desktop and other chat apps):** register `lancet mcp` as an MCP server ([configs](./docs/mcp.md)). Agents that can run commands don't need it.
 
 ## License
 

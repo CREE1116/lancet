@@ -89,9 +89,9 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 
 - **에이전트가 스스로 설치:** 에이전트에게 [docs/agent-setup.md](./docs/agent-setup.md)를 읽고 따르라고 하면 됩니다.
 - **훅 (Claude Code, Codex, Antigravity):** `lancet agents install`을 실행하면 에이전트가 직접 치는 `rg`, `fd`가 lancet으로 실행됩니다. 출력은 같습니다. `lancet agents off` / `on`으로 모든 에이전트에 한 번에 켜고 끕니다.
-- **MCP:** `claude mcp add --transport stdio lancet -- lancet mcp --root .` ([다른 클라이언트](./docs/mcp.md))
 - **스킬:** [`skills/lancet/`](./skills/lancet/)을 `~/.claude/skills/`, `~/.codex/skills/`, `.agents/skills/`에 복사
 - **AGENTS.md / CLAUDE.md:** [docs/agent-instructions.md](./docs/agent-instructions.md)를 붙여 넣기
+- **셸이 없을 때만 (Claude Desktop 등 채팅 앱):** `lancet mcp`를 MCP 서버로 등록합니다([설정](./docs/mcp.md)). 명령을 실행할 수 있는 에이전트에는 필요 없습니다.
 
 ## 라이선스
 
