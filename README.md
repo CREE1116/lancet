@@ -79,14 +79,14 @@ Index format, compaction, AST prefiltering and the full benchmark tables: [docs/
 | `lancet index` | Build or update the index |
 | `lancet mcp` | MCP server for clients without a shell |
 | `lancet completions` | Shell completions (the installers set them up) |
-| `lancet agents` | Hook Claude Code and Codex so their `rg` / `fd` run as lancet; `on` / `off` / `strict` |
+| `lancet agents` | Hook Claude Code, Codex and Antigravity so their `rg` / `fd` run as lancet; `on` / `off` / `strict` |
 
 Documents and archives: PDF, DOCX, PPTX, ODT, HWP, HWPX, EPUB, XLSX/XLS/ODS, ZIP, TAR, GZ — extracted in-process with size caps.
 
 ## Using lancet with agents
 
 - **Let the agent set itself up:** tell it to read [docs/agent-setup.md](./docs/agent-setup.md) and follow it.
-- **Hook (Claude Code, Codex):** `lancet agents install` makes the agent's own `rg` and `fd` commands run as lancet, with the same output. `lancet agents off` / `on` switch it for every agent at once.
+- **Hook (Claude Code, Codex, Antigravity):** `lancet agents install` makes the agent's own `rg` and `fd` commands run as lancet, with the same output. `lancet agents off` / `on` switch it for every agent at once.
 - **MCP:** `claude mcp add --transport stdio lancet -- lancet mcp --root .` ([other clients](./docs/mcp.md))
 - **Skill:** copy [`skills/lancet/`](./skills/lancet/) to `~/.claude/skills/`, `~/.codex/skills/` or `.agents/skills/`
 - **AGENTS.md / CLAUDE.md:** paste [docs/agent-instructions.md](./docs/agent-instructions.md)

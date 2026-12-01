@@ -78,14 +78,14 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 | `lancet index` | 인덱스 만들기·갱신 |
 | `lancet mcp` | 셸이 없는 클라이언트를 위한 MCP 서버 |
 | `lancet completions` | 셸 자동 완성(설치 스크립트가 알아서 설치) |
-| `lancet agents` | Claude Code, Codex의 `rg`, `fd`를 lancet으로 실행하는 훅. `on` / `off` / `strict`로 전환 |
+| `lancet agents` | Claude Code, Codex, Antigravity의 `rg`, `fd`를 lancet으로 실행하는 훅. `on` / `off` / `strict`로 전환 |
 
 문서와 압축 파일: PDF, DOCX, PPTX, ODT, HWP, HWPX, EPUB, XLSX/XLS/ODS, ZIP, TAR, GZ — 크기 상한을 두고 프로세스 안에서 추출합니다.
 
 ## 에이전트와 함께 쓰기
 
 - **에이전트가 스스로 설치:** 에이전트에게 [docs/agent-setup.md](./docs/agent-setup.md)를 읽고 따르라고 하면 됩니다.
-- **훅 (Claude Code, Codex):** `lancet agents install`을 실행하면 에이전트가 직접 치는 `rg`, `fd`가 lancet으로 실행됩니다. 출력은 같습니다. `lancet agents off` / `on`으로 모든 에이전트에 한 번에 켜고 끕니다.
+- **훅 (Claude Code, Codex, Antigravity):** `lancet agents install`을 실행하면 에이전트가 직접 치는 `rg`, `fd`가 lancet으로 실행됩니다. 출력은 같습니다. `lancet agents off` / `on`으로 모든 에이전트에 한 번에 켜고 끕니다.
 - **MCP:** `claude mcp add --transport stdio lancet -- lancet mcp --root .` ([다른 클라이언트](./docs/mcp.md))
 - **스킬:** [`skills/lancet/`](./skills/lancet/)을 `~/.claude/skills/`, `~/.codex/skills/`, `.agents/skills/`에 복사
 - **AGENTS.md / CLAUDE.md:** [docs/agent-instructions.md](./docs/agent-instructions.md)를 붙여 넣기

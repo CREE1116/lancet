@@ -19,12 +19,12 @@ AI 코딩 에이전트는 셸 CLI, 의존성 없는 내장 stdio **Model Context
 | `--trust-index` | `false` | 검색(`rg`, `fd`, `ast`, `refs`)이 인덱스 모드를 직접 정하지 않으면 `--trust-index`를 붙임 |
 | `-j, --threads <NUM>` | CPU 코어 수 | 같은 검색들에 `-j NUM`을 붙임(직접 지정하지 않은 경우) |
 
-## `rg`, `fd` 훅 (Claude Code, Codex) {#hook}
+## `rg`, `fd` 훅 (Claude Code, Codex, Antigravity) {#hook}
 
 lancet을 설치해도 에이전트는 습관대로 `rg`, `fd`를 씁니다. `lancet agents install`은 이 명령을 `lancet rg`, `lancet fd`로 실행하는 훅을 추가합니다. 플래그와 출력이 같아서 에이전트 입장에서는 속도 말고는 달라지는 게 없습니다.
 
 ```bash title="Terminal"
-lancet agents install            # 찾은 에이전트 모두: ~/.claude, ~/.codex
+lancet agents install            # 찾은 에이전트 모두: ~/.claude, ~/.codex, ~/.gemini/config
 lancet agents off                # 명령을 그대로 둠 (훅은 남아 있고 아무것도 안 함)
 lancet agents on                 # 다시 켬
 lancet agents strict             # Claude Code의 Grep/Glob도 거부하고 lancet을 안내
@@ -37,8 +37,9 @@ lancet agents uninstall
 - **전환 방식:** `on`/`off`/`strict`는 훅이 매번 읽는 상태 파일 하나만 바꿉니다. 에이전트 설정은 건드리지 않으므로 Codex가 훅을 다시 승인하라고 하지 않습니다.
 - **Codex:** 새 훅은 `/hooks`에서 승인해야 실행됩니다.
 - **Claude Code:** 실행 중인 세션은 재시작해야 훅을 읽습니다.
+- **Antigravity:** `lancet` 플러그인(`~/.gemini/config/plugins/lancet/`)으로 설치되고, 다음 대화부터 적용됩니다.
 
-Antigravity, Gemini CLI, Cursor 등은 아직 훅 어댑터가 없어 스킬과 `AGENTS.md` 안내로 씁니다. [`docs/agent-setup.md`](https://github.com/CREE1116/lancet/blob/main/docs/agent-setup.md)를 에이전트에게 주면 스스로 설치합니다.
+Gemini CLI, Cursor 등은 아직 훅 어댑터가 없어 스킬과 `AGENTS.md` 안내로 씁니다. [`docs/agent-setup.md`](https://github.com/CREE1116/lancet/blob/main/docs/agent-setup.md)를 에이전트에게 주면 스스로 설치합니다.
 
 ## 클라이언트별 설정 {#client-configs}
 
