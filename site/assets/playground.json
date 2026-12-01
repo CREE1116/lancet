@@ -1,5 +1,5 @@
 {
- "version": "lancet 0.2.5",
+ "version": "lancet 0.2.6",
  "rev": "8be80a9c87441ffd",
  "common": [
   "lancet fd -e rs",
