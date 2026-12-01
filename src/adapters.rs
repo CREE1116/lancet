@@ -472,7 +472,7 @@ mod imp {
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Start(e)) => {
                     let lname = e.local_name();
-                    let tag = lname.as_ref();
+                    let tag = lname.as_ref().as_bytes();
                     match mode {
                         XmlMode::OfficeRuns => {
                             if tag == b"t" {
@@ -512,7 +512,7 @@ mod imp {
                 }
                 Ok(Event::Empty(e)) => {
                     let lname = e.local_name();
-                    let tag = lname.as_ref();
+                    let tag = lname.as_ref().as_bytes();
                     if matches!(mode, XmlMode::OfficeRuns | XmlMode::Html) && tag == b"br" {
                         out.push('\n');
                     } else if mode == XmlMode::OfficeRuns && tag == b"tab" {
@@ -521,7 +521,7 @@ mod imp {
                 }
                 Ok(Event::End(e)) => {
                     let lname = e.local_name();
-                    let tag = lname.as_ref();
+                    let tag = lname.as_ref().as_bytes();
                     match mode {
                         XmlMode::OfficeRuns => {
                             if tag == b"t" {
@@ -572,7 +572,8 @@ mod imp {
                         XmlMode::Html => skip_depth == 0,
                     };
                     if active {
-                        if let Ok(s) = t.decode() {
+                        {
+                            let s = t.into_inner();
                             if mode == XmlMode::Html {
                                 let trimmed = s.trim();
                                 if !trimmed.is_empty() {
@@ -594,7 +595,8 @@ mod imp {
                         XmlMode::Html => skip_depth == 0,
                     };
                     if active {
-                        if let Ok(s) = t.decode() {
+                        {
+                            let s = t.into_inner();
                             out.push_str(&s);
                         }
                     }
@@ -608,8 +610,8 @@ mod imp {
                     if active {
                         if let Ok(Some(ch)) = r.resolve_char_ref() {
                             out.push(ch);
-                        } else if let Ok(name) = r.decode() {
-                            push_entity(out, &name);
+                        } else {
+                            push_entity(out, &r.into_inner());
                         }
                     }
                 }
