@@ -12,8 +12,8 @@ levels, for lancet and for the tool chain it replaces:
              read -> write tool does without a version check)
 
 Measured per run: operations per second, p50/p99 latency per operation,
-the largest tool process's peak RSS and the sum of each agent's largest
-(an upper bound on memory in use at once),
+the rise in system memory in use during the run (Linux; page cache, so the
+shared mmap'd index, counts once) and the largest single tool process's RSS,
 edits lost (reported written but missing at the end), edit conflicts
 detected, and stale searches (an agent searching for the marker it wrote a
 moment ago and not finding it).
@@ -43,6 +43,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -157,6 +158,16 @@ def edit(mode: str, cwd: Path, f: str, note: str, think: float) -> dict:
         return {"written": False, "conflicts": conflicts, "err": e.stdout[-200:].decode(errors="replace")}
 
 
+def mem_used_kib() -> int | None:
+    """MemTotal - MemAvailable: memory in use system-wide, not counting reclaimable
+    page cache, so a shared mmap'd index counts once. Linux only."""
+    try:
+        m = dict(l.split(":", 1) for l in Path("/proc/meminfo").read_text().splitlines())
+    except OSError:
+        return None
+    return int(m["MemTotal"].split()[0]) - int(m["MemAvailable"].split()[0])
+
+
 # ---------------------------------------------------------------- one run
 
 def one_run(mode: str, n: int, src: Path, seconds: float, hot: int, think: float, seed: int) -> dict:
@@ -167,11 +178,19 @@ def one_run(mode: str, n: int, src: Path, seconds: float, hot: int, think: float
     outs = [str(work.parent / f"agent{i}.json") for i in range(n)]
     until = time.time() + seconds
     procs = [mp.Process(target=agent, args=(i, mode, str(work), plan, until, think, outs[i], seed)) for i in range(n)]
+    base, peak, stop = mem_used_kib(), [0], threading.Event()
+
+    def sample() -> None:
+        while not stop.wait(0.05):
+            peak[0] = max(peak[0], mem_used_kib() or 0)
+
+    threading.Thread(target=sample, daemon=True).start()
     t0 = time.time()
     for p in procs:
         p.start()
     for p in procs:
         p.join()
+    stop.set()
     wall = time.time() - t0
     log = [e for o in outs for e in json.loads(Path(o).read_text())]
     mem = [e["maxrss_kib"] for e in log if e["op"] == "_mem"]
@@ -191,6 +210,8 @@ def one_run(mode: str, n: int, src: Path, seconds: float, hot: int, think: float
         # bound on memory in use at once (RSS counts the shared mmap'd index once per process)
         "max_rss_mib": round(max(mem) / 1024, 1),
         "sum_max_rss_mib": round(sum(mem) / 1024, 1),
+        # rise in system memory in use during the run (includes the agent processes themselves)
+        "mem_used_mib": round((peak[0] - base) / 1024, 1) if base is not None else None,
         "edits_written": len(written),
         "edits_lost": lost,
         "edit_conflicts_retried": sum(e.get("conflicts", 0) for e in edits),
@@ -213,14 +234,14 @@ def summary_md(res: dict) -> str:
              f"Machine: {res['env']['machine']}, {res['env']['cpus']} CPUs. "
              f"{res['env']['seconds']} s per run, think time "
              f"{res['env']['think_ms']} ms between read and write, {res['env']['hot']} hot files.", "",
-             "| corpus | mode | agents | ops/s | search p50 / p99 ms | read p50 ms | edit p50 / p99 ms | max RSS / sum MiB "
+             "| corpus | mode | agents | ops/s | search p50 / p99 ms | read p50 ms | edit p50 / p99 ms | memory used MiB | largest process RSS MiB "
              "| edits | lost | conflicts retried | stale searches |",
-             "|---|---|---:|---:|---|---:|---|---:|---:|---:|---:|---:|"]
+             "|---|---|---:|---:|---|---:|---|---:|---:|---:|---:|---:|---:|"]
     for r in res["runs"]:
         L = r["latency_ms"]
         s, rd, ed = L.get("search_rare", {}), L.get("read", {}), L.get("edit", {})
         lines.append(f"| {r['corpus']} ({r['files']:,} files) | {r['mode']} | {r['agents']} | {r['ops_per_s']} | {s.get('p50', '—')} / {s.get('p99', '—')} "
-                     f"| {rd.get('p50', '—')} | {ed.get('p50', '—')} / {ed.get('p99', '—')} | {r['max_rss_mib']} / {r['sum_max_rss_mib']} "
+                     f"| {rd.get('p50', '—')} | {ed.get('p50', '—')} / {ed.get('p99', '—')} | {r['mem_used_mib'] if r['mem_used_mib'] is not None else '—'} | {r['max_rss_mib']} "
                      f"| {r['edits_written']} | {r['edits_lost']} | {r['edit_conflicts_retried']} | {r['stale_searches']} |")
     return "\n".join(lines) + "\n"
 
