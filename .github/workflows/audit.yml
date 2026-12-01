@@ -1,0 +1,27 @@
+name: Security audit
+
+# RustSec advisories against Cargo.lock: on every lockfile change and weekly,
+# since new advisories appear without any change here.
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.lock, Cargo.toml]
+  pull_request:
+    paths: [Cargo.lock, Cargo.toml]
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write   # the scheduled run opens an issue per new advisory
+  checks: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

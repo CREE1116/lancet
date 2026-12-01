@@ -2,7 +2,8 @@
 """Generate bilingual (English + Korean) README & docs figures in docs/assets/.
 
 All quantitative figures read directly from:
-  - bench/results/suite-0.2.3.json
+  - bench/results/suite-linux.json (the latest release benchmark from bench.yml),
+    or suite-0.2.3.json (Apple M4 Pro) until the first CI run lands
   - bench/results/failure_modes.json
 
 Usage:
@@ -22,8 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "bench" / "results"
 OUT = ROOT / "docs" / "assets"
 
-SUITE_FILE = "suite-0.2.3.json"
+SUITE_FILE = "suite-linux.json" if (RESULTS / "suite-linux.json").exists() else "suite-0.2.3.json"
 SUITE = json.loads((RESULTS / SUITE_FILE).read_text(encoding="utf-8"))
+MACHINE = SUITE["env"].get("label", "Apple M4 Pro")
 
 
 def _speedups(corpora: list[str], queries: list[str], mode: str) -> list[float]:
@@ -252,9 +254,9 @@ def make_bench_suite(lang: str) -> str:
         else "8 codebases, 7 languages: rare-literal text search"
     )
     subtitle = (
-        "Apple M4 Pro · 웜 캐시 5회 중앙값 · 로그 스케일(눈금마다 10배, 짧을수록 빠름)"
+        f"{MACHINE} · 웜 캐시 5회 중앙값 · 로그 스케일(눈금마다 10배, 짧을수록 빠름)"
         if ko
-        else "Apple M4 Pro · warm cache, median of 5 runs · log scale (each gridline is 10× — shorter is faster)"
+        else f"{MACHINE} · warm cache, median of 5 runs · log scale (each gridline is 10× — shorter is faster)"
     )
     b = [
         t(28, 36, title, "ink", 17.5, weight=700),
@@ -424,7 +426,7 @@ def make_bench_linux_compat() -> str:
 
     b = [
         t(28, 38, f"Linux kernel {c['tag']} — {c['files']:,} files, {c['mib']:,.0f} MiB", "ink", 17, weight=700),
-        t(28, 60, "Median wall time, Apple M4 Pro. Log scale: every gridline is 10× — shorter is faster.", "ink2", 12.5),
+        t(28, 60, f"Median wall time, {MACHINE}. Log scale: every gridline is 10× — shorter is faster.", "ink2", 12.5),
     ]
     lx = 28.0
     for cls, name in (("base", "rg / ast-grep / fd"), ("auto", "lancet (auto: always fresh)"), ("trust", "lancet --trust-index")):

@@ -1,9 +1,10 @@
 name: Benchmark (Linux x86_64)
 
-# The published numbers come from one Mac; this reruns bench/suite.py on a
-# GitHub-hosted Linux x86_64 runner. Shared runners are noisy: read the
-# ratios, not the absolute times. Results are uploaded as an artifact and
-# shown in the run summary; nothing is committed.
+# Runs bench/suite.py on a GitHub-hosted Linux x86_64 runner for every release
+# (and on demand). When all 8 corpora finish, the numbers in the docs, README,
+# charts and landing page are rewritten from this run (bench/publish.py,
+# bench/readme_figures.py), committed to main, and the site is redeployed.
+# Shared runners are noisy: the docs tell readers to compare ratios.
 
 on:
   # A tag push, not `release: published`: release.yml publishes with GITHUB_TOKEN,
@@ -14,20 +15,23 @@ on:
     inputs:
       corpora:
         description: 'Space-separated corpora (linux llvm rust kubernetes vscode django cpython spring-framework)'
-        default: 'linux kubernetes django cpython'
+        default: 'linux llvm rust kubernetes vscode django cpython spring-framework'
       runs:
         description: 'hyperfine runs per command'
         default: '5'
 
 permissions:
-  contents: read
+  contents: write  # commit the refreshed numbers to main
+  actions: write   # redeploy the site (pushes made with GITHUB_TOKEN start no workflows)
+
+concurrency: bench
 
 jobs:
   suite:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
-      CORPORA: ${{ inputs.corpora || 'linux kubernetes django cpython' }}
+      CORPORA: ${{ inputs.corpora || 'linux llvm rust kubernetes vscode django cpython spring-framework' }}
       RUNS: ${{ inputs.runs || '5' }}
       RG_VERSION: 16.0.0
       FD_VERSION: 10.5.2
@@ -36,6 +40,12 @@ jobs:
       SG_SHA256: 22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47
     steps:
       - uses: actions/checkout@v4
+
+      # The 8 corpora plus zoekt's indexes need more disk than the runner has free.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-go@v5
@@ -96,3 +106,33 @@ jobs:
           path: |
             bench/results/suite-2*.json
             bench/results/SUITE.md
+
+      - name: Publish the numbers to main
+        if: success() && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          latest=$(ls -t bench/results/suite-2*.json | head -1)
+          python3 - "$latest" "$out/suite-linux.json" <<'EOF'
+          import datetime, json, os, sys
+          d = json.load(open(sys.argv[1]))
+          d["env"]["label"] = f"GitHub Actions ubuntu-latest ({os.cpu_count()} vCPU x86_64)"
+          d["env"]["date"] = datetime.date.today().isoformat()
+          d["env"]["ref"] = os.environ["GITHUB_REF_NAME"]
+          json.dump(d, open(sys.argv[2], "w"), indent=1)
+          EOF
+          cp bench/results/SUITE.md "$out/"
+          git fetch -q origin main
+          git checkout -q -f -B main origin/main
+          cp "$out/suite-linux.json" "$out/SUITE.md" bench/results/
+          python3 bench/publish.py
+          python3 bench/readme_figures.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bench/results/suite-linux.json bench/results/SUITE.md docs README.md README.ko.md site/index.html
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "bench: numbers from the $GITHUB_REF_NAME release benchmark"
+          git push -q origin main
+          gh workflow run pages.yml --ref main

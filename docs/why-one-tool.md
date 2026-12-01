@@ -118,7 +118,7 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 
 | Choice | Alternative | Why (measured) |
 |---|---|---|
-| **Document-level trigram index + exact re-verification** | Positional index (zoekt); no index (ripgrep) | Across 8 codebases the index is 10–30% of the corpus vs zoekt's 2.1–2.8× (9–25× smaller), builds 4–25× faster with 2.0–3.8× less peak memory. Every candidate is re-checked by the full-scan evaluator, so results equal a scan (differential fuzzing: random corpora × random edits × random queries). |
+| **Document-level trigram index + exact re-verification** | Positional index (zoekt); no index (ripgrep) | Across 8 codebases the index is <!--b:idx_pct-->10–30%<!--/b--> of the corpus vs zoekt's <!--b:zoekt_x-->2.1–2.8×<!--/b--> (<!--b:foot_size-->9–25×<!--/b--> smaller), builds <!--b:foot_build-->4–25×<!--/b--> faster with <!--b:foot_ram-->2.0–3.8×<!--/b--> less peak memory. Every candidate is re-checked by the full-scan evaluator, so results equal a scan (differential fuzzing: random corpora × random edits × random queries). |
 | **Immutable mmap segments + tiered compaction (LSM)** | Rewrite one big index | Incremental sync touches only changed files; build buffers are reused across segments — Linux cold build peak memory went from 1.3 GiB to ~350 MB. |
 | **Daemonless freshness (mtime, size, ctime, inode, racy window)** | File watcher daemon; macOS FSEvents history | No process to keep alive or to get out of sync. FSEvents was implemented and rejected: it coalesces a path's events into an earlier record, so a change right after the sync cursor could be missing — a correctness hole. |
 | **`--trust-index` as an explicit choice** | Silently skipping the freshness check | Speed for freshness is a trade the caller makes knowingly (zoekt makes it always — scenario G). |
@@ -130,7 +130,7 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 
 - **No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow
   anything, so lancet does the baseline's work at the baseline's speed: regexes at ripgrep's
-  (1.00–1.04×), literal-free AST patterns at about ast-grep's (0.8–1.1×; every file is parsed).
+  (<!--b:noliteral_regex-->1.00–1.04×<!--/b-->), literal-free AST patterns at about ast-grep's (<!--b:noliteral_ast-->0.8–1.1×<!--/b-->; every file is parsed).
   AST semantics differ: lancet matches the exact shape (an `if` with an `else` is a different
   shape), ast-grep also matches `if … else`.
 - **`refs` is lexical**, not semantic: no type resolution, so same-named symbols in other
@@ -143,8 +143,8 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 
 ## 8. Benchmark summary
 
-2026-11-29, Apple M4 Pro, High Power mode, warm cache, median of 5 runs (hyperfine 2, output piped). Data:
-`bench/results/suite-0.2.3.json`; full tables: `bench/results/SUITE.md`.
+Measured <!--b:date-->2026-11-29<!--/b--> on <!--b:machine-->Apple M4 Pro (macOS)<!--/b-->, warm cache, median of 5 runs (hyperfine, output piped), by the release benchmark ([`bench.yml`](../.github/workflows/bench.yml)). Data:
+`bench/results/suite-linux.json`; full tables: `bench/results/SUITE.md`.
 
 <p align="center">
   <img src="./assets/bench-index-footprint.svg" width="100%" alt="Index build time, disk size, and peak build RAM across 8 codebases: lancet vs zoekt.">
@@ -153,6 +153,8 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 <p align="center">
   <img src="./assets/bench-workload-profile.svg" width="100%" alt="Full workload profile across all 8 text query types on LLVM 19.1 and structural AST search across all 8 codebases.">
 </p>
+
+<!--b:suite_why-->
 
 | Corpus | Files | lancet index (build · size · peak) | zoekt index (build · size · peak) | text, auto vs rg | text, trust vs rg | AST with literal vs ast-grep |
 |---|---:|---|---|---|---|---|
@@ -164,6 +166,8 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 | Django 5.1 (Python) | 6,815 | 0.2 s · 8 MB · 128 MB | 1.1 s · 95 MB · 290 MB | 2.3–2.8× | 10–62× | 1.5× |
 | CPython 3.13 (C/Python) | 4,882 | 0.2 s · 14 MB · 177 MB | 3.5 s · 227 MB · 507 MB | 2.7–5.3× | 5–29× | 2.7× |
 | Spring 6.1 (Java) | 10,163 | 0.3 s · 16 MB · 198 MB | 1.9 s · 146 MB · 396 MB | 3.0–5.4× | 6–108× | 3.0× |
+
+<!--/b-->
 
 "Text" covers rare/common literals, `-i`, `-w`, regex with a literal, no-hit and `-c`; every
 lancet output (auto, trust and no-index) was checked byte-for-byte against ripgrep's.
