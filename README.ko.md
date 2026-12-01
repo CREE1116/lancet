@@ -47,13 +47,13 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 
 ## 왜 lancet인가
 
-에이전트는 도구를 이어 붙여 일하고, 문제는 도구 *사이*에서 터집니다. 아래 숫자는 모두 이 저장소의 스크립트로 다시 잴 수 있고([`bench/failure_modes.py`](./bench/failure_modes.py), [`bench/suite.py`](./bench/suite.py), CI 호환성 작업), 각각 무엇을 비교했는지 적었습니다. 시간은 <!--b:machine-->Apple M4 Pro (macOS)<!--/b-->에서 돈 최신 릴리스 벤치마크([`bench.yml`](./.github/workflows/bench.yml)) 결과이고, 릴리스마다 새로 바뀝니다.
+에이전트는 도구를 이어 붙여 일하고, 문제는 도구 *사이*에서 터집니다. 아래 숫자는 모두 이 저장소의 스크립트로 다시 잴 수 있고([`bench/failure_modes.py`](./bench/failure_modes.py), [`bench/suite.py`](./bench/suite.py), CI 호환성 작업), 각각 무엇을 비교했는지 적었습니다. 시간은 <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b-->에서 돈 최신 릴리스 벤치마크([`bench.yml`](./.github/workflows/bench.yml)) 결과이고, 릴리스마다 새로 바뀝니다.
 
 | | 무엇을 비교했나 |
 |---|---|
 | **유실 0 / 800** | 에이전트 4개가 같은 파일을 읽고-고치고-다시 씀. 잠금이나 버전 확인 없이 하면 업데이트 800개 중 600개가 사라졌고, 같은 흐름에 lancet의 `--rev` 확인을 넣으면 0개. 진 쪽은 `conflict`를 받고 다시 시도합니다. |
 | **호환 300 / 300** | CI에서 `lancet rg`·`lancet fd`를 ripgrep 16, fd 10.5와 대조(167 + 133개): 출력과 종료 코드가 같습니다. 모델이 이미 아는 플래그가 그대로 통합니다. |
-| **ripgrep보다 <!--b:rare_auto_head-->9~10배<!--/b-->** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준(<!--b:rare_auto_linux-->9.7배<!--/b-->, <!--b:rare_auto_llvm-->8.9배<!--/b-->). auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 전체 스캔과 같습니다. 같은 검색을 그 확인을 건너뛰는 `--trust-index`로 하면 <!--b:rare_trust_linux-->123배<!--/b-->, <!--b:rare_trust_llvm-->335배<!--/b-->(결과가 없는 리터럴은 <!--b:nohit_trust_linux-->459배<!--/b-->, <!--b:nohit_trust_llvm-->866배<!--/b-->). 찾을 리터럴이 없는 정규식은 ripgrep과 같은 속도입니다. |
+| **ripgrep보다 <!--b:rare_auto_head-->2~2배<!--/b-->** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준(<!--b:rare_auto_linux-->2.1배<!--/b-->, <!--b:rare_auto_llvm-->2.1배<!--/b-->). auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 전체 스캔과 같습니다. 같은 검색을 그 확인을 건너뛰는 `--trust-index`로 하면 <!--b:rare_trust_linux-->16배<!--/b-->, <!--b:rare_trust_llvm-->68배<!--/b-->(결과가 없는 리터럴은 <!--b:nohit_trust_linux-->143배<!--/b-->, <!--b:nohit_trust_llvm-->245배<!--/b-->). 찾을 리터럴이 없는 정규식은 ripgrep과 같은 속도입니다. |
 | **정확한 줄 40 / 40** | `.docx`를 `rga`로 검색하고 그 줄을 `pandoc`으로 읽으면 40번 중 0번 맞았습니다. 두 도구가 텍스트를 다르게 뽑기 때문입니다. lancet은 검색과 읽기가 같은 추출 결과를 씁니다. |
 
 다중 에이전트 프로토콜, 파일 정체성, 받아들인 비판까지 담은 전체 설명: **[docs/why-one-tool.ko.md](./docs/why-one-tool.ko.md)**.

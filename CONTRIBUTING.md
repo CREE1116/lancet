@@ -41,4 +41,11 @@ User docs live in `docs/site/en` and `docs/site/ko`. `python3 scripts/build_docs
 - One topic per PR, with a line under `## Unreleased` in CHANGELOG.md for anything users will notice.
 - New behavior comes with a test in `tests/integration.rs` or a unit test next to the code.
 
+## Releasing (maintainers)
+
+1. `python3 scripts/bump_version.py X.Y.Z`, then merge that change as a PR.
+2. `git tag -a vX.Y.Z -m "lancet X.Y.Z" && git push origin vX.Y.Z`.
+
+The tag does the rest: `release.yml` builds the archives, publishes the GitHub release with the CHANGELOG section as its notes and signed provenance, updates `Formula/lancet.rb` on main, and publishes to crates.io. `bench.yml` reruns the benchmark and rewrites the numbers in the docs.
+
 By contributing you agree that your contribution is dual-licensed under MIT and Apache-2.0, like the rest of the project.

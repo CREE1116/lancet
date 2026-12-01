@@ -113,7 +113,7 @@
     <div class="stats">
       <div class="stat"><b>0 / 800</b><span>updates lost</span><p>Four agents doing read → change → write back on the same files. With no lock or version check, 600 were lost. The same workflow with lancet's <code>--rev</code> check lost none: the loser gets <code>conflict</code> and retries.</p></div>
       <div class="stat"><b>300 / 300</b><span>parity cases</span><p><code>lancet rg</code> and <code>lancet fd</code> print exactly what ripgrep and fd print (167 + 133 cases, in CI). The flags your model already knows just work.</p></div>
-      <div class="stat"><b><!--b:rare_auto_head-->9–10×<!--/b--></b><span>faster than ripgrep</span><p>On Linux and LLVM, and never stale: files changed since indexing are scanned live. The same search with <code>--trust-index</code>: <!--b:rare_trust_head-->123–335×<!--/b-->.</p></div>
+      <div class="stat"><b><!--b:rare_auto_head-->2–2×<!--/b--></b><span>faster than ripgrep</span><p>On Linux and LLVM, and never stale: files changed since indexing are scanned live. The same search with <code>--trust-index</code>: <!--b:rare_trust_head-->16–68×<!--/b-->.</p></div>
       <div class="stat"><b>40 / 40</b><span>reads on the right line</span><p>Search a <code>.docx</code> with <code>rga</code>, read the hit's line with <code>pandoc</code>: 0 of 40 reads held the hit, because the two tools extract text differently. lancet's search and read share one extraction.</p></div>
     </div>
     <h3 class="sub-h">Tool chains fail between the steps</h3>
