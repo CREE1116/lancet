@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.8 — 2026-12-02
+
+### Performance
+
+- **AST block patterns are faster than ast-grep on Linux again.** Patterns such as `if ($C) { $$$B }` prune the walk with 2-byte literals and borrow captures while matching (#39). Linux release binaries are now built with clang: gcc 15 compiled tree-sitter's generated lexers about 1.6× slower (#40). On musl, tree-sitter's C allocations now go through mimalloc, so the static builds no longer slow down with many threads. Output is unchanged.
+
+### Security
+
+- **zip 9 and quick-xml 0.41.** `cargo audit` flagged 8 advisories in zip 4.6.1 and quick-xml 0.38.4. lancet reads archive entries in memory and builds zip without AES, so the zip advisories (extraction, symlinks, AES) didn't apply; a crafted `.docx`/`.xlsx` could make quick-xml slow. A weekly RustSec check and Dependabot now watch the dependencies.
+- Release archives carry signed build provenance: `gh attestation verify <archive> --repo CREE1116/lancet`.
+
+### Docs
+
+- How to uninstall lancet: binary, hooks, state file, indexes and a hand-added skill.
+
 ## 0.2.7 — 2026-12-01
 
 ### Fixed
