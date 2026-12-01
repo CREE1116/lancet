@@ -93,7 +93,7 @@
           <button role="tab" aria-selected="false" data-method="homebrew" data-cmd="brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install CREE1116/lancet/lancet">Homebrew</button>
           <button role="tab" aria-selected="false" data-method="windows" data-cmd="irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex">Windows</button>
           <button role="tab" aria-selected="false" data-method="cargo" data-cmd="cargo binstall --git https://github.com/CREE1116/lancet lancet">cargo</button>
-          <button role="tab" aria-selected="false" data-method="agent" data-prompt="true" data-cmd="이 저장소에 lancet을 설치하고(curl -fsSL https://raw.githubusercontent.com/CREE1116/lancet/main/install.sh | sh), 내장 MCP 서버(lancet mcp --root ., 참고: https://raw.githubusercontent.com/CREE1116/lancet/main/docs/mcp.md)와 공식 스킬(skills/lancet/SKILL.md)을 연결한 뒤 &quot;lancet index .&quot;를 실행해줘.">for Agent</button>
+          <button role="tab" aria-selected="false" data-method="agent" data-prompt="true" data-cmd="https://github.com/CREE1116/lancet/blob/main/docs/agent-setup.md 를 읽고 너에게 맞게 lancet을 설정해줘(없으면 설치까지). 그다음 이 저장소에서 &quot;lancet index .&quot;를 실행해줘.">for Agent</button>
         </div>
         <div class="cmd"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/CREE1116/lancet/main/install.sh | sh</code><button class="copy" id="copy">복사</button></div>
       </div>
@@ -331,18 +331,17 @@ lancet rename src/net.rs:12 old_var new_var --rev &lt;REV&gt; --apply
 git diff | lancet patch --apply</pre>
       </div>
       <div class="code">
-        <h4>MCP · 공식 스킬</h4>
-<pre><span class="c"># 1. 내장 MCP 서버 등록 (Claude Code)</span>
+        <h4>에이전트</h4>
+<pre><span class="c"># 1. Claude Code / Codex: 에이전트가 치는 rg, fd가 lancet으로 실행됨</span>
+lancet agents install
+lancet agents off      <span class="c"># on / strict도 있음. 모든 에이전트에 한 번에 적용</span>
+
+<span class="c"># 2. 어떤 에이전트든: 스스로 설치하게 하기</span>
+<span class="c"># "docs/agent-setup.md를 읽고 lancet을 설정해줘"</span>
+
+<span class="c"># 3. 셸이 없으면: 내장 MCP 서버 (Claude Code 예시)</span>
 claude mcp add --transport stdio lancet -- lancet mcp --root .
-<span class="c"># Cursor / Codex / Antigravity 설정은 docs/guides/agents-mcp.html 참고</span>
-
-<span class="c"># 2. 공식 스킬 설치 (SKILL.md + references/)</span>
-<span class="c"># skills/lancet/ 폴더를 ~/.claude/skills, ~/.codex/skills,</span>
-<span class="c"># ~/.gemini/config/skills 또는 .agents/skills에 복사</span>
-
-<span class="c"># 3. AGENTS.md / CLAUDE.md엔 한 줄만 두면 됩니다:</span>
-rg/fd/ast-grep/cat/sed 대신 lancet(MCP 또는 CLI)을 쓰고,
-자세한 사용법은 lancet 스킬을 따를 것.</pre>
+<span class="c"># Cursor / Codex / Antigravity 설정은 docs/guides/agents-mcp.html 참고</span></pre>
       </div>
     </div>
   </div>
@@ -353,7 +352,7 @@ rg/fd/ast-grep/cat/sed 대신 lancet(MCP 또는 CLI)을 쓰고,
     <div>lancet · MIT OR Apache-2.0</div>
     <div style="display:flex;gap:20px;flex-wrap:wrap">
       <a href="docs/">문서</a>
-      <a href="docs/guides/agents-mcp.html">MCP · 스킬</a>
+      <a href="docs/guides/agents-mcp.html">에이전트 · MCP</a>
       <a href="docs/reference/ast-patterns.html">AST 패턴</a>
       <a href="docs/reference/rg-parity.html">ripgrep 호환성</a>
       <a href="docs/reference/fd-parity.html">fd 호환성</a>

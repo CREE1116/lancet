@@ -93,7 +93,7 @@
           <button role="tab" aria-selected="false" data-method="homebrew" data-cmd="brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install CREE1116/lancet/lancet">Homebrew</button>
           <button role="tab" aria-selected="false" data-method="windows" data-cmd="irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex">Windows</button>
           <button role="tab" aria-selected="false" data-method="cargo" data-cmd="cargo binstall --git https://github.com/CREE1116/lancet lancet">cargo</button>
-          <button role="tab" aria-selected="false" data-method="agent" data-prompt="true" data-cmd="Install lancet (curl -fsSL https://raw.githubusercontent.com/CREE1116/lancet/main/install.sh | sh), register the built-in MCP server (lancet mcp --root . per https://raw.githubusercontent.com/CREE1116/lancet/main/docs/mcp.md), install the official skill (skills/lancet/SKILL.md), and run &quot;lancet index .&quot; in this repo.">for Agent</button>
+          <button role="tab" aria-selected="false" data-method="agent" data-prompt="true" data-cmd="Read https://github.com/CREE1116/lancet/blob/main/docs/agent-setup.md and set lancet up for yourself (install it if it is missing), then run &quot;lancet index .&quot; in this repo.">for Agent</button>
         </div>
         <div class="cmd"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/CREE1116/lancet/main/install.sh | sh</code><button class="copy" id="copy">Copy</button></div>
       </div>
@@ -331,18 +331,17 @@ lancet rename src/net.rs:12 old_var new_var --rev &lt;REV&gt; --apply
 git diff | lancet patch --apply</pre>
       </div>
       <div class="code">
-        <h4>MCP &amp; Official Skill</h4>
-<pre><span class="c"># 1. Register built-in MCP server (Claude Code)</span>
+        <h4>Agents</h4>
+<pre><span class="c"># 1. Claude Code / Codex: their own rg and fd now run as lancet</span>
+lancet agents install
+lancet agents off      <span class="c"># or on / strict, for every agent at once</span>
+
+<span class="c"># 2. Any agent: let it set itself up</span>
+<span class="c"># "Read docs/agent-setup.md and set lancet up for yourself"</span>
+
+<span class="c"># 3. No shell? Built-in MCP server (Claude Code shown)</span>
 claude mcp add --transport stdio lancet -- lancet mcp --root .
-<span class="c"># Cursor / Codex / Antigravity: see docs/guides/agents-mcp.html</span>
-
-<span class="c"># 2. Install official skill (SKILL.md + references/)</span>
-<span class="c"># Copy skills/lancet/ to ~/.claude/skills/, ~/.codex/skills/,</span>
-<span class="c"># ~/.gemini/config/skills/, or .agents/skills/</span>
-
-<span class="c"># 3. Optional 1-liner in AGENTS.md / CLAUDE.md:</span>
-Use lancet (the `lancet` MCP tool or CLI) instead of rg/fd/ast-grep/cat/sed;
-follow the lancet skill for read --rev -&gt; edit --apply.</pre>
+<span class="c"># Cursor / Codex / Antigravity: see docs/guides/agents-mcp.html</span></pre>
       </div>
     </div>
   </div>
@@ -353,7 +352,7 @@ follow the lancet skill for read --rev -&gt; edit --apply.</pre>
     <div>lancet · MIT OR Apache-2.0</div>
     <div style="display:flex;gap:20px;flex-wrap:wrap">
       <a href="docs/">Docs</a>
-      <a href="docs/guides/agents-mcp.html">MCP &amp; Skill</a>
+      <a href="docs/guides/agents-mcp.html">Agents &amp; MCP</a>
       <a href="docs/reference/ast-patterns.html">AST patterns</a>
       <a href="docs/reference/rg-parity.html">ripgrep parity</a>
       <a href="docs/reference/fd-parity.html">fd parity</a>
