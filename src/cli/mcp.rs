@@ -16,9 +16,10 @@ pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
     about = "Run a Model Context Protocol (MCP) server over stdio: one `lancet` tool that takes CLI arguments"
 )]
 pub(crate) struct McpCli {
-    /// Directory commands run in (relative paths resolve against it)
-    #[arg(long, default_value = ".")]
-    root: PathBuf,
+    /// Directory commands run in (relative paths resolve against it). Without it, the
+    /// client's workspace (MCP roots) if it reports one, else the current directory
+    #[arg(long)]
+    root: Option<PathBuf>,
     /// Refuse commands that write: edit, write, patch, rename, index, and anything with --apply
     #[arg(long)]
     read_only: bool,
@@ -31,7 +32,8 @@ pub(crate) struct McpCli {
 }
 
 pub(crate) fn run_mcp(cli: McpCli, cli_io: &mut CliIo<'_>) -> u8 {
-    let mut cfg = crate::mcp::McpConfig::new(cli.root);
+    let mut cfg = crate::mcp::McpConfig::new(cli.root.clone().unwrap_or_else(|| ".".into()));
+    cfg.root_from_client = cli.root.is_none();
     cfg.read_only = cli.read_only;
     cfg.trust_index = cli.trust_index;
     cfg.threads = cli.threads;

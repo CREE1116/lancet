@@ -14,7 +14,7 @@ AI coding agents can drive Lancet via shell CLI or its zero-dependency stdio **M
 
 | Flag | Default | Exact Behavior |
 | --- | --- | --- |
-| `--root <DIR>` | `.` | Directory commands run in, so relative paths resolve against it (**not** a chroot/sandbox; absolute or `..` paths still resolve like the CLI) |
+| `--root <DIR>` | the client's workspace, else `.` | Directory commands run in, so relative paths resolve against it. Without `--root`, lancet asks the client for its workspace (MCP `roots`) and uses the first one; clients that don't report roots get the directory the server was started in. Not a chroot/sandbox: absolute or `..` paths work like the CLI |
 | `--read-only` | `false` | Refuses commands that write: `edit`, `write`, `patch`, `rename`, `index` (except `index --status`), and anything with `--apply` |
 | `--trust-index` | `false` | Adds `--trust-index` to searches (`rg`, `fd`, `ast`, `refs`) that don't pick an index mode themselves |
 | `-j, --threads <NUM>` | CPU count | Adds `-j NUM` to those searches unless they set it |
@@ -70,7 +70,7 @@ claude mcp add --transport stdio lancet -- lancet mcp --root . --read-only
 
 ### Claude Desktop / Windsurf / Antigravity {#desktop-agy}
 
-Pass an absolute `--root` path when the desktop client launches without your project as CWD:
+Clients that report MCP roots (Antigravity, for one) need no `--root`. For a desktop client that reports none and launches without your project as its working directory, pass an absolute `--root`:
 
 ```json title="JSON"
 {
