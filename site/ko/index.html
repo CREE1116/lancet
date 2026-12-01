@@ -79,7 +79,7 @@
     <div>
       <div class="eyebrow">AI 코딩 에이전트용 검색 · 읽기 · 편집 도구</div>
       <h1>대규모 에이전트 작업을 위한<br><em>빠르고 안전한 도구</em></h1>
-      <p class="lede"><code>rg</code>·<code>fd</code>를 그대로 대체합니다. 기본값은 항상 최신이고, 편집은 안전하며, 에이전트 수십 개가 한 저장소를 함께 써도 그렇습니다.</p>
+      <p class="lede"><code>rg</code>·<code>fd</code> 대신 그대로 쓰세요. 결과는 늘 최신이고, 에이전트 수십 개가 동시에 고쳐도 안전합니다.</p>
       <div class="badges">
         <span class="badge">출력은 ripgrep과 바이트까지 동일</span>
         <span class="badge">Tree-sitter 27개 언어</span>
@@ -108,23 +108,22 @@
 <section id="why">
   <div class="wrap">
     <div class="eyebrow">왜 lancet인가</div>
-    <h2>다른 도구는 한 귀퉁이를 고릅니다.</h2>
+    <h2>기존 도구는 하나를 포기합니다.</h2>
     <table class="cmp">
       <thead><tr><th>에이전트 수십 개, 디렉토리 하나</th><th>전수조사<br><code>rg</code>, <code>fd</code></th><th>인덱스<br>zoekt</th><th>lancet</th></tr></thead>
       <tbody>
-        <tr><td>큰 저장소에서 속도</td><td><b class="bad">느림</b>: 매번 전부 읽음</td><td><b class="good">빠름</b></td><td><b class="good">빠름</b></td></tr>
-        <tr><td>다른 에이전트가 방금 쓴 내용 찾기</td><td><b class="good">찾음</b></td><td><b class="bad">못 찾음</b>, 다시 인덱싱할 때까지</td><td><b class="good">찾음</b>, 기본값</td></tr>
+        <tr><td>큰 저장소에서 속도</td><td><b class="bad">느림</b> (매번 전부 읽음)</td><td><b class="good">빠름</b></td><td><b class="good">빠름</b></td></tr>
+        <tr><td>방금 고친 내용 검색</td><td><b class="good">찾음</b></td><td><b class="bad">못 찾음</b> (재인덱싱 전까지)</td><td><b class="good">찾음</b> (기본값)</td></tr>
         <tr><td>인덱스 크기</td><td>없음</td><td>원본의 <!--b:zoekt_x-->2.1~2.8배<!--/b--></td><td>원본의 <!--b:idx_pct-->10~30%<!--/b--></td></tr>
-        <tr><td>동시 편집</td><td><code>sed</code>·그냥 쓰기는 <b class="bad">유실</b></td><td>—</td><td><b class="good">유실 없음</b>: 버전 확인, 전부 아니면 전무</td></tr>
+        <tr><td>동시 편집</td><td><b class="bad">유실</b> (<code>sed</code>, 단순 덮어쓰기)</td><td>—</td><td><b class="good">유실 없음</b> (버전 확인, 일괄 적용)</td></tr>
       </tbody>
     </table>
     <div class="dial" aria-label="신선도 다이얼">
-      <span><code>--no-index</code><small>rg처럼: 모든 파일을 읽음</small></span>
-      <span class="on"><code>auto</code><small>기본값: 인덱스 + 바뀐 파일만 다시 읽음</small></span>
-      <span><code>--trust-index</code><small>zoekt처럼: 인덱스만</small></span>
+      <span><code>--no-index</code><small>rg처럼 전부 읽기</small></span>
+      <span class="on"><code>auto</code><small>기본값 · 바뀐 파일만 다시 읽기</small></span>
+      <span><code>--trust-index</code><small>zoekt처럼 인덱스만</small></span>
     </div>
-    <p class="note">같은 명령, 같은 출력에 플래그만 바뀝니다. 낡은 결과는 절대 기본값이 아닙니다.</p>
-    <h3 class="sub-h">말이 아니라 숫자로</h3>
+    <h3 class="sub-h">측정 결과</h3>
     <div class="stats">
       <div class="stat"><b>0 / 800</b><span>유실된 업데이트</span><p>에이전트 4개가 같은 파일을 읽고-고치고-다시 씁니다. 잠금이나 버전 확인 없이 하면 600개가 사라졌고, 같은 흐름에 lancet의 <code>--rev</code> 확인을 넣으면 0개입니다. 진 쪽은 <code>conflict</code>를 받고 다시 시도합니다.</p></div>
       <div class="stat"><b>300 / 300</b><span>호환성 케이스</span><p><code>lancet rg</code>와 <code>lancet fd</code>는 ripgrep, fd와 똑같이 출력합니다(167 + 133개, CI에서 확인). 모델이 이미 아는 플래그가 그대로 통합니다.</p></div>

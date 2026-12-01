@@ -123,7 +123,6 @@
       <span class="on"><code>auto</code><small>default: index + changed files re-read</small></span>
       <span><code>--trust-index</code><small>like zoekt: index only</small></span>
     </div>
-    <p class="note">Same command, same output; only the flag changes. Stale results are never the default.</p>
     <h3 class="sub-h">Measured, not promised</h3>
     <div class="stats">
       <div class="stat"><b>0 / 800</b><span>updates lost</span><p>Four agents doing read → change → write back on the same files. With no lock or version check, 600 were lost. The same workflow with lancet's <code>--rev</code> check lost none: the loser gets <code>conflict</code> and retries.</p></div>
