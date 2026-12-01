@@ -252,6 +252,15 @@ td.num { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
 .fail td b.bad { color: var(--bad); font-weight: 650; }
 .fail td b.good { color: var(--good); font-weight: 650; }
 .fail code { font-size: 13px; }
+.cmp td b.bad { color: var(--bad); font-weight: 650; } .cmp td b.good { color: var(--good); font-weight: 650; }
+.cmp th:last-child, .cmp td:last-child { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.cmp td:first-child { color: var(--text-2); }
+.dial { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 3px; margin: 22px 0 8px; }
+.dial span { background: var(--bg-3); padding: 12px 14px; text-align: center; font-family: var(--mono); font-size: 13px; }
+.dial span:first-child { border-radius: var(--radius) 0 0 var(--radius); } .dial span:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.dial .on { background: var(--accent); color: var(--accent-ink); }
+.dial .on code { color: inherit; }
+.dial small { display: block; margin-top: 4px; font: 400 12px/1.35 var(--sans); opacity: .85; }
 .fail tbody tr:hover, details.table tbody tr:hover { background: color-mix(in srgb, var(--bg-3) 50%, transparent); }
 
 /* quickstart */
@@ -289,7 +298,8 @@ footer a:hover { color: var(--text); }
   nav .links { gap: 16px; }
   .gh span { display: none; }
   .gh { padding: 7px 9px; }
-  table.fail, details.table table { display: block; overflow-x: auto; }
+  table.fail, table.cmp, details.table table { display: block; overflow-x: auto; }
+  .dial { grid-template-columns: 1fr; } .dial span { border-radius: var(--radius) !important; }
   /* Mobile: keep the headline of each section, drop supporting detail. */
   section { padding: 56px 0; }
   .lede { font-size: 16px; }

@@ -21,23 +21,27 @@
   <img src="docs/assets/bench-suite.svg" width="100%" alt="Rare-literal search time across 8 codebases and 7 languages: lancet in always-fresh auto mode and with --trust-index against ripgrep, with output byte-identical to ripgrep.">
 </p>
 
-One agent and one person rarely hurt a repository. Dozens of agents on the same directory do: every search rescans the disk, every resident tool holds its own memory, edits overwrite each other, and an index goes stale between one agent's write and another's search. Existing tools don't warn when that happens; they return a wrong answer with exit code 0.
+Existing tools each pick one corner. A full scan is fresh but slow, an index is fast but stale, and a plain write is simple but loses edits. With one agent that's fine; with dozens on one directory every corner breaks at once, and the tools still exit 0. lancet doesn't make you pick.
 
-Lancet is one Rust binary built for that load. Start with search, then let the same guarantees cover reading and editing.
+| With dozens of agents | Full scan (`rg`, `fd`) | Index (zoekt) | **lancet** |
+|---|---|---|---|
+| Speed on a large repository | Slow: every query reads everything | Fast | Fast |
+| Finds what another agent just wrote | ✓ | ✗ until re-indexed | ✓ by default |
+| Index size | none | <!--b:zoekt_x-->2.1–2.8×<!--/b--> the source | <!--b:idx_pct-->10–30%<!--/b--> of the source |
+| Simultaneous edits | lost (`sed`, plain writes) | — | none lost: version check, all files or none |
 
-**Search: a drop-in for `rg` and `fd`, fresh by default.** `lancet rg` and `lancet fd` take ripgrep's and fd's flags and print the same output (300 parity cases in CI). Every agent shares one on-disk index, with no daemon: it skips files that can't match, and files changed since indexing are re-read, so the default answer is byte-identical to ripgrep's.
+**And it can be either one.** Same command, same output; only the flag changes:
 
-| ◀ full scan · `--no-index` | **auto** (default) | index only · `--trust-index` ▶ |
-|---|---|---|
-| Like ripgrep: reads every file | The index skips files that can't match; files changed since indexing are re-read, so the output equals ripgrep's | Like zoekt: fastest, but stale right after an edit |
+<p align="center"><code>--no-index</code> (like rg) &nbsp;◀── <b>auto</b>, the default ──▶&nbsp; <code>--trust-index</code> (like zoekt)</p>
 
-Skipping the freshness check is a choice you make by name. `lancet agents install` makes Claude Code, Codex and Antigravity run their own `rg` / `fd` commands through lancet, so agents use it without being told.
+Fresh when correctness matters, index-only when speed matters most. The choice is always yours, and stale results are never the default.
 
-**Editing: changes commit like database transactions.** `read` gives every file a `rev` (a hash of its bytes); `edit`, `write`, `patch`, `rename` and `ast --apply` write only if the file still has it, under a file lock. Claude Code's Edit tool already refuses a write after its own stale read; lancet makes that check hold across agents and tools, and makes a change to several files land in all of them or none, with rollback. Nothing is written until `--apply`.
+**Also in the same binary:**
 
-**Mistakes are refused, not written.** An `--old-string` that matches twice, a change that adds a syntax error, a second edit landing on a shifted line, a write to a document or binary: each is refused with the reason, before anything changes. `rename` re-resolves scopes in 17 languages and leaves comments and strings alone.
-
-The same commands read PDFs, spreadsheets, Korean HWP documents and archives on the same line numbers.
+- **Drop-in.** `lancet rg` and `lancet fd` take ripgrep's and fd's flags and print the same output (300 parity cases in CI). `lancet agents install` makes Claude Code, Codex and Antigravity run their own `rg` / `fd` through lancet.
+- **Edits that commit like transactions.** `read` gives each file a `rev`; `edit`, `write`, `patch`, `rename` and `ast --apply` write only if the file still has it, under a lock, and a change to several files lands in all or none. Claude Code's Edit already refuses its own stale writes; lancet makes that hold across agents and tools.
+- **Mistakes refused, not written.** An ambiguous `--old-string`, a new syntax error, a second edit landing on a shifted line, a write to a document or binary. `rename` re-resolves scopes in 17 languages and leaves comments and strings alone.
+- **Documents on the same line numbers.** PDFs, spreadsheets, Korean HWP documents and archives.
 
 ## Under load
 
