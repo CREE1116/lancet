@@ -640,7 +640,7 @@ mod imp {
         let mut archive = ZipArchive::new(File::open(path)?)?;
         let mut names: Vec<String> = (0..archive.len())
             .filter_map(|i| {
-                let n = archive.name_for_index(i)?.to_string();
+                let n = archive.name_for_index(i)?.ok()?.to_string();
                 let low = n.to_ascii_lowercase();
                 (low == "word/document.xml"
                     || (low.starts_with("word/header") && low.ends_with(".xml"))
@@ -677,7 +677,7 @@ mod imp {
         let mut archive = ZipArchive::new(File::open(path)?)?;
         let mut slides: Vec<(u32, String)> = (0..archive.len())
             .filter_map(|i| {
-                let n = archive.name_for_index(i)?.to_string();
+                let n = archive.name_for_index(i)?.ok()?.to_string();
                 let low = n.to_ascii_lowercase();
                 (low.starts_with("ppt/slides/slide") && low.ends_with(".xml"))
                     .then(|| (trailing_number(&low), n))
@@ -720,7 +720,7 @@ mod imp {
         let mut archive = ZipArchive::new(File::open(path)?)?;
         let mut sections: Vec<(u32, String)> = (0..archive.len())
             .filter_map(|i| {
-                let n = archive.name_for_index(i)?.to_string();
+                let n = archive.name_for_index(i)?.ok()?.to_string();
                 let low = n.to_ascii_lowercase();
                 (low.starts_with("contents/section") && low.ends_with(".xml"))
                     .then(|| (trailing_number(&low), n))
@@ -743,7 +743,7 @@ mod imp {
         let mut archive = ZipArchive::new(File::open(path)?)?;
         let mut chapters: Vec<String> = (0..archive.len())
             .filter_map(|i| {
-                let n = archive.name_for_index(i)?.to_string();
+                let n = archive.name_for_index(i)?.ok()?.to_string();
                 let low = n.to_ascii_lowercase();
                 (low.ends_with(".xhtml") || low.ends_with(".html") || low.ends_with(".htm"))
                     .then_some(n)
@@ -830,7 +830,10 @@ mod imp {
             if entry.is_dir() {
                 continue;
             }
-            let name = entry.name().to_string();
+            let name = entry.name().map_or_else(
+                |_| String::from_utf8_lossy(entry.name_raw()).into_owned(),
+                |n| n.into_owned(),
+            );
             let rem = MAX_EXTRACTED_BYTES.saturating_sub(out.len());
             let mut body = Vec::new();
             if entry.take(rem as u64).read_to_end(&mut body).is_err() {
@@ -921,7 +924,10 @@ mod imp {
                     }
                     out.push(super::ContainerMeta {
                         kind: "entry",
-                        name: ent.name().to_string(),
+                        name: ent.name().map_or_else(
+                            |_| String::from_utf8_lossy(ent.name_raw()).into_owned(),
+                            |n| n.into_owned(),
+                        ),
                         detail: Some(format!("{} B", ent.size())),
                     });
                 }

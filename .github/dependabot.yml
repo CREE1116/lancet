@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # One weekly PR for all compatible crate updates, so 27 grammars don't open 27 PRs.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      crates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

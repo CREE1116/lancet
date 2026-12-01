@@ -6,10 +6,12 @@ rust-version = "1.89"
 description = "Surgical code, AST, and multi-format document search, inspection, and refactoring CLI for AI agents and developers"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/CREE1116/lancet"
+homepage = "https://cree1116.github.io/lancet/"
 readme = "README.md"
 keywords = ["grep", "search", "ast", "trigram", "cli"]
 categories = ["command-line-utilities", "development-tools", "text-processing"]
-exclude = ["bench/", "semantic/", "sft/", "harness/"]
+# An allow-list, so untracked local files (.claude/, notes) can never be packaged.
+include = ["/src/**", "/skills/**", "/tests/**", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [lib]
 name = "lancet"
@@ -32,7 +34,7 @@ ignore = "0.4"
 memchr = "2"
 memmap2 = "0.9"
 pdf-extract = { version = "0.12", optional = true }
-quick-xml = { version = "0.38", optional = true }
+quick-xml = { version = "0.41", optional = true }
 rayon = "1"
 regex = "1"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
@@ -67,7 +69,7 @@ tree-sitter-toml-ng = { version = "0.7", optional = true }
 tree-sitter-typescript = { version = "0.23", optional = true }
 tree-sitter-yaml = { version = "0.7", optional = true }
 tree-sitter-zig = { version = "1.1", optional = true }
-zip = { version = "4", default-features = false, features = ["deflate"], optional = true }
+zip = { version = "9", default-features = false, features = ["deflate"], optional = true }
 
 # musl's malloc is slow under many threads (ripgrep swaps it too); mimalloc builds on x86_64 and aarch64 musl.
 # fd's --owner and local dates (getpwnam, getgrnam, mktime); already in the dependency tree.
