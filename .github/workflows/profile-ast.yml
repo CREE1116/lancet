@@ -1,5 +1,7 @@
 # Profiles `lancet ast` against ast-grep on the x86_64 runner, where the
 # literal-free C pattern is slower than on Apple Silicon. Runs on push to profile/**.
+# Run 2: is it the C compiler? Same source, built with each available compiler,
+# and the published 0.2.7 binary (built on ubuntu-22.04) against a local build of v0.2.7.
 name: profile-ast
 on:
   push:
@@ -16,91 +18,73 @@ jobs:
       PAT: 'if ($C) { $$$B }'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
 
       - name: Tools
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq hyperfine linux-tools-common "linux-tools-$(uname -r)" time
-          sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          sudo apt-get install -y -qq hyperfine clang
+          ls /usr/bin/gcc-[0-9]* || true
           cd "$RUNNER_TEMP"
           curl -fsSL -o sg.zip "https://github.com/ast-grep/ast-grep/releases/download/$SG_VERSION/app-x86_64-unknown-linux-gnu.zip"
           echo "$SG_SHA256  sg.zip" | sha256sum -c -
           unzip -q -o sg.zip -d sg
           echo "SG=$RUNNER_TEMP/sg/ast-grep" >> "$GITHUB_ENV"
-          echo "Runner: $(nproc) vCPU, $(uname -srm), $(gcc --version | head -1)"
+          curl -fsSL -o rel.tgz "https://github.com/CREE1116/lancet/releases/download/v0.2.7/lancet-v0.2.7-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir rel && tar -xzf rel.tgz -C rel && find rel -name lancet -type f -exec cp {} "$RUNNER_TEMP/lancet-rel-0.2.7" \;
+          echo "Runner: $(nproc) vCPU, $(uname -srm), $(gcc --version | head -1), $(clang --version | head -1)"
+          strings "$RUNNER_TEMP/lancet-rel-0.2.7" | grep -m3 -E "^GCC: " || true
 
-      - name: Build lancet (as bench.yml, plus symbols) and a full-LTO variant
+      - name: Build variants
         run: |
           set -euo pipefail
-          CARGO_PROFILE_RELEASE_DEBUG=line-tables-only cargo build --release
-          cp target/release/lancet "$RUNNER_TEMP/lancet-thin"
-          CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_LTO=true cargo build --release
-          cp target/release/lancet "$RUNNER_TEMP/lancet-fat"
-          echo "LT=$RUNNER_TEMP/lancet-thin" >> "$GITHUB_ENV"
-          echo "LF=$RUNNER_TEMP/lancet-fat" >> "$GITHUB_ENV"
+          build() { # name, then env assignments
+            name=$1; shift
+            cargo clean -q
+            env "$@" cargo build -q --release
+            cp target/release/lancet "$RUNNER_TEMP/lancet-$name"
+            echo "built $name: $(strings target/release/lancet | grep -m1 -E '^GCC: |clang version' || true)"
+          }
+          build gcc-default
+          build clang CC=clang
+          build gcc-O2 CFLAGS=-O2
+          for v in 12 13 14; do
+            if [ -x /usr/bin/gcc-$v ]; then build gcc-$v CC=gcc-$v; fi
+          done
+          git checkout -q v0.2.7
+          build v0.2.7-gcc-default
+          build v0.2.7-clang CC=clang
+          git checkout -q -
+          ls -la "$RUNNER_TEMP"/lancet-*
 
-      - name: Corpora
+      - name: "CPython, 1 thread: lexer cost per compiler"
         run: |
-          set -euo pipefail
           git clone -q --depth 1 --branch v3.13.0 https://github.com/python/cpython.git "$RUNNER_TEMP/cpython"
-          git clone -q --depth 1 --branch v6.12 https://github.com/torvalds/linux.git "$RUNNER_TEMP/linux"
-
-      - name: Matches agree with before
-        run: |
           cd "$RUNNER_TEMP/cpython"
-          "$LT" ast "$PAT" . --lang c --no-index | wc -l
-          "$SG" run -p "$PAT" -l c . | wc -l
+          args=()
+          for b in "$RUNNER_TEMP"/lancet-*; do
+            n=$(basename "$b")
+            args+=(-n "$n" "$b ast '$PAT' . --lang c --no-index --threads 1")
+          done
+          hyperfine -N -w 1 -r 5 "${args[@]}" -n ast-grep "$SG run -p '$PAT' -l c . -j 1"
 
-      - name: "CPython: threads, LTO (hyperfine)"
+      - name: "CPython, 4 threads: main gcc vs clang vs ast-grep"
         run: |
           cd "$RUNNER_TEMP/cpython"
           hyperfine -N -w 2 -r 10 \
-            -n lancet-thin "$LT ast '$PAT' . --lang c --no-index" \
-            -n lancet-fat "$LF ast '$PAT' . --lang c --no-index" \
-            -n ast-grep "$SG run -p '$PAT' -l c ." \
-            -n lancet-1t "$LT ast '$PAT' . --lang c --no-index --threads 1" \
-            -n ast-grep-1t "$SG run -p '$PAT' -l c . -j 1"
+            -n gcc-default "$RUNNER_TEMP/lancet-gcc-default ast '$PAT' . --lang c --no-index" \
+            -n clang "$RUNNER_TEMP/lancet-clang ast '$PAT' . --lang c --no-index" \
+            -n release-0.2.7 "$RUNNER_TEMP/lancet-rel-0.2.7 ast '$PAT' . --lang c --no-index" \
+            -n ast-grep "$SG run -p '$PAT' -l c ."
 
-      - name: "CPython: page faults, RSS, context switches"
+      - name: "Linux, 4 threads: main gcc vs clang vs ast-grep"
         run: |
-          cd "$RUNNER_TEMP/cpython"
-          for t in lancet ast-grep; do
-            echo "== $t"
-            if [ $t = lancet ]; then c=("$LT" ast "$PAT" . --lang c --no-index); else c=("$SG" run -p "$PAT" -l c .); fi
-            /usr/bin/time -v "${c[@]}" 2>&1 >/dev/null | grep -E "Elapsed|User time|System time|Maximum resident|page faults|context switches"
-            perf stat -e task-clock,page-faults,context-switches,cpu-migrations,cycles,instructions,cache-misses,branch-misses "${c[@]}" 2>&1 >/dev/null | tail -16
-          done
-
-      - name: "CPython: perf profiles"
-        run: |
-          cd "$RUNNER_TEMP/cpython"
-          perf record -q -g -o "$RUNNER_TEMP/lancet.data" "$LT" ast "$PAT" . --lang c --no-index >/dev/null
-          perf record -q -g -o "$RUNNER_TEMP/sg.data" "$SG" run -p "$PAT" -l c . >/dev/null
-          for t in lancet sg; do
-            echo "===== $t: by DSO"
-            perf report -i "$RUNNER_TEMP/$t.data" --no-children --sort dso --stdio 2>/dev/null | grep -v '^#' | grep -v '^$' | head -12
-            echo "===== $t: top symbols"
-            perf report -i "$RUNNER_TEMP/$t.data" --no-children --sort sym --stdio -g none 2>/dev/null | grep -v '^#' | grep -v '^$' | head -45
-          done
-
-      - name: "Linux: threads, LTO, faults"
-        run: |
+          git clone -q --depth 1 --branch v6.12 https://github.com/torvalds/linux.git "$RUNNER_TEMP/linux"
           cd "$RUNNER_TEMP/linux"
           hyperfine -N -w 1 -r 3 \
-            -n lancet-thin "$LT ast '$PAT' . --lang c --no-index" \
-            -n lancet-fat "$LF ast '$PAT' . --lang c --no-index" \
+            -n gcc-default "$RUNNER_TEMP/lancet-gcc-default ast '$PAT' . --lang c --no-index" \
+            -n clang "$RUNNER_TEMP/lancet-clang ast '$PAT' . --lang c --no-index" \
             -n ast-grep "$SG run -p '$PAT' -l c ."
-          for t in lancet ast-grep; do
-            echo "== $t"
-            if [ $t = lancet ]; then c=("$LT" ast "$PAT" . --lang c --no-index); else c=("$SG" run -p "$PAT" -l c .); fi
-            /usr/bin/time -v "${c[@]}" 2>&1 >/dev/null | grep -E "Elapsed|User time|System time|Maximum resident|page faults|context switches"
-          done
-          perf record -q -g -o "$RUNNER_TEMP/lx.data" "$LT" ast "$PAT" . --lang c --no-index >/dev/null
-          perf record -q -g -o "$RUNNER_TEMP/lxsg.data" "$SG" run -p "$PAT" -l c . >/dev/null
-          for t in lx lxsg; do
-            echo "===== $t: top symbols"
-            perf report -i "$RUNNER_TEMP/$t.data" --no-children --sort dso,sym --stdio -g none 2>/dev/null | grep -v '^#' | grep -v '^$' | head -40
-          done
