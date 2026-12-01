@@ -29,7 +29,7 @@ irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex    
 brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install lancet   # Homebrew
 ```
 
-The full binary is ~40 MB (every grammar and document adapter); more options, including cargo and a 4 MB text-only build, are in the [installation guide](https://cree1116.github.io/lancet/docs/).
+The full binary is ~40 MB (every grammar and document adapter); more options, including cargo and a 4 MB text-only build, are in the [installation guide](https://cree1116.github.io/lancet/docs/), along with [how to uninstall](https://cree1116.github.io/lancet/docs/#uninstall).
 
 ## A minute with lancet
 

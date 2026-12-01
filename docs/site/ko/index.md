@@ -39,6 +39,27 @@ cargo install --git https://github.com/CREE1116/lancet lancet
 cargo install --git https://github.com/CREE1116/lancet lancet --no-default-features
 ```
 
+## 제거 {#uninstall}
+
+먼저 에이전트 훅과 스킬을 지우고(바이너리가 있어야 합니다), 그다음 바이너리를 지웁니다.
+
+```bash title="macOS / Linux"
+lancet agents uninstall
+brew uninstall lancet                          # Homebrew
+rm ~/.local/bin/lancet                         # install.sh (또는 지정한 LANCET_INSTALL_DIR)
+cargo uninstall lancet                         # cargo install / binstall
+rm -rf ~/.config/lancet                        # agents on/off 상태 파일
+rm -f ~/.local/share/zsh/site-functions/_lancet ~/.local/share/bash-completion/completions/lancet
+```
+
+```bash title="Windows (PowerShell)"
+lancet agents uninstall
+Remove-Item -Recurse "$env:LOCALAPPDATA\lancet"
+Remove-Item -Recurse "$HOME\.config\lancet"
+```
+
+인덱스를 만든 프로젝트마다 루트에 `.lancet` 폴더가 있습니다. `rm -rf .lancet`으로 지우면 됩니다. 직접 복사한 스킬이나 `AGENTS.md`에 넣은 줄은 직접 지워 주세요.
+
 ## 60초 전체 흐름 따라하기 {#walkthrough}
 
 `.lancet` 인덱스는 선택 사항입니다. 인덱스가 없어도 모든 명령이 동작하며, 기본 `auto` 모드는 매 쿼리마다 디스크 메타데이터를 확인해 수정된 파일을 놓치지 않습니다.

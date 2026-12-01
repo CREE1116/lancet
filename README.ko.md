@@ -28,7 +28,7 @@ irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex    
 brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install lancet   # Homebrew
 ```
 
-전체 바이너리는 모든 문법과 문서 어댑터를 넣어 약 40 MB입니다. cargo, 4 MB짜리 텍스트 전용 빌드 같은 다른 방법은 [설치 안내](https://cree1116.github.io/lancet/ko/docs/)에 있습니다.
+전체 바이너리는 모든 문법과 문서 어댑터를 넣어 약 40 MB입니다. cargo, 4 MB짜리 텍스트 전용 빌드 같은 다른 방법은 [설치 안내](https://cree1116.github.io/lancet/ko/docs/)에 있고, [제거 방법](https://cree1116.github.io/lancet/ko/docs/#uninstall)도 거기 있습니다.
 
 ## 1분 사용법
 
