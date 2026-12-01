@@ -39,7 +39,7 @@ jobs:
       SG_VERSION: 0.51.3
       SG_SHA256: 22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The 8 corpora plus zoekt's indexes need more disk than the runner has free.
       - name: Free disk space
@@ -48,7 +48,7 @@ jobs:
           df -h /
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
           cache: false
@@ -99,7 +99,7 @@ jobs:
             cat bench/results/SUITE.md 2>/dev/null || echo "no results"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bench-linux-x86_64
