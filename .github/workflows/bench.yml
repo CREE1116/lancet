@@ -43,8 +43,13 @@ jobs:
           go-version: stable
           cache: false
 
+      # Built as the release is: clang for C code (gcc 15 makes tree-sitter's lexers slow).
       - name: Build lancet
-        run: cargo build --release
+        env:
+          CC: clang
+        run: |
+          clang --version | head -1
+          cargo build --release
 
       - name: Install ripgrep, fd, ast-grep, hyperfine, ugrep, zoekt
         run: |
