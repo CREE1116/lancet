@@ -380,8 +380,11 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
             )
         }
     };
-    if subcommand(&argv).is_some_and(|c| c.name == "mcp") {
-        return Err("`mcp` can't be run from inside the MCP server".into());
+    if let Some(c) = subcommand(&argv).filter(|c| matches!(c.name, "mcp" | "agents")) {
+        return Err(format!(
+            "`{}` can't be run from inside the MCP server",
+            c.name
+        ));
     }
     if cfg.read_only {
         if let Some(why) = read_only_refusal(&argv) {

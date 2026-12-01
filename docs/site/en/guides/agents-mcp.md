@@ -19,6 +19,27 @@ AI coding agents can drive Lancet via shell CLI or its zero-dependency stdio **M
 | `--trust-index` | `false` | Adds `--trust-index` to searches (`rg`, `fd`, `ast`, `refs`) that don't pick an index mode themselves |
 | `-j, --threads <NUM>` | CPU count | Adds `-j NUM` to those searches unless they set it |
 
+## Hooking `rg` and `fd` (Claude Code, Codex) {#hook}
+
+Agents tend to reach for `rg` and `fd` out of habit even when lancet is installed. `lancet agents install` adds a hook that runs those commands as `lancet rg` / `lancet fd`. The flags and output stay the same, so the agent doesn't notice anything except the speed.
+
+```bash title="Terminal"
+lancet agents install            # every agent found: ~/.claude, ~/.codex
+lancet agents off                # leave commands alone (hook stays, does nothing)
+lancet agents on                 # back on
+lancet agents strict             # also refuse Claude Code's Grep/Glob, pointing to lancet
+lancet agents status
+lancet agents uninstall
+```
+
+- **What gets rewritten:** a plain `rg`/`fd` call, optionally piped into `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `grep`, `tr` or `nl`.
+- **What runs unchanged:** anything else (`&&`, `;`, redirections, `$VAR`, flags lancet doesn't support). If the hook fails, the command also runs unchanged.
+- **Switching:** `on`/`off`/`strict` write one state file the hook reads on every call. Switching never edits an agent's config, so Codex doesn't ask to re-trust the hook.
+- **Codex:** a new hook runs only after you approve it in `/hooks`.
+- **Claude Code:** restart running sessions to load the hook.
+
+Other agents (Antigravity, Gemini CLI, Cursor, …) have no hook adapter yet: use the skill and an `AGENTS.md` line. [`docs/agent-setup.md`](https://github.com/CREE1116/lancet/blob/main/docs/agent-setup.md) walks an agent through setting itself up.
+
 ## Ready-to-Copy Client Configurations {#client-configs}
 
 Full template bundle: [`skills/lancet/references/mcp-config.json`](https://github.com/CREE1116/lancet/blob/main/skills/lancet/references/mcp-config.json).
