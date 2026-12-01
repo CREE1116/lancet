@@ -1,7 +1,7 @@
 ---
 nav_title: "Installation & Quickstart"
 title: "Lancet Documentation — Installation & Cheat Sheet"
-description: "Install Lancet on macOS, Linux, or Windows, run a 60-second walkthrough, and reference all 12 commands."
+description: "Install Lancet on macOS, Linux, or Windows, run a 60-second walkthrough, hand lancet to your agent, and reference every command."
 lede: "One Rust binary for discovery, trigram-indexed search, 27-language AST rewrites, exact reads, and CAS edits."
 keywords: "install homebrew curl windows cargo binstall no-default-features cheat sheet walkthrough"
 source: "https://github.com/CREE1116/lancet/blob/main/README.md"
@@ -63,6 +63,16 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
   --new-string 'let limit = 50;' --apply
 ```
 
+## Hand It to Your Agent {#agents}
+
+```bash title="Terminal"
+# Claude Code, Codex, Antigravity: their own rg / fd now run as lancet (same output)
+lancet agents install
+lancet agents off        # or on / strict, for every agent at once
+```
+
+Any other agent can set itself up: tell it *"Read https://github.com/CREE1116/lancet/blob/main/docs/agent-setup.md and set lancet up for yourself."* It installs the skill and an `AGENTS.md` line for agents without a hook. Only apps without a shell (Claude Desktop, chat apps) need the [MCP server](guides/agents-mcp.md#mcp-flags).
+
 ## One-Screen Command Cheat Sheet {#cheat-sheet}
 
 | Workflow Step | Command | Safety / Performance Guarantee |
@@ -81,8 +91,9 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 | Several files at once | `lancet edit --edits - --apply` | All files or none, compare-and-swap |
 | Whole file | `lancet write f.rs --with-file - --rev REV --apply` | New file, or replace one you have read |
 | Unified diff patch | `git diff \| lancet patch --apply` | All-file pre-check + CAS rollback |
-| Local binding rename | `lancet rename f.rs:42 old new --rev REV --apply` | 6 languages; scope re-resolution proof |
-| MCP stdio server | `lancet mcp --root .` | one `lancet` tool taking CLI arguments, JSON-RPC 2.0, `--read-only` option |
+| Local binding rename | `lancet rename f.rs:42 old new --rev REV --apply` | 17 languages; scope re-resolution proof |
+| Agents use lancet | `lancet agents install` | Hooks Claude Code, Codex, Antigravity; `on` / `off` / `strict` |
+| No-shell clients | `lancet mcp` | One `lancet` tool taking CLI arguments; runs in the client's workspace |
 | Index state | `lancet index --status` | Segments, files, size as JSON |
 
 ## Where to Go Next {#next-steps}
@@ -90,6 +101,6 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 :::cards
 - Getting Started | Migration & Filtering Rules | Exact Rosetta Stone from rg/fd/sg/sed/patch plus how .gitignore, globs, and file types evaluate. | migration.md
 - Search & Discovery | Explore, rg, AST & Documents | Low-context exploration funnel, ripgrep-compatible search, 27-language AST rewrites, PDF/HWP/ZIP reading. | guides/explore.md
-- Editing & Agents | Edit, Patch, Rename & MCP | Locked --rev CAS editing, multi-file patch rollback, tier-1 scope-proven rename, MCP setup. | guides/edit.md
+- Editing & Agents | Edit, Patch, Rename & MCP | Locked --rev CAS editing, multi-file patch rollback, scope-proven rename, agent hooks. | guides/edit.md
 - Internals & Reference | LANCET05, Write Safety & Schemas | Index segment format, racy-timestamp rules, OS locking, CLI flags, JSON structs, and troubleshooting. | reference/cli.md
 :::

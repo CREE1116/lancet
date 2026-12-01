@@ -1,7 +1,7 @@
 ---
 nav_title: "설치 · 빠른 시작"
 title: "Lancet 공식 문서 — 설치 · 빠른 시작 · 치트시트"
-description: "macOS, Linux, Windows 설치, 60초 워크스루, 12개 명령 한 화면 치트시트."
+description: "macOS, Linux, Windows 설치, 60초 워크스루, 에이전트 연결, 전체 명령 한 화면 치트시트."
 lede: "탐색, 트라이그램 인덱스 검색, 27개 언어 AST 치환, 정밀 읽기, CAS 편집을 하나의 Rust 바이너리로 통합합니다."
 keywords: "설치 homebrew curl windows cargo binstall no-default-features 치트시트 빠른시작"
 source: "https://github.com/CREE1116/lancet/blob/main/README.ko.md"
@@ -63,6 +63,16 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
   --new-string 'let limit = 50;' --apply
 ```
 
+## 에이전트에게 넘기기 {#agents}
+
+```bash title="Terminal"
+# Claude Code, Codex, Antigravity: 에이전트가 치는 rg / fd가 lancet으로 실행됨 (출력은 같음)
+lancet agents install
+lancet agents off        # on / strict도 있음. 모든 에이전트에 한 번에 적용
+```
+
+다른 에이전트는 스스로 설치하게 하면 됩니다. *"https://github.com/CREE1116/lancet/blob/main/docs/agent-setup.md 를 읽고 lancet을 설정해줘"*라고 말하면, 훅이 없는 에이전트는 스킬과 `AGENTS.md` 안내를 넣습니다. [MCP 서버](guides/agents-mcp.md#mcp-flags)는 셸이 없는 앱(Claude Desktop, 채팅 앱)에만 필요합니다.
+
 ## 한 화면 명령어 치트시트 {#cheat-sheet}
 
 | 작업 단계 | 명령어 | 보장 / 특징 |
@@ -81,8 +91,9 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 | 여러 파일 한 번에 | `lancet edit --edits - --apply` | 전부 쓰거나 하나도 안 씀, CAS |
 | 파일 통째로 | `lancet write f.rs --with-file - --rev REV --apply` | 새 파일, 또는 읽은 파일 교체 |
 | Unified Diff | `git diff \| lancet patch --apply` | 전체 파일 사전 검증 + 경합 롤백 |
-| 로컬 이름 변경 | `lancet rename f.rs:42 old new --rev REV --apply` | 6개 언어; 스코프 재해석 증명 |
-| MCP 서버 | `lancet mcp --root .` | CLI 인자를 받는 `lancet` 도구 하나, stdio JSON-RPC, `--read-only` |
+| 로컬 이름 변경 | `lancet rename f.rs:42 old new --rev REV --apply` | 17개 언어; 스코프 재해석 증명 |
+| 에이전트 연결 | `lancet agents install` | Claude Code, Codex, Antigravity 훅; `on` / `off` / `strict` |
+| 셸 없는 클라이언트 | `lancet mcp` | CLI 인자를 받는 `lancet` 도구 하나; 클라이언트의 작업 폴더에서 실행 |
 | 인덱스 상태 | `lancet index --status` | 세그먼트·파일 수·크기를 JSON으로 |
 
 ## 어디부터 볼까요? {#next-steps}
@@ -90,6 +101,6 @@ lancet edit src/scope.rs --old-string 'let limit = 20;' \
 :::cards
 - 시작하기 | 도구 전환 가이드 & 필터 규칙 | rg/fd/sg/sed/patch 1:1 대조표와 .gitignore, 글롭, 파일 타입 평가 규칙. | migration.md
 - 탐색과 검색 | 탐색 · rg · AST · 문서 읽기 | fd/outline/refs 랭킹, ripgrep 호환 검색, 27개 언어 AST, PDF/HWP/압축파일. | guides/explore.md
-- 편집과 에이전트 | 편집 · 패치 · 이름 변경 · MCP | --rev CAS 동시성 제어, patch 롤백, 스코프 증명 기반 rename, MCP 연동. | guides/edit.md
+- 편집과 에이전트 | 편집 · 패치 · 이름 변경 · MCP | --rev CAS 동시성 제어, patch 롤백, 스코프 증명 기반 rename, 에이전트 훅. | guides/edit.md
 - 내부 구조 & 레퍼런스 | LANCET05 · 쓰기 안전성 · 스키마 | 바이너리 세그먼트 포맷, racy 검사, OS 잠금, CLI/JSON/MCP 명세 및 문제 해결. | reference/cli.md
 :::
