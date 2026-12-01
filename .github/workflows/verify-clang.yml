@@ -1,0 +1,59 @@
+# Temporary: builds each Linux release target as release.yml does (CC=clang) and
+# times it against ast-grep and the published 0.2.7. Not for merging.
+name: verify-clang
+on:
+  push:
+    branches: ["profile/clang-verify"]
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, sg: x86_64-unknown-linux-gnu }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm, sg: aarch64-unknown-linux-gnu }
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, sg: x86_64-unknown-linux-gnu }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, sg: aarch64-unknown-linux-gnu }
+    env:
+      PAT: 'if ($C) { $$$B }'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install musl toolchain
+        if: endsWith(matrix.target, '-musl')
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - name: Use clang for C code
+        run: |
+          echo "CC=clang" >> "$GITHUB_ENV"
+          clang --version | head -1; gcc --version | head -1
+      - name: Build (as release.yml)
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Static check (musl)
+        if: endsWith(matrix.target, '-musl')
+        run: |
+          file "target/${{ matrix.target }}/release/lancet"
+          file "target/${{ matrix.target }}/release/lancet" | grep -Eq 'static(-pie|ally) linked'
+      - name: Compare
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq hyperfine
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o sg.zip "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-${{ matrix.sg }}.zip"
+          unzip -q -o sg.zip -d sg
+          curl -fsSL -o rel.tgz "https://github.com/CREE1116/lancet/releases/download/v0.2.7/lancet-v0.2.7-${{ matrix.target }}.tar.gz"
+          mkdir rel && tar -xzf rel.tgz -C rel
+          git clone -q --depth 1 --branch v3.13.0 https://github.com/python/cpython.git cpython
+          cd cpython
+          NEW="$GITHUB_WORKSPACE/target/${{ matrix.target }}/release/lancet"
+          "$NEW" ast "$PAT" . --lang c --no-index | wc -l
+          "$RUNNER_TEMP/rel/lancet" ast "$PAT" . --lang c --no-index | wc -l
+          hyperfine -N -w 1 -r 5 \
+            -n clang-build "$NEW ast '$PAT' . --lang c --no-index --threads 1" \
+            -n release-0.2.7 "$RUNNER_TEMP/rel/lancet ast '$PAT' . --lang c --no-index --threads 1" \
+            -n ast-grep "$RUNNER_TEMP/sg/ast-grep run -p '$PAT' -l c . -j 1"
+          hyperfine -N -w 2 -r 10 \
+            -n clang-build "$NEW ast '$PAT' . --lang c --no-index" \
+            -n ast-grep "$RUNNER_TEMP/sg/ast-grep run -p '$PAT' -l c ."
