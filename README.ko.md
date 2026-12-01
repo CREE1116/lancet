@@ -6,6 +6,9 @@
 
 [![CI](https://github.com/CREE1116/lancet/actions/workflows/ci.yml/badge.svg)](https://github.com/CREE1116/lancet/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#라이선스)
+[![Claude Code: hook](https://img.shields.io/badge/Claude%20Code-hook-cc785c.svg)](./docs/agent-setup.md)
+[![Codex: hook](https://img.shields.io/badge/Codex-hook-555.svg)](./docs/agent-setup.md)
+[![Antigravity: hook](https://img.shields.io/badge/Antigravity-hook-4285f4.svg)](./docs/agent-setup.md)
 
 [웹사이트·체험 데모](https://cree1116.github.io/lancet/ko/) · [공식 문서](https://cree1116.github.io/lancet/ko/docs/) · [English](./README.md) · [벤치마크](./docs/benchmarks.ko.md) · [작동 원리](./docs/how-it-works.ko.md) · [왜 도구 하나인가](./docs/why-one-tool.ko.md)
 
