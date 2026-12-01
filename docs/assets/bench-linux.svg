@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 564" width="920" height="564" role="img" aria-labelledby="title desc">
 <title id="title">Linux v6.12 benchmark</title>
-<desc id="desc">Benchmark on Linux v6.12 from suite-0.2.3.json.</desc>
+<desc id="desc">Benchmark on Linux v6.12 from suite-linux.json.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
@@ -118,5 +118,5 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <rect class="trust" x="236" y="475.0" width="176.9" height="14" rx="3"/>
 <text x="418.9" y="486.0" class="ink2 num" font-size="11" text-anchor="start">21 ms</text>
 <text x="892.0" y="472.0" class="cgood num" font-size="13" text-anchor="end" font-weight="700">3.3× faster</text>
-<text x="28.0" y="548.0" class="mut" font-size="11.5" text-anchor="start">Data: bench/results/suite-0.2.3.json · Reproduce: python3 bench/suite.py</text>
+<text x="28.0" y="548.0" class="mut" font-size="11.5" text-anchor="start">Data: bench/results/suite-linux.json · Reproduce: python3 bench/suite.py</text>
 </svg>

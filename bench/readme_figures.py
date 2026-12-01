@@ -364,9 +364,9 @@ def make_bench_suite(lang: str) -> str:
         b.append(t(W - 28, y + 41, f"{fmt_speedup(sp_trust, lang)} trust", "cteal num", 12, anchor="end", weight=650))
 
     footer = (
-        "전체 8개 코퍼스 × 8개 텍스트 쿼리 모두 ripgrep과 바이트 단위 일치 · 데이터: bench/results/suite-0.2.3.json"
+        f"전체 8개 코퍼스 × 8개 텍스트 쿼리 모두 ripgrep과 바이트 단위 일치 · 데이터: bench/results/{SUITE_FILE}"
         if ko
-        else "All 8 corpora × 8 text queries verified byte-identical to ripgrep · Data: bench/results/suite-0.2.3.json"
+        else f"All 8 corpora × 8 text queries verified byte-identical to ripgrep · Data: bench/results/{SUITE_FILE}"
     )
     b.append(t(28, H - 14, footer, "mut", 11.5))
 
@@ -381,7 +381,7 @@ def make_bench_suite(lang: str) -> str:
 
 
 def make_bench_linux_compat() -> str:
-    """Keep docs/assets/bench-linux.svg updated from suite-0.2.3.json Linux v6.12 data."""
+    """Keep docs/assets/bench-linux.svg updated from the suite JSON's Linux v6.12 data."""
     W = 920
     c = SUITE["corpora"]["linux"]
     qmap = {q["query"]: q for q in c["text"]}
@@ -454,8 +454,8 @@ def make_bench_linux_compat() -> str:
             b.append(t(left + bw + 6, by + 11, txt, "ink2 num", 11))
         sp = base / trust
         b.append(t(W - 28, y + 30, f"{sp:.0f}× faster" if sp >= 10 else f"{sp:.1f}× faster", "cgood num", 13, anchor="end", weight=700))
-    b.append(t(28, H - 16, "Data: bench/results/suite-0.2.3.json · Reproduce: python3 bench/suite.py", "mut", 11.5))
-    return svg(W, H, "en", "Linux v6.12 benchmark", "Benchmark on Linux v6.12 from suite-0.2.3.json.", b)
+    b.append(t(28, H - 16, f"Data: bench/results/{SUITE_FILE} · Reproduce: python3 bench/suite.py", "mut", 11.5))
+    return svg(W, H, "en", "Linux v6.12 benchmark", f"Benchmark on Linux v6.12 from {SUITE_FILE}.", b)
 
 
 # ---------------------------------------------------------------------------
@@ -901,9 +901,9 @@ def make_index_footprint(lang: str) -> str:
             b.append(t(cx + lw + 5, y + 25.5, fmt_fn(lv), "cblue num", 10.5, weight=650))
 
     footer = (
-        "비교 기준: lancet LANCET05 인덱스 (문서 단위) vs zoekt-index (위치 인덱스 · 2 MB 파일 제한) · 데이터: suite-0.2.3.json"
+        f"비교 기준: lancet LANCET05 인덱스 (문서 단위) vs zoekt-index (위치 인덱스 · 2 MB 파일 제한) · 데이터: {SUITE_FILE}"
         if ko
-        else "Comparison: lancet LANCET05 document-level trigram index vs zoekt-index (positional · 2 MB file cap) · Data: suite-0.2.3.json"
+        else f"Comparison: lancet LANCET05 document-level trigram index vs zoekt-index (positional · 2 MB file cap) · Data: {SUITE_FILE}"
     )
     b.append(t(28, H - 14, footer, "mut", 11))
     return svg(W, H, lang, title, subtitle, b)
@@ -967,7 +967,10 @@ def make_workload_profile(lang: str) -> str:
     ]
     t_left, t_right = 216.0, 212.0
     t_pw = W - t_left - t_right
-    t_lo, t_hi = 0.5, 1000.0
+    t_lo = 0.5
+    # Axis grows to the next power of ten so no bar is clipped at the edge.
+    t_max = max(q["ms"]["rg"]["median"] / q["ms"][m]["median"] for q in llvm_q.values() for m in ("lancet rg", "lancet rg --trust-index"))
+    t_hi = max(1000.0, 10.0 ** math.ceil(math.log10(t_max)))
 
     def tx(sp: float) -> float:
         cl = max(t_lo, min(t_hi, sp))
@@ -977,7 +980,7 @@ def make_workload_profile(lang: str) -> str:
     t_rh = 28.0
     t_bot = t_y0 + len(q_order) * t_rh
 
-    for mult, lab in ((0.5, "0.5×"), (1, "1× (rg)"), (10, "10×"), (100, "100×"), (1000, "1000×")):
+    for mult, lab in ((0.5, "0.5×"), (1, "1× (rg)")) + tuple((10**k, f"{10**k}×") for k in range(1, round(math.log10(t_hi)) + 1)):
         gx = tx(mult)
         if mult == 1:
             b.append(f'<line class="axis" x1="{gx:.1f}" y1="{t_y0 - 4}" x2="{gx:.1f}" y2="{t_bot}" stroke-width="1.2" stroke-dasharray="4 3"/>')
@@ -1047,7 +1050,11 @@ def make_workload_profile(lang: str) -> str:
     )
     a_left, a_right = 276.0, 198.0
     a_pw = W - a_left - a_right
-    a_lo, a_hi = 0.4, 5.0
+    a_lo = 0.4
+    a_hi = float(max(5, math.ceil(max(
+        SUITE["corpora"][k]["ast"][i]["ms"]["ast-grep"]["median"] / SUITE["corpora"][k]["ast"][i]["ms"]["lancet ast"]["median"]
+        for k in CORPUS_ORDER for i in (0, 1)
+    ))))
 
     def ax(sp: float) -> float:
         cl = max(a_lo, min(a_hi, sp))
@@ -1057,7 +1064,7 @@ def make_workload_profile(lang: str) -> str:
     a_rh = 25.0
     a_bot = a_y0 + len(ast_rows) * a_rh
 
-    for mult, lab in ((0.5, "0.5×"), (1, "1× (ast-grep)"), (2, "2×"), (3, "3×"), (4, "4×"), (5, "5×")):
+    for mult, lab in ((0.5, "0.5×"), (1, "1× (ast-grep)")) + tuple((m, f"{m}×") for m in range(2, int(a_hi) + 1)):
         gx = ax(mult)
         if mult == 1:
             b.append(f'<line class="axis" x1="{gx:.1f}" y1="{a_y0 - 4}" x2="{gx:.1f}" y2="{a_bot}" stroke-width="1.2" stroke-dasharray="4 3"/>')
@@ -1100,9 +1107,9 @@ def make_workload_profile(lang: str) -> str:
         )
 
     footer = (
-        "1× 점선 오른쪽은 lancet이 더 빠름, 왼쪽은 기준 도구가 더 빠름 · 데이터: bench/results/suite-0.2.3.json"
+        f"1× 점선 오른쪽은 lancet이 더 빠름, 왼쪽은 기준 도구가 더 빠름 · 데이터: bench/results/{SUITE_FILE}"
         if ko
-        else "Right of the 1× dashed line = lancet is faster; left = baseline is faster · Data: bench/results/suite-0.2.3.json"
+        else f"Right of the 1× dashed line = lancet is faster; left = baseline is faster · Data: bench/results/{SUITE_FILE}"
     )
     b.append(t(28, H - 14, footer, "mut", 11.5))
     return svg(W, H, lang, title, subtitle, b)
@@ -1202,7 +1209,7 @@ def make_lifecycle(lang: str) -> str:
         b.append(t(x0 + 4, 256, v, "ink num", 18.5, weight=700))
         b.append(t(x0 + 4, 276, lab, "ink2", 11.5))
 
-    b.append(t(W - 28, H - 14, f"Linux {c['tag']} · {c['files']:,} {'파일' if ko else 'files'} · suite-0.2.3.json", "mut", 11, anchor="end"))
+    b.append(t(W - 28, H - 14, f"Linux {c['tag']} · {c['files']:,} {'파일' if ko else 'files'} · {SUITE_FILE}", "mut", 11, anchor="end"))
     return svg(W, H, lang, title, subtitle, b)
 
 

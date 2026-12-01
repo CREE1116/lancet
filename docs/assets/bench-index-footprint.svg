@@ -176,5 +176,5 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text x="722.3" y="453.5" class="ink2 num" font-size="10.5" text-anchor="start">488 MB</text>
 <rect class="auto" x="674.0" y="458" width="11.5" height="11" rx="2.5"/>
 <text x="690.5" y="467.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">130 MB</text>
-<text x="28.0" y="508.0" class="mut" font-size="11" text-anchor="start">Comparison: lancet LANCET05 document-level trigram index vs zoekt-index (positional · 2 MB file cap) · Data: suite-0.2.3.json</text>
+<text x="28.0" y="508.0" class="mut" font-size="11" text-anchor="start">Comparison: lancet LANCET05 document-level trigram index vs zoekt-index (positional · 2 MB file cap) · Data: suite-linux.json</text>
 </svg>
