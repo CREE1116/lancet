@@ -29,7 +29,7 @@ jobs:
         run: |
           if command -v apk >/dev/null; then apk add --no-cache curl tar
           else apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates >/dev/null; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install
         run: LANCET_INSTALL_DIR="$PWD/bin" sh install.sh
       - name: Smoke test
@@ -42,7 +42,7 @@ jobs:
     name: install.ps1 (windows)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install
         shell: pwsh
         run: |
@@ -58,7 +58,7 @@ jobs:
     name: musl vs gnu speed (ubuntu-x86_64)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install both builds
         run: |
           LANCET_LIBC=gnu LANCET_INSTALL_DIR="$PWD/gnu" sh install.sh
