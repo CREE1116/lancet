@@ -3379,3 +3379,24 @@ fn ast_auto_parses_on_walker_threads_and_still_equals_a_scan() {
         assert!(!auto.iter().any(|f| f.ends_with("gone.rs")));
     }
 }
+
+#[test]
+fn ast_short_literal_prunes_subtrees_without_losing_matches() {
+    // `if` is too short for the index but still prunes the walk: subtrees without
+    // it are skipped, the nested and the macro-wrapped `if` are still found.
+    let dir = TempDir::new().unwrap();
+    fs::write(
+        dir.path().join("a.c"),
+        "int f(int a) {\n  int x = a + 1;\n  if (a) {\n    g(x);\n    if (x) { return 1; }\n  }\n  do { if (a) { h(); } } while (0);\n  return 0;\n}\n",
+    )
+    .unwrap();
+    fs::write(dir.path().join("b.c"), "int k(void) { return 2; }\n").unwrap();
+    let mut o = AstOptions::new("if ($C) { $$$B }", dir.path());
+    o.lang = Some("c".into());
+    o.index = IndexMode::Off;
+    let res = search_ast(&o);
+    assert_eq!(res.matched, 3);
+    assert!(res.stats.trigram_literals.is_empty());
+    let starts: Vec<_> = res.matches.iter().map(|m| m.start_line).collect();
+    assert_eq!(starts, [3, 5, 7]);
+}
