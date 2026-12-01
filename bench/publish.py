@@ -35,8 +35,10 @@ FILES = [
     "docs/lancet-design.md", "docs/lancet-design.ko.md",
     "docs/site/en/concepts/benchmarks.md", "docs/site/ko/concepts/benchmarks.md",
     "docs/site/en/guides/ast.md", "docs/site/ko/guides/ast.md",
-    "site/index.html",
+    "site/index.html", "site/ko/index.html",
 ]
+SITE_JS = "site/assets/site.js"
+SITE_LANG = {"TS": "TypeScript", "C/Py": "C / Python"}
 LIT = ["rare literal", "common identifier", "ignore case", "word", "regex with literal", "no hit", "count -c"]
 LABELS = {
     "linux": ("Linux v6.12", "C"), "llvm": ("LLVM 19.1", "C++"), "rust": ("rust 1.83", "Rust"),
@@ -131,7 +133,8 @@ def fmt(v, ko: bool) -> str:
         x, v = "%", v[1:]
     if len(v) == 3:
         lo, hi, d = v
-        return f"{lo:.{d}f}{dash}{hi:.{d}f}{x}"
+        a, b = f"{lo:.{d}f}", f"{hi:.{d}f}"
+        return f"{a}{x}" if a == b else f"{a}{dash}{b}{x}"
     val, d = v
     return f"{val:.{d}f}{x}"
 
@@ -175,6 +178,16 @@ def render(text: str, f: dict, ko: bool) -> str:
     return MARK.sub(repl, text)
 
 
+def site_rows(f: dict) -> str:
+    rows = []
+    for r in f["_rows"]:
+        (al, ah, _), (tl, th, _) = r["auto"], r["trust"]
+        lang = SITE_LANG.get(r["name"][1], r["name"][1])
+        rows.append(f"    ['{r['name'][0]}', '{lang}', {r['files'].replace(',', '')}, '{r['li'][0]} · {r['li'][1]}', "
+                    f"[{al:.1f}, {ah:.1f}], [{tl:.0f}, {th:.0f}], '{fmt(r['ast'], False)}'],")
+    return "\n".join(rows)
+
+
 def main() -> None:
     args = [a for a in sys.argv[1:] if a != "--check"]
     check = "--check" in sys.argv
@@ -189,6 +202,13 @@ def main() -> None:
             changed.append(rel)
             if not check:
                 p.write_text(new, encoding="utf-8")
+    js = ROOT / SITE_JS
+    old = js.read_text(encoding="utf-8")
+    new = re.sub(r"/\*b:site_rows\*/\n.*?\n  /\*/b\*/", lambda m: "/*b:site_rows*/\n" + site_rows(f) + "\n  /*/b*/", old, flags=re.S)
+    if new != old:
+        changed.append(SITE_JS)
+        if not check:
+            js.write_text(new, encoding="utf-8")
     print(("would change: " if check else "updated: ") + (", ".join(changed) or "nothing"))
     sys.exit(1 if check and changed else 0)
 

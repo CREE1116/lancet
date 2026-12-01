@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lancet — find, read and change code at index speed</title>
+<title>lancet — search that never goes stale, edits that commit like a database</title>
 <meta name="description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 27 languages, exact reads, and rev-guarded edits that never overwrite another agent.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ko_KR">
 <meta property="og:url" content="https://cree1116.github.io/lancet/">
-<meta property="og:title" content="lancet — find, read and change code at index speed">
+<meta property="og:title" content="lancet — search that never goes stale, edits that commit like a database">
 <meta property="og:description" content="One Rust binary for AI coding agents: ripgrep-compatible search on a trigram index, Tree-sitter AST search and rewrite in 27 languages, exact reads, and rev-guarded edits.">
 <meta property="og:image" content="https://cree1116.github.io/lancet/assets/og-image.png?v=2">
 <meta property="og:image:type" content="image/png">
@@ -78,8 +78,8 @@
   <div class="wrap">
     <div>
       <div class="eyebrow">Search · read · edit — for AI coding agents</div>
-      <h1>Find, read and change code at <em>index speed</em>.</h1>
-      <p class="lede">One Rust binary replaces the <code>rg</code> + <code>fd</code> + <code>ast-grep</code> + <code>cat</code> + <code>sed</code> chain. Every step shares one index and one coordinate system, results are always fresh, and edits from two agents never silently overwrite each other.</p>
+      <h1>Search that never goes stale.<br>Edits that <em>commit like a database</em>.</h1>
+      <p class="lede">One Rust binary for the <code>rg</code> + <code>fd</code> + <code>ast-grep</code> + <code>cat</code> + <code>sed</code> chain, with the same flags and output. The index skips files that can't match and re-reads the ones changed since indexing, so the answer matches ripgrep byte for byte. Writes are revision-checked, all-or-nothing, and refused if they would break the code.</p>
       <div class="badges">
         <span class="badge">ripgrep-compatible output, byte for byte</span>
         <span class="badge">27 Tree-sitter languages</span>
@@ -113,7 +113,7 @@
     <div class="stats">
       <div class="stat"><b>0 / 800</b><span>updates lost</span><p>Four agents doing read → change → write back on the same files. With no lock or version check, 600 were lost. The same workflow with lancet's <code>--rev</code> check lost none: the loser gets <code>conflict</code> and retries.</p></div>
       <div class="stat"><b>300 / 300</b><span>parity cases</span><p><code>lancet rg</code> and <code>lancet fd</code> print exactly what ripgrep and fd print (167 + 133 cases, in CI). The flags your model already knows just work.</p></div>
-      <div class="stat"><b><!--b:rare_auto_head-->2–2×<!--/b--></b><span>faster than ripgrep</span><p>On Linux and LLVM, and never stale: files changed since indexing are scanned live. The same search with <code>--trust-index</code>: <!--b:rare_trust_head-->16–68×<!--/b-->.</p></div>
+      <div class="stat"><b><!--b:rare_auto_head-->2×<!--/b--></b><span>faster than ripgrep</span><p>On Linux and LLVM, and never stale: files changed since indexing are scanned live. The same search with <code>--trust-index</code>: <!--b:rare_trust_head-->16–68×<!--/b-->.</p></div>
       <div class="stat"><b>40 / 40</b><span>reads on the right line</span><p>Search a <code>.docx</code> with <code>rga</code>, read the hit's line with <code>pandoc</code>: 0 of 40 reads held the hit, because the two tools extract text differently. lancet's search and read share one extraction.</p></div>
     </div>
     <h3 class="sub-h">Tool chains fail between the steps</h3>

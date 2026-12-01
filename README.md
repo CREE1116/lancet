@@ -1,8 +1,10 @@
 <div align="center">
 
+<img src="docs/assets/logo.svg" width="88" height="88" alt="">
+
 # Lancet
 
-**Find, read, and change code and documents — on one coordinate system, at index speed.**
+**Search with an index that never goes stale. Edit files the way a database commits rows.**
 
 [![CI](https://github.com/CREE1116/lancet/actions/workflows/ci.yml/badge.svg)](https://github.com/CREE1116/lancet/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
@@ -19,7 +21,21 @@
   <img src="docs/assets/bench-suite.svg" width="100%" alt="Rare-literal search time across 8 codebases and 7 languages: lancet in always-fresh auto mode and with --trust-index against ripgrep, with output byte-identical to ripgrep.">
 </p>
 
-Lancet is one Rust binary for AI coding agents and the people working beside them. It replaces the `rg` + `fd` + `ast-grep` + `cat` + `sed` + `patch` chain, and every step shares one index and one set of line numbers: find files, search text and syntax, read exact ranges and symbols, and edit — in source code, PDFs, spreadsheets, Korean HWP documents and archives alike.
+Lancet is one Rust binary for AI coding agents and the people working beside them. It replaces the `rg` + `fd` + `ast-grep` + `cat` + `sed` + `patch` chain with the same arguments and the same output, and adds three things that chain can't give you:
+
+**1. A dial between a full scan and an index, set to the middle.**
+
+| ◀ full scan · `--no-index` | **auto** (default) | index only · `--trust-index` ▶ |
+|---|---|---|
+| Like ripgrep: reads every file, always right | The index skips files that can't match; files changed since indexing are re-read, so the output is byte-identical to ripgrep's | Like zoekt: fastest, but stale right after an edit |
+
+One command, one output format; move to either end with a flag when you need to. Stale results are never the default: skipping the freshness check is a choice you make by name.
+
+**2. Edits that commit like database transactions.** `read` gives every file a `rev` (a hash of its bytes). `edit`, `write`, `patch`, `rename` and `ast --apply` write only if the file still has that rev, under a file lock: optimistic concurrency, so two agents can't silently overwrite each other (the loser gets `conflict` and retries). A change to several files lands in all of them or none, with rollback. Nothing is written until `--apply`; before that you get the diff.
+
+**3. Mistakes are refused, not written.** An `--old-string` that matches twice is refused instead of guessed. A change that adds a syntax error is refused. `rename` re-resolves scopes in 17 languages and leaves comments and strings alone, and an AST rewrite never deletes a comment. Several edits to one file all use its original line numbers, so the second edit can't land on a shifted line. Documents and binaries are read-only.
+
+It all works on source code, PDFs, spreadsheets, Korean HWP documents and archives alike, on one set of line numbers.
 
 ## Install
 
@@ -54,16 +70,16 @@ Agents chain tools, and the failures happen *between* them. Each number below is
 |---|---|
 | **0 / 800 updates lost** | Four agents doing read → change → write back on the same files. With no lock or version check, 600 of 800 updates were lost. The same workflow with lancet's `--rev` check lost none: the loser gets `conflict` and retries. |
 | **300 / 300 parity cases** | `lancet rg` and `lancet fd` against ripgrep 16 and fd 10.5 in CI (167 + 133 cases): same output, same exit codes. The flags a model already knows just work. |
-| **<!--b:rare_auto_head-->2–2×<!--/b--> faster than ripgrep** | Rare-literal searches on Linux and LLVM in the default auto mode (<!--b:rare_auto_linux-->2.1×<!--/b--> and <!--b:rare_auto_llvm-->2.1×<!--/b-->), which still re-reads every file changed since indexing, so results equal a full scan. The same search with `--trust-index`, which skips that check: <!--b:rare_trust_linux-->16×<!--/b--> and <!--b:rare_trust_llvm-->68×<!--/b--> (<!--b:nohit_trust_linux-->143×<!--/b--> and <!--b:nohit_trust_llvm-->245×<!--/b--> for a literal with no hits). A regex with no literal to look up runs at ripgrep's speed. |
+| **<!--b:rare_auto_head-->2×<!--/b--> faster than ripgrep** | Rare-literal searches on Linux and LLVM in the default auto mode (<!--b:rare_auto_linux-->2.1×<!--/b--> and <!--b:rare_auto_llvm-->2.1×<!--/b-->), which still re-reads every file changed since indexing, so results equal a full scan. The same search with `--trust-index`, which skips that check: <!--b:rare_trust_linux-->16×<!--/b--> and <!--b:rare_trust_llvm-->68×<!--/b--> (<!--b:nohit_trust_linux-->143×<!--/b--> and <!--b:nohit_trust_llvm-->245×<!--/b--> for a literal with no hits). A regex with no literal to look up runs at ripgrep's speed. |
 | **40 / 40 reads on the right line** | Searching a `.docx` with `rga`, then reading the hit's line with `pandoc`: 0 of 40 reads held the hit, because the two tools extract text differently. lancet's search and read share one extraction. |
 
 The full case, with the multi-agent protocol, file identity and the critiques we took seriously: **[docs/why-one-tool.md](./docs/why-one-tool.md)**.
 
 ## How it works, in three lines
 
-- **The index only decides which files not to open.** Every candidate is checked by the same code a full scan uses, so results are identical to a scan. Files edited since indexing are found by `(mtime, size, ctime, inode)` and re-read — no watcher daemon. ([What that check can miss](./docs/how-it-works.md#what-the-freshness-check-can-miss).)
+- **The index only decides which files not to open.** Every candidate is checked by the same code a full scan uses. Files edited since indexing are found by `(mtime, size, ctime, inode)` and re-read, with no watcher daemon. ([What that check can miss](./docs/how-it-works.md#what-the-freshness-check-can-miss).)
 - **One coordinate system.** A hit on line 42 is line 42 in `read` and `edit`, even inside a PDF, spreadsheet or `archive.zip!entry`. `read --symbol`, `outline`, `refs` and `ast` share the same Tree-sitter spans.
-- **Every write is a compare-and-swap.** `read` reports a `rev` (a hash of the bytes); `edit`, `ast --apply` and `patch` write only if the file still has it, under a file lock, and refuse edits that add syntax errors.
+- **One write path.** Every command that writes goes through the same core: revision check, lock, syntax check, all-or-nothing commit.
 
 Index format, compaction, AST prefiltering and the full benchmark tables: [docs/how-it-works.md](./docs/how-it-works.md) and [docs/benchmarks.md](./docs/benchmarks.md).
 
