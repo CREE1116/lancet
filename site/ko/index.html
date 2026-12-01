@@ -321,6 +321,18 @@
       </details>
     </div>
     <p class="honest"><b>같은 조건끼리 비교했습니다.</b> auto 모드는 결과가 항상 전체 스캔과 같아서 ripgrep, fd, ast-grep과 비교하고, <code>--trust-index</code>는 zoekt처럼 인덱스만 보고 답합니다. 찾을 리터럴이 없으면 인덱스로 거를 게 없어서, 정규식은 ripgrep과 같은 속도, 리터럴 없는 AST 패턴은 ast-grep과 비슷한 속도입니다. <a href="docs/concepts/benchmarks.html">벤치마크·경쟁 비교 →</a> · <a href="https://github.com/CREE1116/lancet/blob/main/bench/results/SUITE.md">전체 표 →</a></p>
+    <h3 class="sub-h">에이전트 32개가 한 디렉토리에서</h3>
+    <table class="cmp">
+      <thead><tr><th>Django, 20초, 4 vCPU Linux 러너</th><th>lancet</th><th><code>rg</code> + 단순 읽기·쓰기</th></tr></thead>
+      <tbody>
+        <tr><td>검색 중앙값</td><td><b class="good">483 ms</b></td><td>974 ms</td></tr>
+        <tr><td>초당 작업 수</td><td><b class="good">58</b></td><td>40</td></tr>
+        <tr><td>유실된 편집</td><td><b class="good">0</b> / 241</td><td><b class="bad">14</b> / 164</td></tr>
+        <tr><td>방금 쓴 내용을 못 찾은 검색</td><td>0</td><td>0</td></tr>
+        <tr><td>메모리 사용량 (에이전트 전체)</td><td>114 MiB</td><td>150 MiB</td></tr>
+      </tbody>
+    </table>
+    <p class="note">모델 없이 프로세스로 흉내 낸 에이전트가 검색·읽기·편집을 하고, 편집 직후 방금 쓴 내용을 검색합니다. <a href="https://github.com/CREE1116/lancet/blob/main/bench/concurrency.py"><code>bench/concurrency.py</code></a> · <a href="https://github.com/CREE1116/lancet/actions/runs/46720661887">실행 기록</a></p>
   </div>
 </section>
 
@@ -331,7 +343,7 @@
     <div class="qs">
       <div class="code">
         <h4>터미널</h4>
-<pre><span class="c"># 선택: 인덱스는 한 번만 만들면 이후엔 알아서 따라옵니다</span>
+<pre><span class="c"># 선택: 인덱스는 한 번만 만들면 됩니다. 다시 안 돌려도 결과는 항상 최신</span>
 lancet index .
 
 lancet fd --tree --dirs --max-depth 2 .

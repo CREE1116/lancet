@@ -321,6 +321,18 @@
       </details>
     </div>
     <p class="honest"><b>Compared like with like:</b> auto mode keeps results equal to a full scan, so it is measured against ripgrep, fd and ast-grep; <code>--trust-index</code> answers from the index alone, like zoekt. With no literal to look up, the index can't narrow anything: regexes run at ripgrep's speed and literal-free AST patterns at about ast-grep's. <a href="docs/concepts/benchmarks.html">Benchmarks &amp; competitor tradeoffs →</a> · <a href="https://github.com/CREE1116/lancet/blob/main/bench/results/SUITE.md">Full tables →</a></p>
+    <h3 class="sub-h">32 agents on one directory</h3>
+    <table class="cmp">
+      <thead><tr><th>Django, 20 s, 4-vCPU Linux runner</th><th>lancet</th><th><code>rg</code> + plain read/write</th></tr></thead>
+      <tbody>
+        <tr><td>Search, median</td><td><b class="good">483 ms</b></td><td>974 ms</td></tr>
+        <tr><td>Operations per second</td><td><b class="good">58</b></td><td>40</td></tr>
+        <tr><td>Edits lost</td><td><b class="good">0</b> of 241</td><td><b class="bad">14</b> of 164</td></tr>
+        <tr><td>Searches missing a write made a moment ago</td><td>0</td><td>0</td></tr>
+        <tr><td>Memory in use, all agents</td><td>114 MiB</td><td>150 MiB</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Simulated agents (processes, no model) search, read and edit, then search for what they just wrote. <a href="https://github.com/CREE1116/lancet/blob/main/bench/concurrency.py"><code>bench/concurrency.py</code></a> · <a href="https://github.com/CREE1116/lancet/actions/runs/46720661887">run</a></p>
   </div>
 </section>
 
@@ -331,7 +343,7 @@
     <div class="qs">
       <div class="code">
         <h4>terminal</h4>
-<pre><span class="c"># optional: build the index once (it updates itself afterwards)</span>
+<pre><span class="c"># optional: build the index once; results stay current without re-running it</span>
 lancet index .
 
 lancet fd --tree --dirs --max-depth 2 .

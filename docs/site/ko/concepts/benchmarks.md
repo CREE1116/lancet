@@ -31,6 +31,20 @@ source: "https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.
 
 <!--/b-->
 
+## 에이전트 32개가 한 디렉토리에서 {#concurrency}
+
+모델 없이 프로세스로 흉내 낸 에이전트들이 Django 저장소 하나를 20초 동안 검색하고, 읽고, 고치며, 편집할 때마다 방금 쓴 내용을 검색합니다. GitHub의 4 vCPU Linux 러너에서 잰 값입니다([`bench/concurrency.py`](https://github.com/CREE1116/lancet/blob/main/bench/concurrency.py), [실행 기록](https://github.com/CREE1116/lancet/actions/runs/46720661887)). 작업 비율(희귀 리터럴 검색 40%, 흔한 식별자 개수 15%, 범위 읽기 25%, 편집 20%)은 가정입니다.
+
+| 에이전트 32개 | lancet | `rg` + 단순 읽기·쓰기 |
+| --- | ---: | ---: |
+| 검색 중앙값 | 483 ms | 974 ms |
+| 초당 작업 수 | 58 | 40 |
+| 유실된 편집 | **0** / 241 (충돌 190번 감지 후 재시도) | **14** / 164 |
+| 방금 쓴 내용을 못 찾은 검색 | 0 | 0 |
+| 메모리 사용량 (에이전트 전체) | 114 MiB | 150 MiB |
+
+Linux 커널(파일 6만 개)에서는 에이전트 32개일 때 검색 중앙값이 4.7초, ripgrep은 9.9초입니다. 모든 질의가 여전히 모든 파일의 변경 여부를 확인하므로 어느 쪽이든 코어 4개가 포화됩니다. `--trust-index`는 같은 곳에서 0.3초에 답하지만 인덱스 뒤에 쓴 내용은 전부 놓칩니다.
+
 ## 인덱스·에이전트 도구 비교 (COMPETITORS.md) {#competitors}
 
 재현 스크립트: [`bench/competitors_agents.py`](https://github.com/CREE1116/lancet/blob/main/bench/competitors_agents.py) ([전체 원시 표](https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.md)).
