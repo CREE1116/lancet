@@ -8,12 +8,23 @@ The user can start this with one line:
 
 ## 1. Check lancet
 
+Your shell may not have the user's full `PATH` (agents started from a GUI often miss `/opt/homebrew/bin` and `~/.cargo/bin`), so look in the usual places before deciding lancet is missing:
+
+```bash
+command -v lancet; ls /opt/homebrew/bin/lancet /usr/local/bin/lancet ~/.local/bin/lancet ~/.cargo/bin/lancet 2>/dev/null
+brew list --versions lancet 2>/dev/null
+```
+
+Use the copy you find (by its full path if it isn't on your `PATH`) and check it:
+
 ```bash
 lancet --version
 lancet agents --help
 ```
 
-You need lancet 0.2.5 or newer (0.2.6 or newer for Antigravity). If `lancet` is missing, ask the user before installing it, then use one of:
+You need lancet 0.2.5 or newer (0.2.6 or newer for Antigravity).
+- **Found, but too old:** update it the way it was installed. Use `brew upgrade lancet` if `brew list` shows it; otherwise rerun the installer below. Don't install a second copy: an older one earlier on `PATH` hides the new one.
+- **Not found anywhere:** ask the user before installing it, then use one of the commands below. On macOS or Linux, prefer Homebrew when `brew` exists.
 
 ```bash
 brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install lancet
