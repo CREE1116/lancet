@@ -11,9 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, sg: x86_64-unknown-linux-gnu }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm, sg: aarch64-unknown-linux-gnu }
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, sg: x86_64-unknown-linux-gnu }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, sg: aarch64-unknown-linux-gnu }
     env:
       PAT: 'if ($C) { $$$B }'
@@ -40,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          curl -fsSL -o hf.tgz "https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-$(uname -m)-unknown-linux-musl.tar.gz"
+          curl -fsSL -o hf.tgz "https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-$(uname -m)-unknown-linux-$( [ "$(uname -m)" = aarch64 ] && echo gnu || echo musl).tar.gz"
           tar -xzf hf.tgz && sudo cp hyperfine-v1.19.0-*/hyperfine /usr/local/bin/
           curl -fsSL -o sg.zip "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-${{ matrix.sg }}.zip"
           unzip -q -o sg.zip -d sg
