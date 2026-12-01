@@ -35,6 +35,20 @@
 
 Measured <!--b:date-->2026-12-01<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b--> (warm cache, median of 5 `hyperfine -N` runs; 3 for AST). [`bench.yml`](../.github/workflows/bench.yml) reruns the suite on every release and [`bench/publish.py`](../bench/publish.py) rewrites these numbers from it; shared runners are noisy, so read the ratios rather than the times.
 
+## 32 agents on one directory
+
+Simulated agents (processes, no model) search, read and edit one Django checkout for 20 s on GitHub's 4-vCPU Linux runner, and after each edit search for what they just wrote ([`bench/concurrency.py`](https://github.com/CREE1116/lancet/blob/main/bench/concurrency.py), [run](https://github.com/CREE1116/lancet/actions/runs/46720661887)). The op mix (40% rare-literal search, 15% common-identifier count, 25% range read, 20% edit) is an assumption.
+
+| 32 agents | lancet | `rg` + plain read/write |
+| --- | ---: | ---: |
+| Search, median | 483 ms | 974 ms |
+| Operations per second | 58 | 40 |
+| Edits lost | **0** of 241 (190 conflicts caught and retried) | **14** of 164 |
+| Searches missing a write made a moment ago | 0 | 0 |
+| Memory in use, all agents | 114 MiB | 150 MiB |
+
+On the Linux kernel tree (60k files) the median search at 32 agents is 4.7 s against ripgrep's 9.9 s: four cores are saturated either way, since every query still checks every file for changes. `--trust-index` answers in 0.3 s there but misses every write made since indexing.
+
 <details>
 <summary><b>Crate-source corpus (28,352 files, 452.6 MiB) — search, discovery, AST, documents</b></summary>
 
