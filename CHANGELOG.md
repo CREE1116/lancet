@@ -1,11 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.5 — 2026-12-01
 
 ### Agents
 
 - **`lancet agents`: agents use lancet without being told to.** `lancet agents install` adds a hook to Claude Code and Codex that runs the agent's own `rg` / `fd` commands as `lancet rg` / `lancet fd` (same flags and output). It only rewrites plain calls, optionally piped into read-only filters. Anything else, and any hook failure, runs unchanged. `lancet agents on|off|strict` switches every agent at once through a state file, without editing agent configs; `strict` also refuses Claude Code's Grep and Glob with a pointer to lancet. The skill takes `/lancet on|off`.
 - `docs/agent-setup.md`: instructions an agent can follow to set lancet up for itself, including agents without a hook adapter yet.
+
+### Project
+
+- Issue and PR templates, CONTRIBUTING, SECURITY (private vulnerability reporting) and CODE_OF_CONDUCT.
+- `bench.yml` now starts on a `v*` tag push: the release event it waited for is created with `GITHUB_TOKEN`, which never triggers other workflows, so 0.2.4 ran no benchmark.
 
 ## 0.2.4 — 2026-12-01
 
