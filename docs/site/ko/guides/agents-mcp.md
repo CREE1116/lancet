@@ -14,7 +14,7 @@ AI 코딩 에이전트는 셸 CLI, 의존성 없는 내장 stdio **Model Context
 
 | 플래그 | 기본값 | 정확한 동작 |
 | --- | --- | --- |
-| `--root <DIR>` | `.` | 명령을 실행할 디렉터리. 상대 경로의 기준입니다 (chroot/샌드박스가 **아님**; CLI처럼 절대 경로나 `..` 경로도 허용됨) |
+| `--root <DIR>` | 클라이언트의 작업 폴더, 없으면 `.` | 명령을 실행할 디렉터리. 상대 경로의 기준입니다. `--root`를 주지 않으면 클라이언트에게 작업 폴더를 물어(MCP `roots`) 첫 번째 것을 쓰고, roots를 알려 주지 않는 클라이언트에서는 서버가 시작된 디렉터리를 씁니다. chroot/샌드박스가 **아님**: CLI처럼 절대 경로나 `..` 경로도 허용됨 |
 | `--read-only` | `false` | 쓰는 명령을 거절: `edit`, `write`, `patch`, `rename`, `index` (`index --status` 제외), 그리고 `--apply`가 들어간 모든 호출 |
 | `--trust-index` | `false` | 검색(`rg`, `fd`, `ast`, `refs`)이 인덱스 모드를 직접 정하지 않으면 `--trust-index`를 붙임 |
 | `-j, --threads <NUM>` | CPU 코어 수 | 같은 검색들에 `-j NUM`을 붙임(직접 지정하지 않은 경우) |
@@ -70,7 +70,7 @@ claude mcp add --transport stdio lancet -- lancet mcp --root . --read-only
 
 ### Claude Desktop / Windsurf / Antigravity {#desktop-agy}
 
-데스크톱 클라이언트가 저장소 루트를 CWD로 두지 않고 실행한다면 `--root`에 절대 경로를 넘기세요:
+MCP roots를 알려 주는 클라이언트(예: Antigravity)는 `--root`가 필요 없습니다. roots를 알려 주지 않고 저장소 밖에서 실행하는 데스크톱 클라이언트라면 `--root`에 절대 경로를 넘기세요:
 
 ```json title="JSON"
 {

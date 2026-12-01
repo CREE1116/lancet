@@ -57,6 +57,9 @@ pub struct McpConfig {
     pub threads: Option<usize>,
     /// The `lancet` binary to run (defaults to the running executable).
     pub exe: PathBuf,
+    /// No `--root` was given: ask the client for its workspace (MCP `roots/list`)
+    /// and use the first root, since clients often start servers elsewhere.
+    pub root_from_client: bool,
 }
 
 impl McpConfig {
@@ -67,6 +70,7 @@ impl McpConfig {
             trust_index: false,
             threads: None,
             exe: std::env::current_exe().unwrap_or_else(|_| PathBuf::from("lancet")),
+            root_from_client: false,
         }
     }
 }
@@ -83,8 +87,13 @@ pub fn serve_stdio(cfg: McpConfig) -> io::Result<()> {
 }
 
 /// Serve MCP JSON-RPC 2.0 requests over arbitrary buffered streams.
-pub fn serve<R: BufRead, W: Write>(mut reader: R, mut writer: W, cfg: McpConfig) -> io::Result<()> {
+pub fn serve<R: BufRead, W: Write>(
+    mut reader: R,
+    mut writer: W,
+    mut cfg: McpConfig,
+) -> io::Result<()> {
     let mut line = String::new();
+    let mut client_has_roots = false;
     loop {
         line.clear();
         if reader.read_line(&mut line)? == 0 {
@@ -94,17 +103,77 @@ pub fn serve<R: BufRead, W: Write>(mut reader: R, mut writer: W, cfg: McpConfig)
         if trimmed.is_empty() {
             continue;
         }
-        let reply = match serde_json::from_str::<Value>(trimmed) {
-            Ok(req) => handle_message(&req, &cfg),
-            Err(e) => Some(rpc_error(Value::Null, -32700, &format!("parse error: {e}"))),
+        let req = match serde_json::from_str::<Value>(trimmed) {
+            Ok(req) => req,
+            Err(e) => {
+                let err = rpc_error(Value::Null, -32700, &format!("parse error: {e}"));
+                write_msg(&mut writer, &err)?;
+                continue;
+            }
         };
-        if let Some(reply) = reply {
-            serde_json::to_writer(&mut writer, &reply).map_err(io::Error::other)?;
-            writer.write_all(b"\n")?;
-            writer.flush()?;
+        let method = req.get("method").and_then(Value::as_str);
+        // A response to our own request (roots/list) carries no method.
+        if method.is_none() && req.get("id") == Some(&json!(ROOTS_REQUEST_ID)) {
+            if let Some(root) = first_root(&req) {
+                cfg.root = root;
+            }
+            continue;
+        }
+        if method == Some("initialize") {
+            client_has_roots = req.pointer("/params/capabilities/roots").is_some();
+        }
+        if let Some(reply) = handle_message(&req, &cfg) {
+            write_msg(&mut writer, &reply)?;
+        }
+        let ask = matches!(
+            method,
+            Some("notifications/initialized" | "notifications/roots/list_changed")
+        );
+        if ask && cfg.root_from_client && client_has_roots {
+            let ask = json!({ "jsonrpc": "2.0", "id": ROOTS_REQUEST_ID, "method": "roots/list" });
+            write_msg(&mut writer, &ask)?;
         }
     }
     Ok(())
+}
+
+const ROOTS_REQUEST_ID: &str = "lancet-roots";
+
+fn write_msg<W: Write>(writer: &mut W, msg: &Value) -> io::Result<()> {
+    serde_json::to_writer(&mut *writer, msg).map_err(io::Error::other)?;
+    writer.write_all(b"\n")?;
+    writer.flush()
+}
+
+/// The first `file://` root of a roots/list response, as a local directory.
+// shortcut: several workspace roots → the first one is used; pick by path if multi-root workspaces matter.
+fn first_root(resp: &Value) -> Option<PathBuf> {
+    let uri = resp.pointer("/result/roots/0/uri")?.as_str()?;
+    let path = percent_decode(uri.strip_prefix("file://")?)?;
+    // file:///C:/x on Windows: drop the slash before the drive letter.
+    let path = match path.as_bytes() {
+        [b'/', d, b':', ..] if d.is_ascii_alphabetic() => path[1..].to_string(),
+        _ => path,
+    };
+    let p = PathBuf::from(path);
+    p.is_dir().then_some(p)
+}
+
+fn percent_decode(s: &str) -> Option<String> {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let hex = std::str::from_utf8(b.get(i + 1..i + 3)?).ok()?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
 }
 
 fn handle_message(req: &Value, cfg: &McpConfig) -> Option<Value> {
@@ -489,6 +558,51 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
 mod tests {
     use super::*;
     use crate::output::base64;
+
+    #[test]
+    fn root_comes_from_the_client_when_not_given() {
+        let dir = std::env::temp_dir().join("lancet mcp roots é");
+        std::fs::create_dir_all(&dir).unwrap();
+        let uri = format!(
+            "file://{}",
+            dir.display()
+                .to_string()
+                .replace('%', "%25")
+                .replace(' ', "%20")
+                .replace('é', "%C3%A9")
+        );
+        let input = [
+            json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"roots":{"listChanged":true}}}}),
+            json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+            json!({"jsonrpc":"2.0","id":ROOTS_REQUEST_ID,"result":{"roots":[{"uri":uri}]}}),
+        ]
+        .iter()
+        .map(|m| m.to_string() + "\n")
+        .collect::<String>();
+        let mut cfg = McpConfig::new(".");
+        cfg.root_from_client = true;
+        let mut out = Vec::new();
+        serve(io::Cursor::new(input.clone()), &mut out, cfg).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let lines: Vec<Value> = out
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(
+            lines.len(),
+            2,
+            "initialize reply + roots/list request, nothing for the response: {out}"
+        );
+        assert_eq!(lines[1]["method"], "roots/list");
+        assert_eq!(
+            first_root(&serde_json::from_str(input.lines().nth(2).unwrap()).unwrap()),
+            Some(dir.clone())
+        );
+        // With --root given, the client is not asked.
+        let mut out = Vec::new();
+        serve(io::Cursor::new(input), &mut out, McpConfig::new(".")).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap().lines().count(), 1);
+    }
 
     fn v(xs: &[&str]) -> Vec<String> {
         xs.iter().map(|s| s.to_string()).collect()

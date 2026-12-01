@@ -354,3 +354,44 @@ fn mcp_read_returns_images_themselves() {
         .iter()
         .all(|c| c["type"] == "text"));
 }
+
+#[test]
+fn mcp_without_root_uses_the_clients_workspace() {
+    // Clients such as Antigravity start the server in a plugin folder; the
+    // workspace only arrives through MCP roots.
+    let elsewhere = TempDir::new().unwrap();
+    let workspace = TempDir::new().unwrap();
+    fs::write(workspace.path().join("hello.txt"), "hi\n").unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_lancet"))
+        .arg("mcp")
+        .current_dir(elsewhere.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut p = McpProc {
+        stdin: BufWriter::new(child.stdin.take().unwrap()),
+        stdout: BufReader::new(child.stdout.take().unwrap()),
+        child,
+        next_id: 1,
+    };
+    p.request(
+        "initialize",
+        json!({ "protocolVersion": "2025-03-26", "capabilities": { "roots": { "listChanged": true } } }),
+    );
+    p.notify("notifications/initialized", json!({}));
+    let mut line = String::new();
+    p.stdout.read_line(&mut line).unwrap();
+    let ask: Value = serde_json::from_str(line.trim()).unwrap();
+    assert_eq!(ask["method"], "roots/list");
+    let uri = format!("file://{}", workspace.path().display()).replace(' ', "%20");
+    let answer =
+        json!({ "jsonrpc": "2.0", "id": ask["id"], "result": { "roots": [{ "uri": uri }] } });
+    serde_json::to_writer(&mut p.stdin, &answer).unwrap();
+    p.stdin.write_all(b"\n").unwrap();
+    p.stdin.flush().unwrap();
+    let (text, is_error) = p.run(&["fd", "hello"], None);
+    assert!(!is_error, "{text}");
+    assert_eq!(text.trim(), "hello.txt");
+}

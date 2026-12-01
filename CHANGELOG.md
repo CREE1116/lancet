@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`lancet mcp` runs in the client's workspace.** Without `--root`, the server asks the client for its workspace (MCP `roots/list`, and again on `roots/list_changed`) and uses the first root. Clients that start servers elsewhere, such as Antigravity (which starts plugin servers in the plugin folder), no longer resolve relative paths against that folder. With `--root`, or with a client that reports no roots, nothing changes.
+
 ## 0.2.6 — 2026-12-01
 
 ### Agents
