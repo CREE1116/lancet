@@ -13,7 +13,7 @@ lancet --version
 lancet agents --help
 ```
 
-You need lancet 0.2.5 or newer. If `lancet` is missing, ask the user before installing it, then use one of:
+You need lancet 0.2.5 or newer (0.2.6 or newer for Antigravity). If `lancet` is missing, ask the user before installing it, then use one of:
 
 ```bash
 brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install lancet
@@ -29,12 +29,13 @@ On Windows: `irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.
 
 | You are | Go to |
 |---|---|
-| Claude Code | [3a](#3a-claude-code-or-codex-cli-hook) |
-| Codex CLI | [3a](#3a-claude-code-or-codex-cli-hook) |
-| Antigravity, Gemini CLI, Cursor, Windsurf, or any other agent with a shell | [3b](#3b-other-agents-with-a-shell-skill-and-instructions) |
+| Claude Code | [3a](#3a-claude-code-codex-cli-or-antigravity-hook) |
+| Codex CLI | [3a](#3a-claude-code-codex-cli-or-antigravity-hook) |
+| Antigravity | [3a](#3a-claude-code-codex-cli-or-antigravity-hook) |
+| Gemini CLI, Cursor, Windsurf, or any other agent with a shell | [3b](#3b-other-agents-with-a-shell-skill-and-instructions) |
 | A client without a shell (Claude Desktop, other chat apps) | [3c](#3c-no-shell-mcp) |
 
-## 3a. Claude Code or Codex CLI: hook
+## 3a. Claude Code, Codex CLI or Antigravity: hook
 
 ```bash
 lancet agents install --agent claude-code
@@ -44,20 +45,25 @@ lancet agents install --agent claude-code
 lancet agents install --agent codex
 ```
 
-This adds one hook to `~/.claude/settings.json` or `~/.codex/hooks.json` and installs the lancet skill next to it. If a lancet skill is already there as a symlink, the command leaves it alone.
+```bash
+lancet agents install --agent antigravity
+```
+
+This adds one hook to `~/.claude/settings.json`, `~/.codex/hooks.json` or, for Antigravity, a `lancet` plugin in `~/.gemini/config/plugins/lancet/` (`hooks.json`, `plugin.json`), and installs the lancet skill next to it. If a lancet skill is already there as a symlink, the command leaves it alone.
 
 From then on, when you run `rg …` or `fd …` in your shell, the hook runs it as `lancet rg …` or `lancet fd …`. The flags and output are the same, so nothing else about how you work changes. The hook only rewrites a command that is a plain `rg`/`fd` call, optionally piped into `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `grep`, `tr` or `nl`. Anything else (`&&`, `;`, redirections, `$VAR`, flags lancet doesn't support) runs unchanged. If the hook fails for any reason, your command runs unchanged too.
 
 Then tell the user:
 - **Claude Code:** the hook loads when a session starts, so restart Claude Code.
 - **Codex:** Codex runs a new hook only after the user trusts it. Ask them to open Codex and approve it in `/hooks`.
+- **Antigravity:** the plugin loads with the next conversation. Antigravity adds a note to the tool result whenever the hook rewrote a command.
 
 ## 3b. Other agents with a shell: skill and instructions
 
 lancet doesn't install hooks for these agents yet, so it depends on you choosing lancet.
 
 1. Install the skill if your agent supports skills. Copy the [`skills/lancet/`](../skills/lancet/) folder from the lancet repository into your skills directory:
-   - Antigravity / Gemini: `~/.gemini/config/skills/lancet`
+   - Gemini CLI: `~/.gemini/config/skills/lancet`
    - Agents that read `.agents/skills`: `.agents/skills/lancet` in the project
 2. Add these two lines to the instructions file you read every session (`AGENTS.md`, `GEMINI.md`, `.cursor/rules`, …). Create the file only if the user agrees.
 

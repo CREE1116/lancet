@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **`lancet agents` supports Antigravity.** `lancet agents install --agent antigravity` adds a `lancet` plugin under `~/.gemini/config/plugins/` whose `PreToolUse` hook rewrites `run_command` the same way (checked end to end with agy 1.2.12). Commands it leaves alone print nothing, so Antigravity's own permission flow is unchanged.
+
 ## 0.2.5 — 2026-12-01
 
 ### Agents

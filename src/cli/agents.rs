@@ -12,7 +12,7 @@ use std::fs;
 #[derive(Parser)]
 #[command(
     name = "lancet agents",
-    about = "Make coding agents run `rg` and `fd` as lancet (Claude Code, Codex); turn it on or off"
+    about = "Make coding agents run `rg` and `fd` as lancet (Claude Code, Codex, Antigravity); turn it on or off"
 )]
 pub(crate) struct AgentsCli {
     #[command(subcommand)]
@@ -51,9 +51,10 @@ enum Action {
 enum Agent {
     ClaudeCode,
     Codex,
+    Antigravity,
 }
 
-const AGENTS: [Agent; 2] = [Agent::ClaudeCode, Agent::Codex];
+const AGENTS: [Agent; 3] = [Agent::ClaudeCode, Agent::Codex, Agent::Antigravity];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Mode {
@@ -116,19 +117,39 @@ fn agent_dir(a: Agent) -> Option<PathBuf> {
     let (var, dot) = match a {
         Agent::ClaudeCode => ("CLAUDE_CONFIG_DIR", ".claude"),
         Agent::Codex => ("CODEX_HOME", ".codex"),
+        Agent::Antigravity => ("", ".gemini/config"),
     };
     std::env::var_os(var)
+        .filter(|_| !var.is_empty())
         .map(PathBuf::from)
         .or_else(|| home().map(|h| h.join(dot)))
+}
+
+/// Where lancet's files for the agent go: Antigravity loads hooks and skills
+/// from a plugin, so lancet gets one; the others read their own config dir.
+fn files_dir(a: Agent) -> Option<PathBuf> {
+    let d = agent_dir(a)?;
+    Some(match a {
+        Agent::Antigravity => d.join("plugins").join("lancet"),
+        _ => d,
+    })
 }
 
 /// The file holding the agent's hooks.
 fn hooks_file(a: Agent) -> Option<PathBuf> {
     let name = match a {
         Agent::ClaudeCode => "settings.json",
-        Agent::Codex => "hooks.json",
+        Agent::Codex | Agent::Antigravity => "hooks.json",
     };
-    agent_dir(a).map(|d| d.join(name))
+    files_dir(a).map(|d| d.join(name))
+}
+
+/// The JSON object holding PreToolUse in that file: Antigravity keys hooks by name.
+fn hooks_key(a: Agent) -> &'static str {
+    match a {
+        Agent::Antigravity => "lancet",
+        _ => "hooks",
+    }
 }
 
 fn state_file() -> Option<PathBuf> {
@@ -154,6 +175,7 @@ fn name(a: Agent) -> &'static str {
     match a {
         Agent::ClaudeCode => "claude-code",
         Agent::Codex => "codex",
+        Agent::Antigravity => "antigravity",
     }
 }
 
@@ -230,7 +252,17 @@ fn decide(agent: Agent, mode: Mode, call: &Value, lancet: &str) -> Decision {
     if mode == Mode::Off {
         return Decision::Pass;
     }
-    let tool = call["tool_name"].as_str().unwrap_or("");
+    // Antigravity sends {toolCall: {name, args: {CommandLine}}}; the others {tool_name, tool_input: {command}}.
+    let (tool, command) = match agent {
+        Agent::Antigravity => (
+            call["toolCall"]["name"].as_str().unwrap_or(""),
+            call["toolCall"]["args"]["CommandLine"].as_str(),
+        ),
+        _ => (
+            call["tool_name"].as_str().unwrap_or(""),
+            call["tool_input"]["command"].as_str(),
+        ),
+    };
     if mode == Mode::Strict && agent == Agent::ClaudeCode {
         let hint = match tool {
             "Grep" => Some("`lancet rg PATTERN [PATH]` (ripgrep's flags and output)"),
@@ -243,15 +275,20 @@ fn decide(agent: Agent, mode: Mode, call: &Value, lancet: &str) -> Decision {
             ));
         }
     }
-    if tool != "Bash" {
+    if tool != "Bash" && tool != "run_command" {
         return Decision::Pass;
     }
-    let Some(new) = call["tool_input"]["command"]
-        .as_str()
-        .and_then(|c| rewrite(c, lancet))
-    else {
+    let Some(new) = command.and_then(|c| rewrite(c, lancet)) else {
         return Decision::Pass;
     };
+    if agent == Agent::Antigravity {
+        // `decision` is required with `overwrite`; "allow" is safe for the
+        // same reason as Codex below. Passing prints nothing, which keeps
+        // Antigravity's own permission flow (checked with agy 1.2.12).
+        return Decision::Print(
+            json!({ "decision": "allow", "overwrite": { "CommandLine": new } }),
+        );
+    }
     let mut input = call["tool_input"].clone();
     input["command"] = new.into();
     let mut out = json!({ "hookEventName": "PreToolUse", "updatedInput": input });
@@ -416,9 +453,9 @@ fn is_ours(group: &Value) -> bool {
 }
 
 /// Remove our PreToolUse groups; true if there were any.
-fn strip_ours(cfg: &mut Value) -> bool {
+fn strip_ours(a: Agent, cfg: &mut Value) -> bool {
     let Some(groups) = cfg
-        .pointer_mut("/hooks/PreToolUse")
+        .pointer_mut(&format!("/{}/PreToolUse", hooks_key(a)))
         .and_then(Value::as_array_mut)
     else {
         return false;
@@ -432,6 +469,7 @@ fn hook_group(a: Agent) -> Value {
     let matcher = match a {
         Agent::ClaudeCode => "Bash|Grep|Glob",
         Agent::Codex => "Bash",
+        Agent::Antigravity => "run_command",
     };
     // `|| true`: a lancet without this command (an older one first on PATH)
     // must not block the agent; exit 2 would.
@@ -443,30 +481,39 @@ fn hook_group(a: Agent) -> Value {
 }
 
 fn skill_dir(a: Agent) -> Option<PathBuf> {
-    agent_dir(a).map(|d| d.join("skills").join("lancet"))
+    files_dir(a).map(|d| d.join("skills").join("lancet"))
 }
 
 fn install(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
     if agents.is_empty() {
-        anyhow::bail!("found neither ~/.claude nor ~/.codex; name one with --agent claude-code or --agent codex");
+        anyhow::bail!("found none of ~/.claude, ~/.codex, ~/.gemini/config; name one with --agent claude-code|codex|antigravity");
     }
     for &a in agents {
         let (Some(file), Some(skill)) = (hooks_file(a), skill_dir(a)) else {
             anyhow::bail!("no home directory");
         };
         let mut cfg = read_json(&file)?;
-        strip_ours(&mut cfg);
-        if !cfg["hooks"].is_object() {
-            cfg["hooks"] = json!({});
+        strip_ours(a, &mut cfg);
+        let key = hooks_key(a);
+        if !cfg[key].is_object() {
+            cfg[key] = json!({});
         }
-        if !cfg["hooks"]["PreToolUse"].is_array() {
-            cfg["hooks"]["PreToolUse"] = json!([]);
+        if !cfg[key]["PreToolUse"].is_array() {
+            cfg[key]["PreToolUse"] = json!([]);
         }
-        cfg["hooks"]["PreToolUse"]
+        cfg[key]["PreToolUse"]
             .as_array_mut()
             .unwrap()
             .push(hook_group(a));
         write_json(&file, &cfg)?;
+        // An Antigravity plugin is a directory with a plugin.json.
+        let manifest = file.with_file_name("plugin.json");
+        if a == Agent::Antigravity && !manifest.exists() {
+            write_json(
+                &manifest,
+                &json!({ "name": "lancet", "homepage": "https://github.com/CREE1116/lancet" }),
+            )?;
+        }
         // A symlinked or someone else's skill is the user's own setup: leave it.
         let link = fs::symlink_metadata(&skill).is_ok_and(|m| m.file_type().is_symlink());
         let ours = fs::read_to_string(skill.join("SKILL.md"))
@@ -493,6 +540,12 @@ fn install(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
                 "  Codex runs a new hook only after you trust it: open Codex and approve it in /hooks."
             );
         }
+        if a == Agent::Antigravity {
+            let _ = writeln!(
+                cli_io.out,
+                "  Antigravity loads it as the `lancet` plugin; start a new conversation to pick it up."
+            );
+        }
     }
     let _ = writeln!(
         cli_io.out,
@@ -506,13 +559,14 @@ fn uninstall(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
     for &a in agents {
         if let Some(file) = hooks_file(a).filter(|f| f.is_file()) {
             let mut cfg = read_json(&file)?;
-            if strip_ours(&mut cfg) {
-                let hooks = cfg["hooks"].as_object_mut().unwrap();
+            if strip_ours(a, &mut cfg) {
+                let key = hooks_key(a);
+                let hooks = cfg[key].as_object_mut().unwrap();
                 if hooks["PreToolUse"].as_array().is_some_and(Vec::is_empty) {
                     hooks.remove("PreToolUse");
                 }
                 if hooks.is_empty() {
-                    cfg.as_object_mut().unwrap().remove("hooks");
+                    cfg.as_object_mut().unwrap().remove(key);
                 }
                 write_json(&file, &cfg)?;
                 let _ = writeln!(
@@ -566,7 +620,7 @@ fn status(cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
         let hooked = hooks_file(a)
             .and_then(|f| read_json(&f).ok())
             .and_then(|c| {
-                c.pointer("/hooks/PreToolUse")
+                c.pointer(&format!("/{}/PreToolUse", hooks_key(a)))
                     .and_then(Value::as_array)
                     .map(|g| g.iter().any(is_ours))
             })
@@ -672,19 +726,43 @@ mod tests {
     }
 
     #[test]
+    fn antigravity_gets_its_own_shape() {
+        let run = |c: &str| json!({ "toolCall": { "name": "run_command", "args": { "CommandLine": c } } });
+        assert_eq!(
+            decide(Agent::Antigravity, Mode::On, &run("fd -e toml ."), "lancet"),
+            Decision::Print(
+                json!({ "decision": "allow", "overwrite": { "CommandLine": "lancet fd -e toml ." } })
+            )
+        );
+        assert_eq!(
+            decide(Agent::Antigravity, Mode::On, &run("ls"), "lancet"),
+            Decision::Pass
+        );
+        let view = json!({ "toolCall": { "name": "view_file", "args": {} } });
+        assert_eq!(
+            decide(Agent::Antigravity, Mode::Strict, &view, "lancet"),
+            Decision::Pass
+        );
+        let mut cfg = json!({ "other": { "PreToolUse": [] } });
+        cfg["lancet"] = json!({ "PreToolUse": [hook_group(Agent::Antigravity)] });
+        assert!(strip_ours(Agent::Antigravity, &mut cfg));
+        assert!(cfg["other"].is_object());
+    }
+
+    #[test]
     fn install_twice_keeps_one_hook_and_uninstall_keeps_others() {
         let mut cfg = json!({ "model": "x", "hooks": { "PreToolUse": [
             { "matcher": "Bash", "hooks": [{ "type": "command", "command": "mine.sh" }] }
         ] } });
         for _ in 0..2 {
-            strip_ours(&mut cfg);
+            strip_ours(Agent::ClaudeCode, &mut cfg);
             cfg["hooks"]["PreToolUse"]
                 .as_array_mut()
                 .unwrap()
                 .push(hook_group(Agent::ClaudeCode));
         }
         assert_eq!(cfg["hooks"]["PreToolUse"].as_array().unwrap().len(), 2);
-        assert!(strip_ours(&mut cfg));
+        assert!(strip_ours(Agent::ClaudeCode, &mut cfg));
         assert_eq!(
             cfg["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
             "mine.sh"
