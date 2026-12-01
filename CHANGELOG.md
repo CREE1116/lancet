@@ -4,7 +4,7 @@
 
 ### Docs
 
-- README and landing page lead with what sets lancet apart: a dial between a full scan and an index (default in the middle, output byte-identical to ripgrep), edits that commit like database transactions, and edits refused before they break code. The logo is in the README.
+- README and landing page lead with the case lancet is built for: many agents working one repository at once. Search (a drop-in for `rg` and `fd`, fresh by default) comes first, then transactional edits and refused mistakes; an "Under load" section shows the 32-agent simulation. The install section says how downloads are verified. The logo is in the README.
 - The landing page's benchmark chart and Korean stats are now rewritten from each release benchmark too.
 
 ## 0.2.8 — 2026-12-02

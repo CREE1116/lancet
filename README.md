@@ -4,7 +4,7 @@
 
 # Lancet
 
-**Search with an index that never goes stale. Edit files the way a database commits rows.**
+**Fast, safe file tools for many agents working one repository at once.**
 
 [![CI](https://github.com/CREE1116/lancet/actions/workflows/ci.yml/badge.svg)](https://github.com/CREE1116/lancet/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
@@ -21,21 +21,37 @@
   <img src="docs/assets/bench-suite.svg" width="100%" alt="Rare-literal search time across 8 codebases and 7 languages: lancet in always-fresh auto mode and with --trust-index against ripgrep, with output byte-identical to ripgrep.">
 </p>
 
-Lancet is one Rust binary for AI coding agents and the people working beside them. It replaces the `rg` + `fd` + `ast-grep` + `cat` + `sed` + `patch` chain with the same arguments and the same output, and adds three things that chain can't give you:
+One agent and one person rarely hurt a repository. Dozens of agents on the same directory do: every search rescans the disk, every resident tool holds its own memory, edits overwrite each other, and an index goes stale between one agent's write and another's search. Existing tools don't warn when that happens; they return a wrong answer with exit code 0.
 
-**1. A dial between a full scan and an index, set to the middle.**
+Lancet is one Rust binary built for that load. Start with search, then let the same guarantees cover reading and editing.
+
+**Search: a drop-in for `rg` and `fd`, fresh by default.** `lancet rg` and `lancet fd` take ripgrep's and fd's flags and print the same output (300 parity cases in CI). Every agent shares one on-disk index, with no daemon: it skips files that can't match, and files changed since indexing are re-read, so the default answer is byte-identical to ripgrep's.
 
 | ◀ full scan · `--no-index` | **auto** (default) | index only · `--trust-index` ▶ |
 |---|---|---|
-| Like ripgrep: reads every file, always right | The index skips files that can't match; files changed since indexing are re-read, so the output is byte-identical to ripgrep's | Like zoekt: fastest, but stale right after an edit |
+| Like ripgrep: reads every file | The index skips files that can't match; files changed since indexing are re-read, so the output equals ripgrep's | Like zoekt: fastest, but stale right after an edit |
 
-One command, one output format; move to either end with a flag when you need to. Stale results are never the default: skipping the freshness check is a choice you make by name.
+Skipping the freshness check is a choice you make by name. `lancet agents install` makes Claude Code, Codex and Antigravity run their own `rg` / `fd` commands through lancet, so agents use it without being told.
 
-**2. Edits that commit like database transactions.** `read` gives every file a `rev` (a hash of its bytes). `edit`, `write`, `patch`, `rename` and `ast --apply` write only if the file still has that rev, under a file lock: optimistic concurrency, so two agents can't silently overwrite each other (the loser gets `conflict` and retries). A change to several files lands in all of them or none, with rollback. Nothing is written until `--apply`; before that you get the diff.
+**Editing: changes commit like database transactions.** `read` gives every file a `rev` (a hash of its bytes); `edit`, `write`, `patch`, `rename` and `ast --apply` write only if the file still has it, under a file lock. Claude Code's Edit tool already refuses a write after its own stale read; lancet makes that check hold across agents and tools, and makes a change to several files land in all of them or none, with rollback. Nothing is written until `--apply`.
 
-**3. Mistakes are refused, not written.** An `--old-string` that matches twice is refused instead of guessed. A change that adds a syntax error is refused. `rename` re-resolves scopes in 17 languages and leaves comments and strings alone, and an AST rewrite never deletes a comment. Several edits to one file all use its original line numbers, so the second edit can't land on a shifted line. Documents and binaries are read-only.
+**Mistakes are refused, not written.** An `--old-string` that matches twice, a change that adds a syntax error, a second edit landing on a shifted line, a write to a document or binary: each is refused with the reason, before anything changes. `rename` re-resolves scopes in 17 languages and leaves comments and strings alone.
 
-It all works on source code, PDFs, spreadsheets, Korean HWP documents and archives alike, on one set of line numbers.
+The same commands read PDFs, spreadsheets, Korean HWP documents and archives on the same line numbers.
+
+## Under load
+
+32 simulated agents (processes, no model) searching, reading and editing one Django checkout for 20 s on GitHub's 4-vCPU Linux runner ([`bench/concurrency.py`](./bench/concurrency.py), [run 46720661887](https://github.com/CREE1116/lancet/actions/runs/46720661887)). After each edit an agent searches for what it just wrote.
+
+| 32 agents, one directory | lancet | `rg` + plain read/write |
+|---|---:|---:|
+| Search, median | 483 ms | 974 ms |
+| Operations per second | 58 | 40 |
+| Edits lost | **0** of 241 (190 conflicts caught and retried) | **14** of 164 |
+| Searches missing a write made a moment ago | 0 | 0 |
+| Memory in use, all agents | 114 MiB | 150 MiB |
+
+On the Linux kernel tree (60k files) the median search is 4.7 s against ripgrep's 9.9 s at 32 agents: four cores are saturated either way, and every query still checks every file for changes. `--trust-index` answers in 0.3 s there but misses every write made since indexing. The op mix (40% rare-literal search, 15% common-identifier count, 25% range read, 20% edit) is an assumption, stated in the script.
 
 ## Install
 
@@ -45,12 +61,12 @@ irm https://raw.githubusercontent.com/CREE1116/lancet/main/install.ps1 | iex    
 brew tap CREE1116/lancet https://github.com/CREE1116/lancet && brew install lancet   # Homebrew
 ```
 
-The full binary is ~40 MB (every grammar and document adapter); more options, including cargo and a 4 MB text-only build, are in the [installation guide](https://cree1116.github.io/lancet/docs/), along with [how to uninstall](https://cree1116.github.io/lancet/docs/#uninstall).
+The install scripts verify the archive's SHA-256 before installing, and every release archive carries signed build provenance (`gh attestation verify <archive> --repo CREE1116/lancet`). Also on crates.io: `cargo install lancet`. The full binary is ~40 MB (every grammar and document adapter); more options, including cargo and a 4 MB text-only build, are in the [installation guide](https://cree1116.github.io/lancet/docs/), along with [how to uninstall](https://cree1116.github.io/lancet/docs/#uninstall).
 
 ## A minute with lancet
 
 ```bash
-lancet index .                                    # optional: build the index once; it keeps itself fresh
+lancet index .                                    # optional; results stay current without re-running it
 lancet fd -e rs                                   # fd's flags and output
 lancet rg -w retries src                          # ripgrep's flags and output, from the index
 lancet read src/net.rs --symbol retry_limit       # one function, with its rev
@@ -60,7 +76,7 @@ lancet edit src/net.rs --old-string 'retries = 3' --new-string 'retries = 5' --r
 git diff | lancet patch --apply                   # all files or none
 ```
 
-Every write is a diff until `--apply` (`-q` for just the summary and new rev). [Try these in the browser](https://cree1116.github.io/lancet/#try) on a small project — the outputs there are recorded from the real binary.
+After large changes (a branch switch, a big refactor) run `lancet index .` again to keep searches fast; results are correct either way. Every write is a diff until `--apply` (`-q` for just the summary and new rev). [Try these in the browser](https://cree1116.github.io/lancet/#try) on a small project — the outputs there are recorded from the real binary.
 
 ## Why lancet
 
@@ -68,7 +84,7 @@ Agents chain tools, and the failures happen *between* them. Each number below is
 
 | | What was compared |
 |---|---|
-| **0 / 800 updates lost** | Four agents doing read → change → write back on the same files. With no lock or version check, 600 of 800 updates were lost. The same workflow with lancet's `--rev` check lost none: the loser gets `conflict` and retries. |
+| **0 / 800 updates lost** | Four agents doing read → change → write back on the same files. With a plain read and write-back and no version check (as `sed`, scripts and many tools do), 600 of 800 updates were lost. The same workflow with lancet's `--rev` check lost none: the loser gets `conflict` and retries. |
 | **300 / 300 parity cases** | `lancet rg` and `lancet fd` against ripgrep 16 and fd 10.5 in CI (167 + 133 cases): same output, same exit codes. The flags a model already knows just work. |
 | **<!--b:rare_auto_head-->2×<!--/b--> faster than ripgrep** | Rare-literal searches on Linux and LLVM in the default auto mode (<!--b:rare_auto_linux-->2.1×<!--/b--> and <!--b:rare_auto_llvm-->2.1×<!--/b-->), which still re-reads every file changed since indexing, so results equal a full scan. The same search with `--trust-index`, which skips that check: <!--b:rare_trust_linux-->16×<!--/b--> and <!--b:rare_trust_llvm-->68×<!--/b--> (<!--b:nohit_trust_linux-->143×<!--/b--> and <!--b:nohit_trust_llvm-->245×<!--/b--> for a literal with no hits). A regex with no literal to look up runs at ripgrep's speed. |
 | **40 / 40 reads on the right line** | Searching a `.docx` with `rga`, then reading the hit's line with `pandoc`: 0 of 40 reads held the hit, because the two tools extract text differently. lancet's search and read share one extraction. |
