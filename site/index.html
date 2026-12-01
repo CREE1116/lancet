@@ -79,7 +79,7 @@
     <div>
       <div class="eyebrow">Search · read · edit — for AI coding agents</div>
       <h1>Fast, safe file tools for <em>many agents on one repository</em>.</h1>
-      <p class="lede">Dozens of agents on one directory break what one agent never notices: every search rescans the disk, edits overwrite each other, indexes go stale between a write and the next search, and the tools exit 0 anyway. lancet is a drop-in for <code>rg</code> and <code>fd</code> that shares one daemonless index and is fresh by default, with edits that commit like database transactions and mistakes refused before they are written.</p>
+      <p class="lede">A full scan is fresh but slow, an index is fast but stale, a plain write is simple but loses edits. With dozens of agents on one directory every corner breaks at once. lancet doesn't make you pick: a drop-in for <code>rg</code> and <code>fd</code> that is faster than a full scan and fresh by default, moves to either end with <code>--no-index</code> or <code>--trust-index</code>, and commits edits like database transactions.</p>
       <div class="badges">
         <span class="badge">ripgrep-compatible output, byte for byte</span>
         <span class="badge">27 Tree-sitter languages</span>
