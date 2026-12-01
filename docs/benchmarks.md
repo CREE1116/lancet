@@ -10,18 +10,18 @@
 
 | Corpus | Files | Index build · size (lancet / zoekt) | Text with a literal: auto / trust vs rg | AST with a literal vs ast-grep | No literal: regex vs rg / AST vs ast-grep |
 |---|---:|---|---|---|---|
-| Linux v6.12 (C) | 86,680 | 3.3 s · 172 MB / 81 s · 2.8 GB | 5.4–10.3× / 11–459× | 5.4× | 1.00× / 0.91× |
-| LLVM 19.1 (C++) | 146,319 | 4.3 s · 151 MB / 54 s · 3.6 GB | 7.2–8.9× / 35–866× | 2.3× | 1.02× / 0.83× |
-| rust 1.83 (Rust) | 49,964 | 1.1 s · 33 MB / 4.4 s · 327 MB | 1.4–9.8× / 2–281× | 2.5× | 1.03× / 1.01× |
-| kubernetes 1.31 (Go) | 26,232 | 0.9 s · 40 MB / 4.0 s · 537 MB | 3.4–5.7× / 8–185× | 2.4× | 1.03× / 0.92× |
-| VS Code 1.95 (TS) | 7,708 | 0.3 s · 18 MB / 2.2 s · 245 MB | 1.9–3.8× / 3–60× | 3.4× | 1.03× / 0.95× |
-| Django 5.1 (Python) | 6,815 | 0.2 s · 8 MB / 1.1 s · 95 MB | 2.3–2.8× / 10–62× | 1.5× | 1.03× / 0.86× |
-| CPython 3.13 (C/Python) | 4,882 | 0.2 s · 14 MB / 3.5 s · 227 MB | 2.7–5.3× / 5–29× | 2.7× | 1.04× / 0.81× |
-| Spring 6.1 (Java) | 10,163 | 0.3 s · 16 MB / 1.9 s · 146 MB | 3.0–5.4× / 6–108× | 3.0× | 1.04× / 1.11× |
+| Linux v6.12 (C) | 86,680 | 5.0 s · 172 MB / 92 s · 2.8 GB | 1.6–2.4× / 5–143× | 6.1× | 0.92× / 1.10× |
+| LLVM 19.1 (C++) | 146,319 | 4.9 s · 151 MB / 70 s · 3.6 GB | 1.9–2.1× / 14–245× | 2.3× | 0.90× / 0.84× |
+| rust 1.83 (Rust) | 49,964 | 2.5 s · 33 MB / 6.0 s · 327 MB | 0.9–1.9× / 1–74× | 2.1× | 0.97× / 1.43× |
+| kubernetes 1.31 (Go) | 26,232 | 2.0 s · 40 MB / 5.5 s · 537 MB | 1.4–2.0× / 4–50× | 2.2× | 0.99× / 1.25× |
+| VS Code 1.95 (TS) | 7,708 | 0.7 s · 18 MB / 3.6 s · 245 MB | 1.1–1.9× / 2–19× | 3.5× | 1.02× / 1.13× |
+| Django 5.1 (Python) | 6,815 | 0.4 s · 8 MB / 1.7 s · 95 MB | 1.4–1.9× / 3–22× | 1.7× | 1.14× / 1.30× |
+| CPython 3.13 (C/Python) | 4,882 | 0.7 s · 14 MB / 5.1 s · 227 MB | 1.2–2.0× / 2–14× | 2.4× | 0.92× / 1.23× |
+| Spring 6.1 (Java) | 10,163 | 0.7 s · 16 MB / 2.6 s · 146 MB | 1.3–1.9× / 4–26× | 5.5× | 1.06× / 1.38× |
 
 <!--/b-->
 
-**No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow anything, so lancet does what the baseline does: regexes run at ripgrep's speed (<!--b:noliteral_regex-->1.00–1.04×<!--/b-->), and literal-free AST patterns parse every file at about ast-grep's speed (<!--b:noliteral_ast-->0.8–1.1×<!--/b-->; on LLVM lancet parses 13,121 more `.h` headers and finds 6,820 more matches).
+**No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow anything, so lancet does what the baseline does: regexes run at ripgrep's speed (<!--b:noliteral_regex-->0.90–1.14×<!--/b-->), and literal-free AST patterns parse every file at about ast-grep's speed (<!--b:noliteral_ast-->0.8–1.4×<!--/b-->; on LLVM lancet parses 13,121 more `.h` headers and finds 6,820 more matches).
 
 > **Indexed and agent search tools** (`tgrep`, `grix`, `aft`, `tensor-grep`, `probe`; measured with lancet 0.1.x and not re-run since, [`bench/results/COMPETITORS.md`](../bench/results/COMPETITORS.md)): a resident daemon or a trust-only index answers from what it indexed, so the like-for-like comparison is with `--trust-index`. In that run lancet kept **20/20 immediate (0 ms) post-edit freshness** without a daemon (`aft`'s watcher and `tgrep` serverless: 0/20 at 0 ms), a **1/3–1/7 smaller index** than `aft` / `tgrep` on Linux, **~1/3 of `grix`'s peak build RAM**, **20/20 `rg` match-count parity**, and led literal AST search on all 4 corpora (`1.7 s` vs `10.7 s` `ast-grep` / `43.0 s` `aft` on Linux). `grix --no-auto-index` was faster on Linux rare literal then (`11.5 ms` vs `43.6 ms`; lancet `--trust-index` now takes 8.0 ms), resident `tgrep serve` on regex with literal (Rust, LLVM) and resident `aft` on Rust rare literal, each against lancet's auto mode.
 
@@ -33,7 +33,7 @@
   <img src="assets/bench-workload-profile.svg" width="100%" alt="Full workload profile: all 8 text query types on LLVM 19.1 against ripgrep, and literal and literal-free AST patterns across all 8 codebases against ast-grep.">
 </p>
 
-Measured <!--b:date-->2026-11-29<!--/b--> on <!--b:machine-->Apple M4 Pro (macOS)<!--/b--> (warm cache, median of 5 `hyperfine -N` runs; 3 for AST). [`bench.yml`](../.github/workflows/bench.yml) reruns the suite on every release and [`bench/publish.py`](../bench/publish.py) rewrites these numbers from it; shared runners are noisy, so read the ratios rather than the times.
+Measured <!--b:date-->2026-12-01<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b--> (warm cache, median of 5 `hyperfine -N` runs; 3 for AST). [`bench.yml`](../.github/workflows/bench.yml) reruns the suite on every release and [`bench/publish.py`](../bench/publish.py) rewrites these numbers from it; shared runners are noisy, so read the ratios rather than the times.
 
 <details>
 <summary><b>Crate-source corpus (28,352 files, 452.6 MiB) — search, discovery, AST, documents</b></summary>
