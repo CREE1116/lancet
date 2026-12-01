@@ -423,6 +423,7 @@ def load_pages(nav: dict, lang: str) -> list[dict]:
         if not md_file.exists():
             raise FileNotFoundError(f"Missing Markdown doc: {md_file}")
         meta, body = parse_frontmatter(md_file.read_text(encoding="utf-8"))
+        body = re.sub(r"<!--/?b(?::\w+)?-->", "", body)  # bench/publish.py markers
         html_rel = re.sub(r"\.md$", ".html", md_rel)
         pages.append({
             "path": html_rel,

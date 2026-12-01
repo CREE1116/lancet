@@ -4,7 +4,7 @@ English · [한국어](lancet-design.ko.md)
 
 > Agents find, read and change files hundreds of times a day. Today, ripgrep, fd, ast-grep, cat, sed and apply_patch each scan the disk from scratch every time. lancet merges these tools into one and **lets every command share one index**, so it gets faster without giving up any accuracy.
 
-This piece explains why lancet is fast (the index, compression, memory), why being fast doesn't make it wrong (conservative filtering and freshness), and why merging the tools is what makes that gain large. Every number is a measurement recorded in the repository (Apple M4 Pro, warm cache).
+This piece explains why lancet is fast (the index, compression, memory), why being fast doesn't make it wrong (conservative filtering and freshness), and why merging the tools is what makes that gain large. Every number is a measurement recorded in the repository. The worked examples were measured on an Apple M4 Pro; the 8-codebase ranges follow the latest release benchmark ([docs/benchmarks.md](./benchmarks.md)).
 
 ---
 
@@ -29,7 +29,7 @@ lancet's index remembers only **which files contain a given trigram** (three con
 
 An index that stores positions too (zoekt and others) can answer a query inside the index, but it grows to nearly the size of the source. lancet goes the other way: the index is used **only to narrow down candidate files**, and the final decision is always made by the same regex engine as ripgrep, reading the actual bytes of the file.
 
-- Across 8 codebases the index is **9–25× smaller** than zoekt's, **builds 4–25× faster**, and uses **2.0–3.8× less** peak memory while building.
+- Across 8 codebases the index is **<!--b:foot_size-->9–25×<!--/b--> smaller** than zoekt's, **builds <!--b:foot_build-->4–25×<!--/b--> faster**, and uses **<!--b:foot_ram-->2.0–3.8×<!--/b--> less** peak memory while building.
   - Linux v6.12 (86,680 files): lancet 3.3 s and 134 MB; zoekt 82 s and 2.9 GB.
 - Because the final decision is made on the source, results are the same with or without the index. This is not an index that is "fast but sometimes misses".
 

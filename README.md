@@ -16,7 +16,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/assets/bench-suite.svg" width="100%" alt="Across 8 codebases and 7 languages (338,763 files), lancet answers rare-literal queries 2.8–9.7× faster than ripgrep in always-fresh auto mode and 21–335× faster with --trust-index, with output byte-identical to ripgrep.">
+  <img src="docs/assets/bench-suite.svg" width="100%" alt="Rare-literal search time across 8 codebases and 7 languages: lancet in always-fresh auto mode and with --trust-index against ripgrep, with output byte-identical to ripgrep.">
 </p>
 
 Lancet is one Rust binary for AI coding agents and the people working beside them. It replaces the `rg` + `fd` + `ast-grep` + `cat` + `sed` + `patch` chain, and every step shares one index and one set of line numbers: find files, search text and syntax, read exact ranges and symbols, and edit — in source code, PDFs, spreadsheets, Korean HWP documents and archives alike.
@@ -48,13 +48,13 @@ Every write is a diff until `--apply` (`-q` for just the summary and new rev). [
 
 ## Why lancet
 
-Agents chain tools, and the failures happen *between* them. Each number below is reproduced by a script in this repository ([`bench/failure_modes.py`](./bench/failure_modes.py), [`bench/suite.py`](./bench/suite.py), CI parity jobs), and each says what it compares. They were measured on one Apple Silicon Mac; reproductions on Linux x86_64 are welcome as an issue.
+Agents chain tools, and the failures happen *between* them. Each number below is reproduced by a script in this repository ([`bench/failure_modes.py`](./bench/failure_modes.py), [`bench/suite.py`](./bench/suite.py), CI parity jobs), and each says what it compares. Timings come from the latest release benchmark on <!--b:machine-->Apple M4 Pro (macOS)<!--/b--> ([`bench.yml`](./.github/workflows/bench.yml)), rewritten on every release.
 
 | | What was compared |
 |---|---|
 | **0 / 800 updates lost** | Four agents doing read → change → write back on the same files. With no lock or version check, 600 of 800 updates were lost. The same workflow with lancet's `--rev` check lost none: the loser gets `conflict` and retries. |
 | **300 / 300 parity cases** | `lancet rg` and `lancet fd` against ripgrep 16 and fd 10.5 in CI (167 + 133 cases): same output, same exit codes. The flags a model already knows just work. |
-| **9–10× faster than ripgrep** | Rare-literal searches on Linux and LLVM in the default auto mode (9.7× and 8.9×), which still re-reads every file changed since indexing, so results equal a full scan. The same search with `--trust-index`, which skips that check: 123× and 335× (459× and 866× for a literal with no hits). A regex with no literal to look up runs at ripgrep's speed. |
+| **<!--b:rare_auto_head-->9–10×<!--/b--> faster than ripgrep** | Rare-literal searches on Linux and LLVM in the default auto mode (<!--b:rare_auto_linux-->9.7×<!--/b--> and <!--b:rare_auto_llvm-->8.9×<!--/b-->), which still re-reads every file changed since indexing, so results equal a full scan. The same search with `--trust-index`, which skips that check: <!--b:rare_trust_linux-->123×<!--/b--> and <!--b:rare_trust_llvm-->335×<!--/b--> (<!--b:nohit_trust_linux-->459×<!--/b--> and <!--b:nohit_trust_llvm-->866×<!--/b--> for a literal with no hits). A regex with no literal to look up runs at ripgrep's speed. |
 | **40 / 40 reads on the right line** | Searching a `.docx` with `rga`, then reading the hit's line with `pandoc`: 0 of 40 reads held the hit, because the two tools extract text differently. lancet's search and read share one extraction. |
 
 The full case, with the multi-agent protocol, file identity and the critiques we took seriously: **[docs/why-one-tool.md](./docs/why-one-tool.md)**.

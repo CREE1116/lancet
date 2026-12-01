@@ -6,15 +6,17 @@ lede: "Auto mode against the scanners that share its always-fresh guarantee, --t
 keywords: "benchmarks suite competitors zoekt tgrep grix aft tensor-grep probe linux llvm rust freshness"
 source: "https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.md"
 ---
-Measured 2026-11-29 on an Apple M4 Pro (arm64 macOS, High Power mode), warm filesystem cache, median of 5 `hyperfine -N` runs (3 for AST), from [`suite-0.2.3.json`](https://github.com/CREE1116/lancet/blob/main/bench/results/suite-0.2.3.json). Every text output in `auto`, `--trust-index` and `--no-index` was checked **byte for byte against `ripgrep 16.0.0`**.
+Measured <!--b:date-->2026-11-29<!--/b--> on <!--b:machine-->Apple M4 Pro (macOS)<!--/b-->, warm filesystem cache, median of 5 `hyperfine -N` runs (3 for AST). [`bench.yml`](https://github.com/CREE1116/lancet/blob/main/.github/workflows/bench.yml) reruns the suite on every release and rewrites these numbers; shared runners are noisy, so read the ratios rather than the times. Every text output in `auto`, `--trust-index` and `--no-index` was checked **byte for byte against `ripgrep 16.0.0`**.
 
 **Compare like with like.** `auto` (the default) re-reads every file changed since indexing, so its results always equal a full scan: its peers are ripgrep, git grep, fd and ast-grep. `--trust-index` answers from the index alone, like zoekt and the resident tools below. With no literal to look up, the index can't narrow anything: regexes run at ripgrep's speed and literal-free AST patterns parse every file at about ast-grep's speed (last column).
 
-![Index build time, disk size, and peak RAM across 8 codebases: lancet vs zoekt.](diagram:bench-index-footprint.svg "4–25× faster index builds, 9–25× smaller on disk, 2.0–3.8× lower peak RAM than zoekt.")
+![Index build time, disk size, and peak RAM across 8 codebases: lancet vs zoekt.](diagram:bench-index-footprint.svg "Build time, disk size and peak RAM of lancet's index against zoekt's.")
 
 ![Full workload profile across 8 text queries on LLVM 19.1 and AST search across 8 codebases.](diagram:bench-workload-profile.svg "Covers rare/common literals, -i, -w, literal regex, literal-free regex, no-hit, -c, and Tree-sitter AST.")
 
 ## Core 8-Codebase Benchmark Suite (SUITE.md) {#suite-table}
+
+<!--b:suite_full-->
 
 | Corpus | Files | lancet index (build · disk · peak) | zoekt index (build · disk · peak) | auto vs rg | trust vs rg | AST with literal vs ast-grep | No literal: regex vs rg / AST vs ast-grep |
 | --- | ---: | --- | --- | --- | --- | --- | --- |
@@ -26,6 +28,8 @@ Measured 2026-11-29 on an Apple M4 Pro (arm64 macOS, High Power mode), warm file
 | Django 5.1 (Python) | 6,815 | 0.2 s · 8 MB · 128 MB | 1.1 s · 95 MB · 290 MB | 2.3–2.8× | 10–62× | 1.5× | 1.03× / 0.86× |
 | CPython 3.13 (C/Py) | 4,882 | 0.2 s · 14 MB · 177 MB | 3.5 s · 227 MB · 507 MB | 2.7–5.3× | 5–29× | 2.7× | 1.04× / 0.81× |
 | Spring 6.1 (Java) | 10,163 | 0.3 s · 16 MB · 198 MB | 1.9 s · 146 MB · 396 MB | 3.0–5.4× | 6–108× | 3.0× | 1.04× / 1.11× |
+
+<!--/b-->
 
 ## Indexed & Agent Tool Comparison (COMPETITORS.md) {#competitors}
 
