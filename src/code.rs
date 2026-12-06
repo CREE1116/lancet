@@ -23,6 +23,9 @@ pub enum IdRole {
     Member,
     /// The name of a Rust `fn` outside any `impl` / `trait`.
     FreeFn,
+    /// Python `x.name`, JS/TS `x.name` / `{ name: … }`: an attribute, property or
+    /// key — or a module's member, so never hidden, only labeled.
+    Attr,
 }
 
 #[cfg(feature = "ast")]
@@ -156,13 +159,62 @@ mod imp {
         pub(crate) scopes: Option<crate::scopes::Family>,
     }
 
-    /// A JS/TS variable bound to a function is a function.
+    /// A JS/TS variable bound to a function is a function; any other top-level
+    /// (or exported) `const` / `let` / `var` name is a const or variable.
     fn js_symbol(node: Node<'_>) -> Option<&'static str> {
-        (node.kind() == "variable_declarator"
+        if node.kind() != "variable_declarator" {
+            return None;
+        }
+        if node
+            .child_by_field_name("value")
+            .is_some_and(|v| matches!(v.kind(), "arrow_function" | "function_expression"))
+        {
+            return Some("function");
+        }
+        if !node
+            .child_by_field_name("name")
+            .is_some_and(|n| n.kind() == "identifier")
+        {
+            return None;
+        }
+        let decl = node.parent()?;
+        let mut up = decl.parent()?;
+        if up.kind() == "export_statement" {
+            up = up.parent()?;
+        }
+        if up.kind() != "program" {
+            return None;
+        }
+        let is_const = decl.child(0).is_some_and(|k| k.kind() == "const");
+        Some(if is_const { "const" } else { "variable" })
+    }
+
+    /// A Go `const` / `var` at package level.
+    fn go_symbol(node: Node<'_>) -> Option<&'static str> {
+        let kind = match node.kind() {
+            "const_spec" => "const",
+            "var_spec" => "variable",
+            _ => return None,
+        };
+        let mut up = node.parent()?;
+        if matches!(up.kind(), "const_spec_list" | "var_spec_list") {
+            up = up.parent()?;
+        }
+        (up.parent()?.kind() == "source_file").then_some(kind)
+    }
+
+    /// A Python name assigned at module level (`MAX_RETRIES = 3`, `T: int = 5`).
+    fn py_symbol(node: Node<'_>) -> Option<&'static str> {
+        (node.kind() == "assignment"
             && node
-                .child_by_field_name("value")
-                .is_some_and(|v| matches!(v.kind(), "arrow_function" | "function_expression")))
-        .then_some("function")
+                .child_by_field_name("left")
+                .is_some_and(|l| l.kind() == "identifier")
+            && node
+                .parent()
+                .filter(|p| p.kind() == "expression_statement")
+                .and_then(|p| p.parent())
+                .is_some_and(|m| m.kind() == "module"))
+        .then_some("variable")
     }
 
     /// A C/C++ struct, class, enum or union is declared where it has a body.
@@ -266,7 +318,7 @@ mod imp {
                 ("function_definition", "function"),
                 ("class_definition", "class"),
             ],
-            symbol_if: None,
+            symbol_if: Some(py_symbol),
             pattern_wrappers: NO_WRAP,
             scopes: Some(crate::scopes::Family::Python),
             pattern_wrappers_semi: None,
@@ -322,7 +374,7 @@ mod imp {
                 ("method_declaration", "function"),
                 ("type_spec", "type"),
             ],
-            symbol_if: None,
+            symbol_if: Some(go_symbol),
             pattern_wrappers: &[
                 ("package p\nfunc __lancet_wrap__() { _ = ", " }"),
                 ("package p\nfunc __lancet_wrap__() {\n", "\n}"),
@@ -954,6 +1006,18 @@ mod imp {
                             IdRole::Plain
                         }
                     }
+                    (Lang::Python, Some(p))
+                        if p.kind() == "attribute"
+                            && p.child_by_field_name("attribute")
+                                .is_some_and(|n| n.id() == node.id()) =>
+                    {
+                        IdRole::Attr
+                    }
+                    (Lang::Js | Lang::Ts | Lang::Tsx, _)
+                        if node.kind() == "property_identifier" =>
+                    {
+                        IdRole::Attr
+                    }
                     _ => IdRole::Plain,
                 };
                 out.push((s, e, role));
@@ -1131,6 +1195,63 @@ mod imp {
         parse(path, src).map(|s| s.symbols(src))
     }
 
+    /// For each span, the names of what encloses it, innermost first: classes,
+    /// modules and other declarations, a Rust `impl` block's type, a Go method's
+    /// receiver type. `Config.__init__` and `Foo::new` are matched against these.
+    pub fn symbol_containers(path: &Path, src: &[u8], spans: &[CodeSpan]) -> Vec<Vec<String>> {
+        let Some(syn) = parse(path, src) else {
+            return vec![Vec::new(); spans.len()];
+        };
+        let root = syn.tree.root_node();
+        let type_name = |t: &str| -> String {
+            let t = t.split(['<', '[']).next().unwrap_or(t);
+            let t = t.rsplit("::").next().unwrap_or(t);
+            t.trim_matches(|c: char| !(c.is_alphanumeric() || c == '_'))
+                .to_string()
+        };
+        spans
+            .iter()
+            .map(|sp| {
+                let mut names = Vec::new();
+                let mut cur = root.descendant_for_byte_range(sp.name_start, sp.name_end);
+                while let Some(x) = cur {
+                    let own = x.start_byte() == sp.start && x.end_byte() == sp.end;
+                    match x.kind() {
+                        "impl_item" => {
+                            if let Some(t) = x.child_by_field_name("type") {
+                                names.push(type_name(&String::from_utf8_lossy(
+                                    &src[t.byte_range()],
+                                )));
+                            }
+                        }
+                        "method_declaration" if syn.lang == Lang::Go => {
+                            if let Some(r) = x.child_by_field_name("receiver") {
+                                let r = String::from_utf8_lossy(&src[r.byte_range()]);
+                                let last = r
+                                    .trim_matches(['(', ')'])
+                                    .split_whitespace()
+                                    .last()
+                                    .unwrap_or("");
+                                names.push(type_name(last));
+                            }
+                        }
+                        _ if !own && x.end_byte() - x.start_byte() > sp.end - sp.start => {
+                            if symbol_kind(syn.lang, x).is_some() {
+                                if let Some((nm, ..)) = resolve_decl_name(syn.lang, x, src) {
+                                    names.push(nm);
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                    cur = x.parent();
+                }
+                names.retain(|n| !n.is_empty());
+                names
+            })
+            .collect()
+    }
+
     fn is_comment_or_string_kind(k: &str) -> bool {
         k.ends_with("comment")
             || k.contains("string")
@@ -1293,6 +1414,9 @@ mod imp {
     pub fn extract_symbols(_path: &Path, _src: &[u8]) -> Option<Vec<CodeSpan>> {
         None
     }
+    pub fn symbol_containers(_path: &Path, _src: &[u8], spans: &[CodeSpan]) -> Vec<Vec<String>> {
+        vec![Vec::new(); spans.len()]
+    }
     /// Without the `ast` feature nothing is parsed, so no `Syntax` value exists.
     pub enum Syntax {}
     pub fn parse(_path: &Path, _src: &[u8]) -> Option<Syntax> {
@@ -1322,6 +1446,6 @@ mod imp {
 #[cfg(feature = "ast")]
 pub use imp::{error_count, parse_tree, Lang};
 pub use imp::{
-    extract_functions, extract_symbols, parse, supports_path, symbols_and_token_counts,
-    syntax_errors, Syntax, ENABLED,
+    extract_functions, extract_symbols, parse, supports_path, symbol_containers,
+    symbols_and_token_counts, syntax_errors, Syntax, ENABLED,
 };

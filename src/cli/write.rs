@@ -77,52 +77,55 @@ pub(crate) fn run_write(cli: WriteCli, cli_io: &mut CliIo<'_>) -> u8 {
         let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
+    } else if let Some(err) = &resp.error {
+        // Refused: nothing was written, so no diff.
+        let _ = writeln!(cli_io.err, "error: {}", err.message);
+    } else if resp.status == Status::Empty {
+        let _ = writeln!(
+            cli_io.err,
+            "[lancet write] no change: {} already has that content",
+            resp.path
+        );
     } else {
-        if !cli.quiet {
-            let _ = write!(cli_io.out, "{}", resp.diff);
-        }
-        let _ = cli_io.out.flush();
-        if let Some(err) = &resp.error {
-            let _ = writeln!(cli_io.err, "error: {}", err.message);
-        } else if resp.status == Status::Empty {
-            let _ = writeln!(
-                cli_io.err,
-                "[lancet write] no change: {} already has that content",
-                resp.path
-            );
-        } else {
-            let after = resp.rev_after.as_deref().unwrap_or("-");
-            match (resp.applied, resp.rev.as_deref()) {
-                (false, None) => {
-                    let _ = writeln!(
-                        cli_io.err,
-                        "[lancet write] dry-run: would create {} ({} lines); re-run with --apply",
-                        resp.path, resp.end_line
-                    );
+        let after = resp.rev_after.as_deref().unwrap_or("-");
+        match (resp.applied, resp.rev.as_deref()) {
+            // A new file's diff would only echo the content just sent: summarize it.
+            (false, None) => {
+                let _ = writeln!(
+                    cli_io.err,
+                    "[lancet write] dry-run, nothing written: would create {} ({} lines); re-run with --apply",
+                    resp.path, resp.end_line
+                );
+            }
+            (true, None) => {
+                let _ = writeln!(
+                    cli_io.err,
+                    "[lancet write] created {} ({} lines, rev {after})",
+                    resp.path, resp.end_line
+                );
+            }
+            (false, Some(r)) => {
+                let _ = writeln!(
+                    cli_io.err,
+                    "[lancet write] dry-run, nothing written: {}; {}",
+                    resp.path,
+                    rev_note(false, Some(r), Some(after))
+                );
+                if !cli.quiet {
+                    let _ = write!(cli_io.out, "{}", resp.diff);
                 }
-                (false, Some(r)) => {
-                    let _ = writeln!(
-                        cli_io.err,
-                        "[lancet write] dry-run: {}; {}",
-                        resp.path,
-                        rev_note(false, Some(r), Some(after))
-                    );
+            }
+            (true, Some(r)) => {
+                if !cli.quiet {
+                    let _ = write!(cli_io.out, "{}", resp.diff);
+                    let _ = cli_io.out.flush();
                 }
-                (true, None) => {
-                    let _ = writeln!(
-                        cli_io.err,
-                        "[lancet write] created {} (rev {after})",
-                        resp.path
-                    );
-                }
-                (true, Some(r)) => {
-                    let _ = writeln!(
-                        cli_io.err,
-                        "[lancet write] applied: {}; {}",
-                        resp.path,
-                        rev_note(true, Some(r), Some(after))
-                    );
-                }
+                let _ = writeln!(
+                    cli_io.err,
+                    "[lancet write] applied: {}; {}",
+                    resp.path,
+                    rev_note(true, Some(r), Some(after))
+                );
             }
         }
     }

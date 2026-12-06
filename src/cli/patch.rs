@@ -65,7 +65,11 @@ pub(crate) fn run_patch(cli: PatchCli, cli_io: &mut CliIo<'_>) -> u8 {
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
     } else {
-        if !cli.quiet {
+        // Refused: nothing was written, so no diffs. A preview says so first.
+        if resp.error.is_none() && !resp.applied {
+            let _ = writeln!(cli_io.err, "[lancet patch] dry-run, nothing written");
+        }
+        if !cli.quiet && resp.error.is_none() {
             for f in &resp.files {
                 let _ = write!(cli_io.out, "{}", f.diff);
             }

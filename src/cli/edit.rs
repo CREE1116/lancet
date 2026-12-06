@@ -177,40 +177,47 @@ pub(crate) fn report_multi_edit(
         let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
+    } else if let Some(err) = &resp.error {
+        // Refused: nothing was written, so no diffs (not even of the files that passed).
+        let _ = writeln!(cli_io.err, "error: {}", err.message);
+    } else if resp.status == Status::Empty {
+        let _ = writeln!(cli_io.err, "[lancet edit] no change");
     } else {
+        let mut note = if resp.applied {
+            format!(
+                "[lancet edit] {}: {} file(s) (pass each file's new rev to its next edit)\n",
+                resp.mode,
+                resp.files.len()
+            )
+        } else {
+            format!(
+                "[lancet edit] dry-run, nothing written: {} file(s) — re-run with --apply (a hunk's \"rev\" refuses the write if that file changes first)\n",
+                resp.files.len()
+            )
+        };
+        for f in &resp.files {
+            let (r, a) = (
+                f.rev.as_deref().unwrap_or("-"),
+                f.rev_after.as_deref().unwrap_or("-"),
+            );
+            note += &if resp.applied {
+                format!("  {}: rev {r} -> {a}\n", f.path)
+            } else {
+                format!("  {}: at rev {r}\n", f.path)
+            };
+        }
+        // A preview says so before its diffs; a write reports after them.
+        if !resp.applied {
+            let _ = write!(cli_io.err, "{note}");
+        }
         if !quiet {
             for f in &resp.files {
                 let _ = write!(cli_io.out, "{}", f.diff);
             }
+            let _ = cli_io.out.flush();
         }
-        let _ = cli_io.out.flush();
-        if let Some(err) = &resp.error {
-            let _ = writeln!(cli_io.err, "error: {}", err.message);
-        } else if resp.status == Status::Empty {
-            let _ = writeln!(cli_io.err, "[lancet edit] no change");
-        } else {
-            let _ = writeln!(
-                cli_io.err,
-                "[lancet edit] {}: {} file(s){}",
-                resp.mode,
-                resp.files.len(),
-                if resp.applied {
-                    " (pass each file's new rev to its next edit)"
-                } else {
-                    " — re-run with --apply; put each file's rev in its hunks' \"rev\" field"
-                }
-            );
-            for f in &resp.files {
-                let (r, a) = (
-                    f.rev.as_deref().unwrap_or("-"),
-                    f.rev_after.as_deref().unwrap_or("-"),
-                );
-                if resp.applied {
-                    let _ = writeln!(cli_io.err, "  {}: rev {r} -> {a}", f.path);
-                } else {
-                    let _ = writeln!(cli_io.err, "  {}: at rev {r} (afterwards {a})", f.path);
-                }
-            }
+        if resp.applied {
+            let _ = write!(cli_io.err, "{note}");
         }
     }
     let _ = cli_io.out.flush();
@@ -230,28 +237,32 @@ pub(crate) fn report_edit(
         let _ = serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
             .and_then(|_| writeln!(cli_io.out));
+    } else if let Some(err) = &resp.error {
+        // Refused: nothing was written, so no diff.
+        let _ = writeln!(cli_io.err, "error: {}", err.message);
+    } else if resp.status == Status::Empty {
+        let _ = writeln!(cli_io.err, "[lancet edit] no change");
     } else {
-        if !quiet && !resp.diff.is_empty() {
-            let _ = write!(cli_io.out, "{}", resp.diff);
-        }
-        let _ = cli_io.out.flush();
-        if let Some(err) = &resp.error {
-            let _ = writeln!(cli_io.err, "error: {}", err.message);
-        } else if resp.status == Status::Empty {
-            let _ = writeln!(cli_io.err, "[lancet edit] no change");
+        let what = if resp.hunks.len() > 1 {
+            format!("{} hunks", resp.hunks.len())
         } else {
-            let what = if resp.hunks.len() > 1 {
-                format!("{} hunks", resp.hunks.len())
-            } else {
-                format!("lines {}-{}", resp.start_line, resp.end_line)
-            };
-            let _ = writeln!(
-                cli_io.err,
-                "[lancet edit] {}: {what} of {}; {}",
-                resp.mode,
-                resp.path,
-                rev_note(resp.applied, resp.rev.as_deref(), resp.rev_after.as_deref()),
-            );
+            format!("lines {}-{}", resp.start_line, resp.end_line)
+        };
+        let note = format!(
+            "{what} of {}; {}",
+            resp.path,
+            rev_note(resp.applied, resp.rev.as_deref(), resp.rev_after.as_deref()),
+        );
+        // A preview says so before its diff; a write reports after it.
+        if !resp.applied {
+            let _ = writeln!(cli_io.err, "[lancet edit] dry-run, nothing written: {note}");
+        }
+        if !quiet {
+            let _ = write!(cli_io.out, "{}", resp.diff);
+            let _ = cli_io.out.flush();
+        }
+        if resp.applied {
+            let _ = writeln!(cli_io.err, "[lancet edit] {}: {note}", resp.mode);
         }
     }
     let _ = cli_io.out.flush();

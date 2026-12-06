@@ -183,14 +183,14 @@ pub(crate) fn cli_invalid(json: bool, msg: &str, cli_io: &mut CliIo<'_>) -> u8 {
     2
 }
 
-/// Which revision to pass next: before writing, the file's current rev (what
-/// `--rev` must match); after writing, the new one (for the next edit).
+/// Which revision to pass next: after writing, the new one (for the next
+/// edit); before, how to write (`--rev` is offered, not demanded).
 pub(crate) fn rev_note(applied: bool, rev: Option<&str>, rev_after: Option<&str>) -> String {
     let (r, a) = (rev.unwrap_or("-"), rev_after.unwrap_or("-"));
     if applied {
         format!("rev {r} -> {a} (pass --rev {a} to the next edit)")
     } else {
-        format!("file is at rev {r}: re-run with --rev {r} --apply to write (afterwards it will be at rev {a})")
+        format!("re-run with --apply to write (add --rev {r} to refuse if the file changes first)")
     }
 }
 

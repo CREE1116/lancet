@@ -68,7 +68,7 @@ Hunks may carry `"path"` (and, optionally, that file's `"rev"`); then PATH is op
 
 ### Safety & Concurrency Guarantees
 
-- **Locked CAS on `--rev`:** takes an exclusive OS file lock, checks `inode` + `rev`, and refuses (`conflict`, exit `2`) with 0 bytes written if anything changed. A preview prints `file is at rev X: re-run with --rev X --apply`; after applying, `rev X -> Y` — pass `Y` to the next edit (JSON: `rev_after`).
+- **Locked CAS on `--rev`:** takes an exclusive OS file lock, checks `inode` + `rev`, and refuses (`conflict`, exit `2`) with 0 bytes written if anything changed. A preview says `dry-run, nothing written` first and offers `--rev X`; after applying, `rev X -> Y` — pass `Y` to the next edit (JSON: `rev_after`).
 - **Tree-sitter syntax gate:** parses before & after; refuses any net increase in syntax errors unless `--allow-syntax-errors`.
 - **File identity & crash safety:** preserves symlinks (writes target), permissions, owner/group where OS allows; uses temp-file + fsync + atomic rename + dir fsync for ordinary files, and in-place write for multiply hard-linked files.
 
