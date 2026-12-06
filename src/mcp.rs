@@ -504,7 +504,6 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
             err: &mut stderr,
             stdin: stdin.as_deref(),
             is_tty: false,
-            agent: false,
         };
         crate::cli::dispatch(&os_args, &mut cli_io) as i32
     };

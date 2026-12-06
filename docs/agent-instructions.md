@@ -1,6 +1,13 @@
 # Agent Search, Inspection & Refactoring Rules (`lancet`)
 
-Use `lancet` as your unified CLI (or single `lancet` MCP tool) instead of `rg`, `fd`, `ast-grep`, `cat`, `sed`, `patch`, and built-in file tools. All commands share one `.lancet` trigram index (always fresh), `.gitignore` rules, 1-based line coordinates, and `rev` content revisions.
+Use the `lancet` CLI instead of `rg`, `fd`, `ast-grep`, `cat`, `sed`, `patch`, and built-in file tools. All commands share one `.lancet` trigram index (fresh by default), `.gitignore` rules, 1-based line coordinates, and `rev` content revisions, so a `path:line` from one command is valid in the next.
+
+## Core Loop
+
+1. **Orient:** `lancet outline FILE` (declarations and line ranges, no bodies) before opening a long file.
+2. **Locate:** `lancet rg` for text, `lancet refs NAME` for a symbol's definition and uses.
+3. **Read only what you need:** `lancet read FILE --symbol NAME` for one declaration, or `--offset N --limit M`.
+4. **Change in one call:** `lancet edit … --apply`; the printed diff is the result.
 
 ## Quick Reference
 
@@ -29,7 +36,7 @@ Use `lancet` as your unified CLI (or single `lancet` MCP tool) instead of `rg`, 
 - **Scope-checked local renames:** `lancet rename` refuses top-level/exported symbols, macros, or shadowing captures. For cross-file renames, locate all sites with `lancet refs NAME` and update with `lancet edit --edits - --apply`.
 - **Exit codes:** `0` done, `1` nothing found, `2` refused or error (stderr explains why).
 
-## MCP & Skill
+## Skill & MCP
 
-- **MCP server:** `lancet mcp --root .` (add `--read-only` to refuse `edit`, `write`, `patch`, `rename`, `index`, and `--apply`). Exposes one `lancet` tool taking CLI `args` (plus optional `stdin`). See [`./mcp.md`](./mcp.md).
-- **Official Skill:** Install [`../skills/lancet/`](../skills/lancet/) into `~/.claude/skills/` (Claude Code) or `~/.agents/skills/` (Codex; `~/.codex/skills/` is legacy and lists it twice), or run `lancet agents install`.
+- **Skill and hook (agents with a shell):** `lancet agents install` puts the skill where Claude Code (`~/.claude/skills/`), Codex (`~/.agents/skills/`) and Antigravity load it, and makes their own `rg` / `fd` run as lancet. Or copy [`../skills/lancet/`](../skills/lancet/) there yourself (`~/.codex/skills/` is legacy and lists it twice).
+- **MCP server (clients without a shell only):** `lancet mcp --root .` exposes one `lancet` tool taking CLI `args` (plus optional `stdin`); `--read-only` refuses writes. See [`./mcp.md`](./mcp.md).

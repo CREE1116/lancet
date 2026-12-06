@@ -5,7 +5,7 @@ description: Use the `lancet` CLI instead of the built-in Read, Grep, Glob, Edit
 
 # Lancet (CLI)
 
-One binary for find → read → change, used **instead of** the built-in file tools. All commands share one coordinate system: `src/x.rs:42` from `rg` is line 42 in `read`, `edit` and `rename`, and paths can be fed straight back in. Results are always fresh; on big repos (≳ 5k files) run `lancet index .` once for speed.
+One binary for find → read → change, used **instead of** the built-in file tools. All commands share one coordinate system: `src/x.rs:42` from `rg` is line 42 in `read`, `edit` and `rename`, and paths can be fed straight back in. Results are fresh by default; on big repos (≳ 5k files) run `lancet index .` once for speed. Edits are all-or-nothing and, with `--rev`, never overwrite a change another agent made since you read the file.
 
 | Instead of | Run |
 |---|---|
@@ -21,9 +21,14 @@ One binary for find → read → change, used **instead of** the built-in file t
 | Layout | `lancet fd --tree --dirs -d 2 .` · `lancet outline src/server.rs src/db.rs` |
 | AST search / rewrite | `lancet ast '$X.unwrap()' src --lang rs` (`--rewrite '$X?' --apply`) |
 
-Images: over MCP `read` returns the image; with the CLI use your own image viewer.
+Images: the CLI prints text; look at an image with your own viewer (or `--ocr` for its text).
 
-Long output: printed straight to you, `rg` stops at 200 lines and `read` at ~6k tokens, each saying how to see the rest (narrow, page with `sed -n`, `--lines N:`; `LANCET_FULL_OUTPUT=1` for all of it).
+## The loop
+
+1. **Orient:** `lancet outline FILE` (declarations with line ranges, no bodies) instead of opening a long file; `lancet fd --tree --dirs -d 2 .` for a new repo.
+2. **Locate:** `lancet rg` for text, `lancet refs NAME` for a symbol's definition and uses.
+3. **Read only what you need:** `lancet read FILE --symbol NAME` for one function or type (doc comments included), or `--offset/--limit` for a range. Note the `rev` on line 1 if you will edit by lines.
+4. **Change in one call:** `lancet edit … --apply` (below). The printed diff is the result.
 
 ## Editing
 
