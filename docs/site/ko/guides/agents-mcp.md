@@ -101,7 +101,7 @@ mkdir -p .agents/skills && ln -s "$(pwd)/skills/lancet" .agents/skills/lancet
 
 # 개인 전역 설치 (Claude Code / Codex / Antigravity)
 mkdir -p ~/.claude/skills && cp -R skills/lancet ~/.claude/skills/lancet
-mkdir -p ~/.codex/skills  && cp -R skills/lancet ~/.codex/skills/lancet
+mkdir -p ~/.agents/skills  && cp -R skills/lancet ~/.agents/skills/lancet
 mkdir -p ~/.gemini/config/skills && cp -R skills/lancet ~/.gemini/config/skills/lancet
 ```
 

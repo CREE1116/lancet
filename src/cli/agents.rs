@@ -216,6 +216,7 @@ fn lancet_word() -> String {
 /// Fails open: anything unexpected prints nothing and exits 0, so the agent's
 /// own command runs unchanged.
 fn hook(agent: Agent, cli_io: &mut CliIo<'_>) -> u8 {
+    refresh_skill(agent);
     let mut s = String::new();
     if io::Read::read_to_string(&mut io::stdin(), &mut s).is_err() {
         return 0;
@@ -481,7 +482,162 @@ fn hook_group(a: Agent) -> Value {
 }
 
 fn skill_dir(a: Agent) -> Option<PathBuf> {
-    files_dir(a).map(|d| d.join("skills").join("lancet"))
+    match a {
+        // Codex reads user skills from ~/.agents/skills (~/.codex/skills is legacy).
+        Agent::Codex => home().map(|h| h.join(".agents/skills/lancet")),
+        _ => files_dir(a).map(|d| d.join("skills").join("lancet")),
+    }
+}
+
+/// Other places the agent also loads skills from: a lancet skill there shows
+/// up twice (neither agent merges skills of the same name).
+fn duplicate_skill_dirs(a: Agent) -> Vec<PathBuf> {
+    match a {
+        Agent::Codex => agent_dir(a)
+            .map(|d| d.join("skills/lancet"))
+            .into_iter()
+            .collect(),
+        Agent::Antigravity => agent_dir(a)
+            .map(|d| d.join("skills/lancet"))
+            .into_iter()
+            .collect(),
+        Agent::ClaudeCode => Vec::new(),
+    }
+}
+
+/// A copy an older `agents on` wrote (no stamp yet): lancet's SKILL.md and
+/// nothing but lancet's file names. Only used for a duplicate of the new one.
+fn legacy_copy(skill: &Path) -> bool {
+    let files: Vec<String> = walk_names(skill);
+    !fs::symlink_metadata(skill).map_or(true, |m| m.file_type().is_symlink())
+        && fs::read_to_string(skill.join("SKILL.md"))
+            .is_ok_and(|s| s.starts_with("---\nname: lancet\n"))
+        && files.iter().all(|f| SKILL.iter().any(|(rel, _)| rel == f))
+}
+
+fn walk_names(dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if let Ok(rel) = p.strip_prefix(dir) {
+                out.push(rel.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    out
+}
+
+/// A skill `agents on` wrote and nobody changed since (a symlink is the user's).
+fn skill_is_ours(skill: &Path) -> bool {
+    if fs::symlink_metadata(skill).map_or(true, |m| m.file_type().is_symlink()) {
+        return false;
+    }
+    if fs::read_to_string(skill.join("SKILL.md")).is_ok_and(|s| s == SKILL[0].1) {
+        return true;
+    }
+    let stamp = fs::read_to_string(skill.join(SKILL_STAMP)).unwrap_or_default();
+    !stamp.is_empty()
+        && skill_hash(|rel, _| fs::read_to_string(skill.join(rel)).ok()).as_deref()
+            == Some(stamp.trim())
+}
+
+/// Hash of the skill files `agents on` wrote, kept beside them.
+const SKILL_STAMP: &str = ".lancet-skill";
+
+fn skill_hash(read: impl Fn(&str, &str) -> Option<String>) -> Option<String> {
+    let mut all = String::new();
+    for (rel, text) in SKILL {
+        all.push_str(&read(rel, text)?);
+        all.push('\0');
+    }
+    Some(format!(
+        "{:016x}",
+        xxhash_rust::xxh3::xxh3_64(all.as_bytes())
+    ))
+}
+
+fn embedded_skill_hash() -> String {
+    skill_hash(|_, text| Some(text.to_string())).unwrap_or_default()
+}
+
+fn write_skill(skill: &Path) -> io::Result<()> {
+    for (rel, text) in SKILL {
+        let p = skill.join(rel);
+        fs::create_dir_all(p.parent().unwrap())?;
+        fs::write(&p, text)?;
+    }
+    fs::write(skill.join(SKILL_STAMP), embedded_skill_hash())
+}
+
+/// Antigravity shows the plugin's name, version and logo; keep them current.
+/// Someone else's plugin.json at that path is left alone.
+fn sync_plugin(dir: &Path) -> anyhow::Result<()> {
+    let path = dir.join("plugin.json");
+    let mut m = if path.exists() {
+        read_json(&path)?
+    } else {
+        json!({})
+    };
+    if m.get("name").is_some_and(|n| n != "lancet") {
+        return Ok(());
+    }
+    let want = json!({
+        "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+        "name": "lancet",
+        "displayName": "Lancet",
+        "description": "Fast, safe file tools for many agents at once: ripgrep/fd-compatible search, fresh by default, and edits that never overwrite another agent's change.",
+        "version": env!("CARGO_PKG_VERSION"),
+        "logo": "assets/logo.svg",
+        "homepage": "https://github.com/CREE1116/lancet",
+        "repository": "https://github.com/CREE1116/lancet",
+        "license": "MIT OR Apache-2.0",
+    });
+    let before = m.clone();
+    for (k, v) in want.as_object().unwrap() {
+        m[k] = v.clone();
+    }
+    if m != before {
+        write_json(&path, &m)?;
+    }
+    let logo = dir.join("assets/logo.svg");
+    if fs::read_to_string(&logo).ok().as_deref() != Some(LOGO) {
+        fs::create_dir_all(logo.parent().unwrap())?;
+        fs::write(&logo, LOGO)?;
+    }
+    Ok(())
+}
+
+const LOGO: &str = include_str!("../../docs/assets/logo.svg");
+
+/// After an upgrade, the hook brings the skill `agents on` wrote up to date,
+/// unless someone changed it since (then it is theirs). Usually one small read.
+fn refresh_skill(a: Agent) {
+    if a == Agent::Antigravity {
+        if let Some(d) = files_dir(a).filter(|d| d.join("plugin.json").exists()) {
+            let _ = sync_plugin(&d);
+        }
+    }
+    if let Some(skill) = skill_dir(a) {
+        refresh_skill_at(&skill);
+    }
+}
+
+fn refresh_skill_at(skill: &Path) {
+    let Ok(stamp) = fs::read_to_string(skill.join(SKILL_STAMP)) else {
+        return;
+    };
+    let stamp = stamp.trim();
+    if stamp == embedded_skill_hash() {
+        return;
+    }
+    let installed = skill_hash(|rel, _| fs::read_to_string(skill.join(rel)).ok());
+    if installed.as_deref() == Some(stamp) {
+        let _ = write_skill(skill);
+    }
 }
 
 fn install(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
@@ -507,23 +663,37 @@ fn install(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
             .push(hook_group(a));
         write_json(&file, &cfg)?;
         // An Antigravity plugin is a directory with a plugin.json.
-        let manifest = file.with_file_name("plugin.json");
-        if a == Agent::Antigravity && !manifest.exists() {
-            write_json(
-                &manifest,
-                &json!({ "name": "lancet", "homepage": "https://github.com/CREE1116/lancet" }),
-            )?;
+        if a == Agent::Antigravity {
+            sync_plugin(file.parent().unwrap())?;
         }
         // A symlinked or someone else's skill is the user's own setup: leave it.
         let link = fs::symlink_metadata(&skill).is_ok_and(|m| m.file_type().is_symlink());
         let ours = fs::read_to_string(skill.join("SKILL.md"))
             .is_ok_and(|s| s.starts_with("---\nname: lancet\n"));
-        if !link && (ours || !skill.exists()) {
-            for (rel, text) in SKILL {
-                let p = skill.join(rel);
-                fs::create_dir_all(p.parent().unwrap())?;
-                fs::write(&p, text)?;
+        for dup in duplicate_skill_dirs(a)
+            .into_iter()
+            .filter(|d| d.exists() && *d != skill)
+        {
+            if skill_is_ours(&dup) || legacy_copy(&dup) {
+                fs::remove_dir_all(&dup)?;
+                let _ = writeln!(
+                    cli_io.out,
+                    "{}: removed the duplicate skill at {}",
+                    name(a),
+                    dup.display()
+                );
+            } else {
+                let _ = writeln!(
+                    cli_io.out,
+                    "{}: another lancet skill is at {} (yours, left as it is); {} will list both",
+                    name(a),
+                    dup.display(),
+                    name(a)
+                );
             }
+        }
+        if !link && (ours || !skill.exists()) {
+            write_skill(&skill)?;
             let _ = writeln!(cli_io.out, "{}: skill in {}", name(a), skill.display());
         } else {
             let _ = writeln!(
@@ -577,10 +747,9 @@ fn uninstall(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
                 );
             }
         }
-        // Only a skill we wrote: its SKILL.md is the one this binary carries.
+        // Only a skill we wrote and nobody changed since.
         if let Some(skill) = skill_dir(a) {
-            let link = fs::symlink_metadata(&skill).is_ok_and(|m| m.file_type().is_symlink());
-            if !link && fs::read_to_string(skill.join("SKILL.md")).is_ok_and(|s| s == SKILL[0].1) {
+            if skill_is_ours(&skill) {
                 fs::remove_dir_all(&skill)?;
                 let _ = writeln!(
                     cli_io.out,
@@ -768,5 +937,56 @@ mod tests {
             "mine.sh"
         );
         assert_eq!(cfg["model"], "x");
+    }
+
+    #[test]
+    fn hook_refreshes_an_untouched_skill_and_leaves_an_edited_one() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let skill = dir.path();
+        write_skill(skill).unwrap();
+        // As an older lancet left it: different files, stamp matching them.
+        fs::write(skill.join("SKILL.md"), "---\nname: lancet\n---\nold\n").unwrap();
+        let old = skill_hash(|rel, _| fs::read_to_string(skill.join(rel)).ok()).unwrap();
+        fs::write(skill.join(SKILL_STAMP), &old).unwrap();
+        refresh_skill_at(skill);
+        assert_eq!(
+            fs::read_to_string(skill.join("SKILL.md")).unwrap(),
+            SKILL[0].1
+        );
+        assert_eq!(
+            fs::read_to_string(skill.join(SKILL_STAMP)).unwrap(),
+            embedded_skill_hash()
+        );
+        // Edited by hand since: theirs now.
+        fs::write(skill.join(SKILL_STAMP), &old).unwrap();
+        fs::write(skill.join("SKILL.md"), "mine\n").unwrap();
+        refresh_skill_at(skill);
+        assert_eq!(
+            fs::read_to_string(skill.join("SKILL.md")).unwrap(),
+            "mine\n"
+        );
+    }
+
+    #[test]
+    fn plugin_carries_this_version_and_logo_and_leaves_others() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let p = dir.path().join("plugin.json");
+        fs::write(
+            &p,
+            r#"{"name": "lancet", "version": "0.2.2", "keywords": ["x"]}"#,
+        )
+        .unwrap();
+        sync_plugin(dir.path()).unwrap();
+        let m = read_json(&p).unwrap();
+        assert_eq!(m["version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(m["logo"], "assets/logo.svg");
+        assert_eq!(m["keywords"], json!(["x"]));
+        assert_eq!(
+            fs::read_to_string(dir.path().join("assets/logo.svg")).unwrap(),
+            LOGO
+        );
+        fs::write(&p, r#"{"name": "other", "version": "1"}"#).unwrap();
+        sync_plugin(dir.path()).unwrap();
+        assert_eq!(read_json(&p).unwrap()["version"], "1");
     }
 }

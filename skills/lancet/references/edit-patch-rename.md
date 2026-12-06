@@ -1,6 +1,6 @@
 # `read`, `edit`, `patch`, and `rename` Reference
 
-Over MCP, the `lancet` tool takes these same arguments as an `args` array (and `stdin` for a `-` argument).
+Over MCP, the `lancet` tool takes these same arguments as an `args` array (and `stdin` for a `-` argument); the `read`, `outline`, `search`, `edit` and `write` tools take the common cases as plain JSON fields (`path`, `old_string`, `new_string`, `rev`, …), and `edit`/`write` apply at once.
 
 ## 1. `lancet read`
 

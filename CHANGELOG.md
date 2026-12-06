@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **The skill stays current after an upgrade.** `lancet agents install` stamps the skill it writes; the hook replaces it with the new binary's copy when nobody changed it since (an edited or symlinked skill is left alone). Skills installed before this have no stamp: run `lancet agents install` once.
+- **No duplicate skills.** Codex reads user skills from `~/.agents/skills`, so that is where the skill goes now; a copy lancet left in the legacy `~/.codex/skills` (Codex lists both) is removed, as is one in Antigravity's global `~/.gemini/config/skills` beside the plugin's. A copy you changed is kept, with a note.
+- **Antigravity plugin shows lancet properly:** current version, display name, description and the lancet logo, kept up to date by the hook. Other fields in `plugin.json` are kept.
+- The skill mentions the typed MCP tools and how to see output past the agent cap.
+
 ## 0.2.9 — 2026-12-07
 
 ### Security
