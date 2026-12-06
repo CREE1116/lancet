@@ -1,6 +1,6 @@
 # Lancet MCP Server & Official Agent Skill
 
-Lancet ships a cross-agent Skill package ([`skills/lancet/SKILL.md`](../skills/lancet/SKILL.md)) for agents that have a shell, and a built-in Model Context Protocol (MCP) stdio server (`lancet mcp`) for clients that don't. The server has one tool, `lancet`, that takes the same arguments as the CLI.
+Lancet ships a cross-agent Skill package ([`skills/lancet/SKILL.md`](../skills/lancet/SKILL.md)) for agents that have a shell, and a built-in Model Context Protocol (MCP) stdio server (`lancet mcp`) for clients that don't. The server's `lancet` tool takes the same arguments as the CLI; `read`, `outline`, `search`, `edit` and `write` are the common calls with plain JSON fields.
 
 ---
 
@@ -91,6 +91,23 @@ One tool. Its arguments are the command line, so every CLI feature works over MC
 ```
 
 The result text is the command's stdout, then stderr, then `[exit N]` for a non-zero exit. `isError` is `true` only for exit `2` (refused or invalid); exit `1` means nothing was found. Writes are previews until `--apply`, exactly as on the command line.
+
+### Typed tools
+
+The calls agents make most, with plain JSON fields, so code with quotes, `$` or backslashes never needs escaping. Each one runs as the `lancet` call shown and returns the same text. A `--read-only` server leaves out `edit` and `write`.
+
+| Tool | Fields | Runs |
+|---|---|---|
+| `read` | `path`, `offset`, `limit`, `symbol` | `read PATH --offset … --limit … --symbol …` |
+| `outline` | `path` | `outline PATH` |
+| `search` | `pattern`, `paths`, `glob`, `ignore_case`, `context`, `files_only` | `rg -n --regexp PATTERN PATHS…` |
+| `edit` | `path`, `old_string`, `new_string`, `replace_all`, `rev` | `edit PATH --old-string … --new-string … --apply` (writes at once and prints the diff) |
+| `write` | `path`, `content`, `rev` | `write PATH --with-file - --apply` |
+
+```json
+{"name": "edit", "arguments": {"path": "src/x.rs", "rev": "7b47…",
+  "old_string": "let s = \"it's $HOME\";", "new_string": "let s = home();"}}
+```
 
 ---
 

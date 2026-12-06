@@ -139,7 +139,7 @@ fn mcp_protocol_handshake_errors_and_notifications() {
     assert_eq!(lines[2]["result"]["protocolVersion"], json!("2025-03-26"));
     assert_eq!(lines[3]["result"], json!({}));
     let tools = lines[4]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 1);
+    assert_eq!(tools.len(), 6); // `lancet` plus the typed read, outline, search, edit, write
     assert_eq!(tools[0]["name"], json!("lancet"));
     assert_eq!(tools[0]["inputSchema"]["required"], json!(["args"]));
     assert_eq!(lines[5]["error"]["code"], json!(-32602)); // old per-command tool names
@@ -394,4 +394,64 @@ fn mcp_without_root_uses_the_clients_workspace() {
     let (text, is_error) = p.run(&["fd", "hello"], None);
     assert!(!is_error, "{text}");
     assert_eq!(text.trim(), "hello.txt");
+}
+
+#[test]
+fn mcp_typed_tools_take_plain_json_fields() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    let src = "fn a() {\n    let s = \"it's $HOME \\\\n\";\n}\n";
+    fs::write(root.join("a.rs"), src).unwrap();
+    let mut m = McpProc::spawn(root, &[]);
+    m.request("initialize", json!({ "protocolVersion": "2025-03-26" }));
+    let names: Vec<String> = m.request("tools/list", json!({}))["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        names,
+        ["lancet", "read", "outline", "search", "edit", "write"]
+    );
+    let mut call = |name: &str, args: Value| {
+        let r = m.request("tools/call", json!({ "name": name, "arguments": args }));
+        let res = &r["result"];
+        (
+            res["content"][0]["text"].as_str().unwrap().to_string(),
+            res["isError"].as_bool().unwrap(),
+        )
+    };
+    let (text, err) = call("read", json!({ "path": "a.rs", "offset": 2, "limit": 1 }));
+    assert!(
+        !err && text.contains("$HOME") && !text.contains("fn a"),
+        "{text}"
+    );
+    let (text, err) = call("search", json!({ "pattern": "-?HOME", "paths": ["a.rs"] }));
+    assert!(!err && text.contains("2:"), "{text}");
+    // Quotes, `$`, backslashes and a leading `-` arrive untouched: no shell.
+    let (text, err) = call(
+        "edit",
+        json!({ "path": "a.rs", "old_string": "\"it's $HOME \\\\n\"", "new_string": "-1" }),
+    );
+    assert!(!err, "{text}");
+    assert_eq!(
+        fs::read_to_string(root.join("a.rs")).unwrap(),
+        "fn a() {\n    let s = -1;\n}\n"
+    );
+    let (text, err) = call("write", json!({ "path": "b.txt", "content": "new\n" }));
+    assert!(!err, "{text}");
+    assert_eq!(fs::read_to_string(root.join("b.txt")).unwrap(), "new\n");
+    let (text, err) = call("outline", json!({ "path": "a.rs" }));
+    assert!(!err && text.contains("fn a"), "{text}");
+
+    let mut ro = McpProc::spawn(root, &["--read-only"]);
+    ro.request("initialize", json!({ "protocolVersion": "2025-03-26" }));
+    let n = ro.request("tools/list", json!({}))["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .len();
+    assert_eq!(n, 4);
+    let r = ro.request("tools/call", json!({ "name": "edit", "arguments": {} }));
+    assert!(r.get("error").is_some(), "{r}");
 }

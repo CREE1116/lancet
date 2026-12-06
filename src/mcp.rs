@@ -197,7 +197,11 @@ fn handle_message(req: &Value, cfg: &McpConfig) -> Option<Value> {
     Some(match method {
         "initialize" => rpc_ok(req_id, handle_initialize(&params, cfg)),
         "ping" => rpc_ok(req_id, json!({})),
-        "tools/list" => rpc_ok(req_id, json!({ "tools": [tool_definition(cfg)] })),
+        "tools/list" => {
+            let mut tools = vec![tool_definition(cfg)];
+            tools.extend(typed_tools(cfg));
+            rpc_ok(req_id, json!({ "tools": tools }))
+        }
         "tools/call" => handle_tools_call(req_id, &params, cfg),
         "prompts/list" => rpc_ok(req_id, json!({ "prompts": [] })),
         _ => rpc_error(req_id, -32601, &format!("method not found: `{method}`")),
@@ -226,7 +230,9 @@ fn handle_initialize(params: &Map<String, Value>, cfg: &McpConfig) -> Value {
         "Lancet finds, reads and changes code and documents on one index and one coordinate \
          system. Use the `lancet` tool with the same arguments as the CLI: orient (fd --tree \
          --dirs, outline, refs --rank), locate (rg, refs, ast), read the exact slice and note \
-         its rev, then edit/patch/rename with --rev (preview first, --apply to write).",
+         its rev, then edit/patch/rename with --rev and --apply (it prints the diff it wrote; leave --apply \
+         out only to preview a broad change). `read`, `outline`, `search`, `edit` and `write` \
+         are the common calls as plain JSON fields.",
     );
     if cfg.read_only {
         instructions.push_str(
@@ -282,6 +288,121 @@ fn tool_definition(cfg: &McpConfig) -> Value {
             "openWorldHint": false
         }
     })
+}
+
+/// The common calls with plain JSON fields, so nothing passes through a shell.
+/// Each becomes `lancet` CLI arguments; a read-only server leaves out the writers.
+fn typed_tools(cfg: &McpConfig) -> Vec<Value> {
+    let str_ = |d: &str| json!({ "type": "string", "description": d });
+    let int_ = |d: &str| json!({ "type": "integer", "minimum": 1, "description": d });
+    let bool_ = |d: &str| json!({ "type": "boolean", "description": d });
+    let tool = |name: &str, desc: &str, props: Value, req: &[&str], ro: bool| {
+        json!({
+            "name": name,
+            "description": desc,
+            "inputSchema": { "type": "object", "properties": props, "required": req, "additionalProperties": false },
+            "annotations": { "title": name, "readOnlyHint": ro, "destructiveHint": false, "idempotentHint": ro, "openWorldHint": false }
+        })
+    };
+    let mut tools = vec![
+        tool("read", "Read a file (code, PDF, Office, HWP, notebook) with line numbers; line 1 is `# PATH rev REV`. Long reads stop and say where to resume.",
+            json!({ "path": str_("File to read"), "offset": int_("First line"), "limit": int_("Number of lines"), "symbol": str_("Read just this declaration, e.g. `Parser::parse`") }),
+            &["path"], true),
+        tool("outline", "Declarations of a file or directory with their line ranges, without reading the bodies.",
+            json!({ "path": str_("File or directory") }), &["path"], true),
+        tool("search", "ripgrep search (regex), always fresh: `PATH:LINE:TEXT` lines.",
+            json!({ "pattern": str_("Regex (Rust syntax)"), "paths": { "type": "array", "items": { "type": "string" }, "description": "Where to search (default: the root)" },
+                    "glob": str_("Only files matching this glob, e.g. `*.rs`"), "ignore_case": bool_("Case-insensitive"),
+                    "context": int_("Lines of context around each match"), "files_only": bool_("Print only the names of files that match") }),
+            &["pattern"], true),
+    ];
+    if !cfg.read_only {
+        tools.push(tool("edit", "Replace exact text in a file and write it at once (all-or-nothing); prints the diff it wrote. With `rev`, refused if the file changed since you read it.",
+            json!({ "path": str_("File to change"), "old_string": str_("Exact text to replace (must occur once unless replace_all)"),
+                    "new_string": str_("Replacement text"), "replace_all": bool_("Replace every occurrence"), "rev": str_("The rev `read` printed") }),
+            &["path", "old_string", "new_string"], false));
+        tools.push(tool("write", "Create a file, or replace one you read (pass its `rev`), atomically.",
+            json!({ "path": str_("File to write"), "content": str_("Full new content"), "rev": str_("Required to replace an existing file: the rev `read` printed") }),
+            &["path", "content"], false));
+    }
+    tools
+}
+
+/// `lancet`-tool arguments for a typed call.
+fn typed_args(name: &str, a: &Map<String, Value>) -> Result<Map<String, Value>, String> {
+    let s = |k: &str| a.get(k).and_then(Value::as_str);
+    let need = |k: &str| {
+        s(k).map(str::to_string)
+            .ok_or(format!("`{k}` (a string) is required"))
+    };
+    let flag = |k: &str| a.get(k).and_then(Value::as_bool).unwrap_or(false);
+    let num = |k: &str| a.get(k).and_then(Value::as_u64);
+    let mut argv: Vec<String> = vec![name.into()];
+    let mut stdin = None;
+    let opt = |argv: &mut Vec<String>, f: &str, v: Option<String>| {
+        if let Some(v) = v {
+            argv.push(format!("{f}={v}"));
+        }
+    };
+    match name {
+        "read" => {
+            argv.push(need("path")?);
+            opt(&mut argv, "--offset", num("offset").map(|n| n.to_string()));
+            opt(&mut argv, "--limit", num("limit").map(|n| n.to_string()));
+            opt(&mut argv, "--symbol", s("symbol").map(str::to_string));
+        }
+        "outline" => argv.push(need("path")?),
+        "search" => {
+            argv = vec!["rg".into(), "-n".into()];
+            if flag("ignore_case") {
+                argv.push("-i".into());
+            }
+            if flag("files_only") {
+                argv.push("-l".into());
+            }
+            opt(&mut argv, "--glob", s("glob").map(str::to_string));
+            opt(
+                &mut argv,
+                "--context",
+                num("context").map(|n| n.to_string()),
+            );
+            argv.push("--regexp".into());
+            argv.push(need("pattern")?);
+            if let Some(Value::Array(ps)) = a.get("paths") {
+                argv.extend(ps.iter().filter_map(Value::as_str).map(str::to_string));
+            }
+        }
+        "edit" => {
+            argv.push(need("path")?);
+            argv.push(format!("--old-string={}", need("old_string")?));
+            argv.push(format!(
+                "--new-string={}",
+                s("new_string").ok_or("`new_string` (a string) is required")?
+            ));
+            if flag("replace_all") {
+                argv.push("--replace-all".into());
+            }
+            opt(&mut argv, "--rev", s("rev").map(str::to_string));
+            argv.push("--apply".into());
+        }
+        "write" => {
+            argv.push(need("path")?);
+            argv.extend(["--with-file".into(), "-".into(), "--apply".into()]);
+            opt(&mut argv, "--rev", s("rev").map(str::to_string));
+            stdin = Some(Value::String(
+                s("content")
+                    .ok_or("`content` (a string) is required")?
+                    .into(),
+            ));
+        }
+        _ => return Err(format!("unknown tool `{name}`")),
+    }
+    let mut out = Map::new();
+    out.insert("args".into(), argv.into());
+    if let Some(v) = stdin {
+        out.insert("stdin".into(), v);
+    }
+    Ok(out)
 }
 
 fn tool_result(content: Vec<Value>, is_error: bool) -> Value {
@@ -358,19 +479,23 @@ fn read_images(argv: &[String], cfg: &McpConfig) -> Vec<(PathBuf, &'static str)>
 
 fn handle_tools_call(req_id: Value, params: &Map<String, Value>, cfg: &McpConfig) -> Value {
     let name = params.get("name").and_then(Value::as_str).unwrap_or("");
-    if name != "lancet" {
-        return rpc_error(
-            req_id,
-            -32602,
-            &format!("unknown tool `{name}` (the only tool is `lancet`)"),
-        );
-    }
     let args = params
         .get("arguments")
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    let result = match run_tool(&args, cfg) {
+    let args = match name {
+        "lancet" => Ok(args),
+        _ if typed_tools(cfg).iter().any(|t| t["name"] == name) => typed_args(name, &args),
+        _ => {
+            return rpc_error(
+                req_id,
+                -32602,
+                &format!("unknown tool `{name}` (see tools/list)"),
+            )
+        }
+    };
+    let result = match args.and_then(|a| run_tool(&a, cfg)) {
         Ok((content, is_error)) => tool_result(content, is_error),
         Err(msg) => tool_result(
             vec![json!({ "type": "text", "text": format!("error: {msg}") })],
@@ -503,6 +628,7 @@ fn run_tool(args: &Map<String, Value>, cfg: &McpConfig) -> Result<(Vec<Value>, b
             err: &mut stderr,
             stdin: stdin.as_deref(),
             is_tty: false,
+            agent: false,
         };
         crate::cli::dispatch(&os_args, &mut cli_io) as i32
     };

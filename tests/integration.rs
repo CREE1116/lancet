@@ -3400,3 +3400,56 @@ fn ast_short_literal_prunes_subtrees_without_losing_matches() {
     let starts: Vec<_> = res.matches.iter().map(|m| m.start_line).collect();
     assert_eq!(starts, [3, 5, 7]);
 }
+
+#[test]
+fn fd_with_only_a_directory_lists_it() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("src/ui")).unwrap();
+    fs::write(dir.path().join("src/ui/view.rs"), "").unwrap();
+    fs::write(dir.path().join("other.rs"), "").unwrap();
+    let run = |arg: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_lancet"))
+            .args(["fd", arg])
+            .current_dir(dir.path())
+            .output()
+            .unwrap()
+    };
+    let o = run("src/ui");
+    assert!(o.status.success());
+    assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "src/ui/view.rs");
+    // Not a directory: still fd's refusal.
+    assert!(!run("src/nope").status.success());
+}
+
+#[test]
+fn agent_capture_caps_rg_and_read_output() {
+    let dir = TempDir::new().unwrap();
+    let body: String = (0..1000)
+        .map(|i| format!("hit line {i} {}\n", "x".repeat(80)))
+        .collect();
+    fs::write(dir.path().join("a.txt"), &body).unwrap();
+    let run = |args: &[&str], full: bool| {
+        let out_path = dir.path().join("out");
+        let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_lancet"));
+        c.args(args)
+            .current_dir(dir.path())
+            .env("CLAUDECODE", "1")
+            .env_remove("LANCET_FULL_OUTPUT")
+            .stdout(fs::File::create(&out_path).unwrap());
+        if full {
+            c.env("LANCET_FULL_OUTPUT", "1");
+        }
+        let o = c.output().unwrap();
+        (
+            fs::read_to_string(&out_path).unwrap().lines().count(),
+            String::from_utf8_lossy(&o.stderr).into_owned(),
+        )
+    };
+    let (n, err) = run(&["rg", "hit", "a.txt"], false);
+    assert_eq!(n, 200, "{err}");
+    assert!(err.contains("first 200 of 1000 lines"), "{err}");
+    assert_eq!(run(&["rg", "hit", "a.txt"], true).0, 1000);
+    let (n, err) = run(&["read", "a.txt"], false);
+    assert!(n < 1000, "{n}");
+    assert!(err.contains("resume with --lines"), "{err}");
+}

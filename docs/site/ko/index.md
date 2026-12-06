@@ -79,7 +79,7 @@ lancet ast '$X.unwrap()' src --lang rs
 # 4. 필요한 심볼이나 줄 범위만 읽고 XXH3-64 `rev` 확보
 lancet read src/scope.rs --symbol plan
 
-# 5. 그 텍스트만 정확히 고치기: 미리보기 후 --apply
+# 5. 그 텍스트만 정확히 고치기 (--apply가 쓴 diff를 출력)
 lancet edit src/scope.rs --old-string 'let limit = 20;' \
   --new-string 'let limit = 50;' --apply
 ```
