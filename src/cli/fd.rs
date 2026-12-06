@@ -260,8 +260,17 @@ pub(crate) fn run_fd(cli: FdCli, cli_io: &mut CliIo<'_>) -> u8 {
 
     // `fd [pattern] [path]...`, or `fd --search-path P… [pattern]`.
     let (pattern, path_args): (Option<String>, Vec<String>) = if cli.search_path.is_empty() {
-        let mut it = cli.args.iter().cloned();
-        (it.next(), it.collect())
+        match cli.args.as_slice() {
+            // `fd src/ui`: fd refuses a pattern with a separator; when it names a
+            // directory, the caller meant `fd . src/ui`.
+            [p] if !cli.full_path && p.contains('/') && Path::new(p).is_dir() => {
+                (None, vec![p.clone()])
+            }
+            _ => {
+                let mut it = cli.args.iter().cloned();
+                (it.next(), it.collect())
+            }
+        }
     } else {
         if cli.args.len() > 1 {
             return fd_error(

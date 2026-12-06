@@ -43,6 +43,71 @@ pub struct CliIo<'a> {
     pub err: &'a mut dyn Write,
     pub stdin: Option<&'a str>,
     pub is_tty: bool,
+    /// stdout goes straight into an agent's context (see `agent_capture`).
+    pub agent: bool,
+}
+
+/// Claude Code gives a command's own stdout a regular file (a pipe once it is
+/// piped on) and cuts long output, so there lancet caps what it prints itself
+/// and says how to see the rest. `LANCET_FULL_OUTPUT=1` turns that off.
+fn agent_capture() -> bool {
+    std::env::var_os("CLAUDECODE").is_some_and(|v| !v.is_empty())
+        && std::env::var_os("LANCET_FULL_OUTPUT").is_none()
+        && stdout_is_file()
+}
+
+#[cfg(unix)]
+fn stdout_is_file() -> bool {
+    // fstat on fd 1 itself: stat("/dev/stdout") sometimes misreports on macOS.
+    use std::os::fd::AsFd;
+    io::stdout().as_fd().try_clone_to_owned().is_ok_and(|fd| {
+        std::fs::File::from(fd)
+            .metadata()
+            .is_ok_and(|m| m.is_file())
+    })
+}
+
+#[cfg(windows)]
+fn stdout_is_file() -> bool {
+    use std::os::windows::io::AsHandle;
+    io::stdout()
+        .as_handle()
+        .try_clone_to_owned()
+        .is_ok_and(|h| std::fs::File::from(h).metadata().is_ok_and(|m| m.is_file()))
+}
+
+#[cfg(not(any(unix, windows)))]
+fn stdout_is_file() -> bool {
+    false
+}
+
+/// Passes the first `max` lines through, then only counts them.
+pub(crate) struct LineCap<'a> {
+    pub inner: &'a mut dyn Write,
+    pub max: usize,
+    pub lines: usize,
+}
+
+impl Write for LineCap<'_> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let mut rest = buf;
+        while self.lines < self.max && !rest.is_empty() {
+            let end = rest
+                .iter()
+                .position(|&b| b == b'\n')
+                .map_or(rest.len(), |p| p + 1);
+            self.inner.write_all(&rest[..end])?;
+            if rest[end - 1] == b'\n' {
+                self.lines += 1;
+            }
+            rest = &rest[end..];
+        }
+        self.lines += rest.iter().filter(|&&b| b == b'\n').count();
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
 }
 
 const ABOUT_EXAMPLES: &str =
@@ -99,6 +164,7 @@ pub fn run_process() -> ExitCode {
         err: &mut err,
         stdin: None,
         is_tty,
+        agent: !is_tty && agent_capture(),
     };
     let code = dispatch(&args, &mut cli_io);
     let _ = out.flush();

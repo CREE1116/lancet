@@ -116,7 +116,8 @@ CASES = [
     ["--", "-dash"], ["-F", "--", "-dash"],
     ["한글"], ["space"],
     # Errors: exit codes must match.
-    ["src/sub"], ["a/b"], ["main", "nothere"], ["main", "run.sh"], ["-t", "z"], ["-S", "10"], ["("],
+    # (`fd src/sub` is left out on purpose: fd refuses it, lancet lists the directory.)
+    ["a/b"], ["main", "nothere"], ["main", "run.sh"], ["-t", "z"], ["-S", "10"], ["("],
     ["--changed-within", "yesterday"],
 ]
 

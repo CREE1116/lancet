@@ -79,7 +79,7 @@ lancet ast '$X.unwrap()' src --lang rs
 # 4. Read exact symbol or lines and capture its XXH3-64 `rev`
 lancet read src/scope.rs --symbol plan
 
-# 5. Change exactly that text: preview first, then --apply
+# 5. Change exactly that text; --apply prints the diff it wrote
 lancet edit src/scope.rs --old-string 'let limit = 20;' \
   --new-string 'let limit = 50;' --apply
 ```

@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+### Agents
+
+- **Output sized for an agent's context.** When lancet's stdout goes straight into Claude Code (`CLAUDECODE` set, stdout a regular file, not piped on), `lancet rg` prints the first 200 lines and says on stderr how many there were and how to narrow or page, and `lancet read` stops at about 6,000 tokens with where to resume. Claude Code cuts long output in the middle on its own; this cuts at a line and says so. Piped, redirected to a terminal or run anywhere else, output is unchanged; `LANCET_FULL_OUTPUT=1` turns it off.
+- **Typed MCP tools.** Beside `lancet`, the MCP server offers `read`, `outline`, `search`, `edit` and `write` with plain JSON fields (`old_string`, `new_string`, …), so code with quotes, `$` or backslashes passes untouched. `edit` and `write` apply in one call and print the diff.
+- `lancet fd src/ui` lists that directory (as `fd . src/ui`) instead of refusing a pattern with a `/`, when the argument is an existing directory. This is the one place `lancet fd` knowingly differs from fd, which exits 1 there.
+
 ### Docs
+
+- The agent instructions said "preview first, then `--apply`", which cost agents a second call for every edit. `--apply` writes atomically and prints the diff it wrote; a preview is only worth it for broad changes.
 
 - README and landing page lead with the case lancet is built for: many agents working one repository at once. Search (a drop-in for `rg` and `fd`, fresh by default) comes first, then transactional edits and refused mistakes; an "Under load" section shows the 32-agent simulation. The install section says how downloads are verified. The logo is in the README.
 - The landing page's benchmark chart and Korean stats are now rewritten from each release benchmark too.

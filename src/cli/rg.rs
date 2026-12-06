@@ -428,9 +428,13 @@ pub(crate) fn hookable(args: &[OsString]) -> bool {
         err: &mut err,
         stdin: None,
         is_tty: false,
+        agent: false,
     };
     parse_rg(args, &mut io).is_ok_and(|c| !c.version && !c.pcre2_version && refusal(&c).is_none())
 }
+
+/// Lines `lancet rg` prints straight into an agent's context before it stops.
+const AGENT_MAX_LINES: usize = 200;
 
 pub(crate) fn run_rg(cli: RgCli, cli_io: &mut CliIo<'_>) -> u8 {
     use crate::rg::{list_files, parse_filesize, run, Case, RgOptions};
@@ -683,12 +687,31 @@ pub(crate) fn run_rg(cli: RgCli, cli_io: &mut CliIo<'_>) -> u8 {
     o.index = index_mode(cli.no_index, cli.trust_index);
     o.index_dir = cli.index_dir;
 
-    let res = if cli.files {
-        list_files(&o, &mut *cli_io.out)
-    } else {
-        run(&o, &mut *cli_io.out)
+    let mut cap = LineCap {
+        inner: &mut *cli_io.out,
+        max: if cli_io.agent {
+            AGENT_MAX_LINES
+        } else {
+            usize::MAX
+        },
+        lines: 0,
     };
-    let _ = cli_io.out.flush();
+    let res = if cli.files {
+        list_files(&o, &mut cap)
+    } else {
+        run(&o, &mut cap)
+    };
+    let _ = cap.flush();
+    if cap.lines > cap.max {
+        let _ = writeln!(
+            cli_io.err,
+            "[lancet rg] showing the first {} of {} lines: narrow the search (a path, -g, -t, -l, -m N), page with `| sed -n '{},{}p'`, or set LANCET_FULL_OUTPUT=1",
+            cap.max,
+            cap.lines,
+            cap.max + 1,
+            cap.max * 2
+        );
+    }
     match res {
         Ok(true) => 0,
         Ok(false) => 1,
