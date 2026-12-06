@@ -31,6 +31,9 @@ jobs:
         run: cargo check --no-default-features
       - name: Run unit & integration tests
         run: cargo test --release
+      - name: The crates.io package builds (every include_str! file is in it)
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo package --locked --allow-dirty
 
   rg-parity:
     name: ripgrep parity (ripgrep 16.0.0, byte for byte)

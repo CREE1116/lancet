@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- The crate on crates.io builds again: 0.2.10's package left out the Antigravity plugin logo, so `cargo install lancet` stayed on 0.2.9. CI now builds the package on every pull request.
+
 ## 0.2.10 — 2026-12-07
 
 ### Agents
