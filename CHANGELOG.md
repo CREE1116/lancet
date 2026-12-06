@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **Antigravity gets lancet's MCP tools.** The plugin registers `lancet mcp` in its `mcp_config.json`, so Antigravity can edit with `edit`/`write` and plain JSON fields instead of quoting code through `run_command`. `uninstall` removes the entry.
+- **One skill for Codex and Antigravity.** Antigravity also loads `~/.agents/skills`, where Codex's skill lives, so with that copy present the plugin carries none (and lancet's old copy in the plugin is removed). The agent sees the lancet skill once.
+
 ## 0.2.11 — 2026-12-07
 
 ### Fixes
