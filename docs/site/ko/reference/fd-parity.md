@@ -2,7 +2,7 @@
 nav_title: "lancet fd 호환성 표"
 title: "lancet fd — fd 기능 호환성 매트릭스"
 description: "fd 10.5의 모든 플래그: 지원, 받기만 함, 거부와 그 이유. 출력·순서·종료 코드 비교."
-lede: "fd의 명령줄과 출력을 lancet의 탐색기 위에서. CI에서 fd 10.5.2와 133개 케이스로 대조합니다."
+lede: "fd의 명령줄과 출력을 lancet의 탐색기 위에서. CI에서 fd 10.5.2와 132개 케이스로 대조합니다."
 keywords: "fd 호환 글롭 정규식 smart case type extension size changed-within owner exclude prune format exec"
 source: "https://github.com/CREE1116/lancet/blob/main/docs/fd-parity.md"
 ---
@@ -10,7 +10,7 @@ source: "https://github.com/CREE1116/lancet/blob/main/docs/fd-parity.md"
 
 ## 검증 {#verification}
 
-- **픽스처 대조(`bench/fd_parity.py`, CI에서 실행):** 숨김·무시 파일, `.gitignore`·`.ignore`·`.fdignore`·하위 무시 파일, 파일과 디렉터리를 가리키는 심볼릭 링크와 깨진 링크, 실행 파일, 빈 파일과 빈 디렉터리, FIFO, 여러 점 확장자, 대문자·유니코드·공백이 든 이름, `-`로 시작하는 이름, 정확한 크기, 오래된 수정 시각이 든 픽스처에서 133개 케이스를 돌려 fd 10.5.2와 종료 코드와 출력 줄 집합을 비교합니다. fd의 출력 순서는 스레드에 따라 달라서 정렬해 비교하고, `--max-results`·`-1`은 fd가 어느 결과를 고를지 정해져 있지 않아 개수만 비교합니다.
+- **픽스처 대조(`bench/fd_parity.py`, CI에서 실행):** 숨김·무시 파일, `.gitignore`·`.ignore`·`.fdignore`·하위 무시 파일, 파일과 디렉터리를 가리키는 심볼릭 링크와 깨진 링크, 실행 파일, 빈 파일과 빈 디렉터리, FIFO, 여러 점 확장자, 대문자·유니코드·공백이 든 이름, `-`로 시작하는 이름, 정확한 크기, 오래된 수정 시각이 든 픽스처에서 132개 케이스를 돌려 fd 10.5.2와 종료 코드와 출력 줄 집합을 비교합니다. fd의 출력 순서는 스레드에 따라 달라서 정렬해 비교하고, `--max-results`·`-1`은 fd가 어느 결과를 고를지 정해져 있지 않아 개수만 비교합니다.
 
 ## 차이 {#differences}
 
@@ -19,6 +19,7 @@ source: "https://github.com/CREE1116/lancet/blob/main/docs/fd-parity.md"
 3. **인덱스 디렉터리**(`.lancet`)는 나열하지 않습니다(모든 lancet 명령이 건너뜀). `.rgignore`도 따라서 `fd`와 `rg`가 같은 파일을 봅니다.
 4. **`-l`, `-x`, `-X`, `--batch-size`**는 거부합니다. lancet은 결과마다 프로세스를 띄우지 않습니다(`rg --pre`를 거부하는 것과 같은 이유). `lancet fd -0 … | xargs -0 CMD`를 쓰세요.
 5. fd의 **전역 무시 파일**(`~/.config/fd/ignore`)은 읽지 않습니다.
+6. 인자가 하나이고 `/`가 들어 있으며 실제 디렉터리를 가리키는 **`lancet fd DIR`**은 `fd . DIR`처럼 그 디렉터리를 나열합니다. fd는 이런 패턴을 거절합니다(종료 코드 1). lancet이 오류 대신 답하는 유일한 경우입니다.
 
 ## 패턴 {#patterns}
 

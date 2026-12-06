@@ -98,11 +98,7 @@ pub(crate) fn run_read(cli: ReadCli, cli_io: &mut CliIo<'_>) -> u8 {
     opts.rows = rows;
     opts.cols = cols;
     opts.entry = cli.entry;
-    // Straight into an agent's context: stop below what its shell tool keeps
-    // (Claude Code cuts at ~30k characters) and say where to resume.
-    opts.budget_tokens = cli
-        .budget_tokens
-        .or((cli_io.agent && !cli.json).then_some(6000));
+    opts.budget_tokens = cli.budget_tokens;
     opts.raw = cli.raw;
     opts.ocr = cli.ocr;
 
@@ -172,7 +168,7 @@ pub(crate) fn run_read(cli: ReadCli, cli_io: &mut CliIo<'_>) -> u8 {
                 } else {
                     String::new()
                 };
-                if opts.budget_tokens.is_some() {
+                if cli.budget_tokens.is_some() {
                     let _ = writeln!(
                         cli_io.err,
                         "[lancet read] {which}truncated at ~{} tokens (resume with --lines {next}:)",

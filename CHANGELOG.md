@@ -1,12 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.12 — 2026-12-07
 
 ### Agents
 
+- **`lancet rg` prints exactly what ripgrep prints again, in every harness.** 0.2.9 cut `rg` at 200 lines and `read` at ~6k tokens when stdout went straight into Claude Code; that broke the drop-in promise (an agent's own `rg`, rewritten by the hook, no longer matched ripgrep) and wasn't measured. Harnesses already trim long output, and agents narrow `rg` with `-l`, `-m` or `| head`. `read` keeps its own limit: 2000 lines unless you give a range, with where to continue. `LANCET_FULL_OUTPUT` is gone.
+- **Skill and agent instructions lead with the loop:** `outline` before opening a long file, `read --symbol` for one declaration, one `--apply` per change. The MCP server is described as what it is: for clients without a shell.
 - **The MCP server is back to one `lancet` tool.** 0.2.9 added typed `read`/`outline`/`search`/`edit`/`write` tools; they are gone again. Agents with a shell use the CLI and the skill; MCP stays a thin layer for clients without one, and its schema stays small.
 - **Edits with awkward code need no escaping.** The skill and the agent instructions show how to send code with quotes, `$`, backticks or several lines through a quoted heredoc (`--lines … --with-file -`, or a Codex patch), so agents stop falling back to their built-in edit tool for it.
 - **One skill for Codex and Antigravity.** Antigravity also loads `~/.agents/skills`, where Codex's skill lives, so with that copy present the plugin carries none (and lancet's old copy in the plugin is removed). The agent sees the lancet skill once.
+
+### Docs
+
+- Parity counts match CI again (ripgrep 167, fd 132: 299 in all), and the fd notes list the one intentional difference (`lancet fd DIR`).
 
 ## 0.2.11 — 2026-12-07
 

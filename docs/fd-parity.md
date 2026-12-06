@@ -6,7 +6,7 @@ Every flag of fd 10.5's `--help` is listed below: **supported**, **accepted with
 
 ## Verification
 
-- **Fixture parity (`bench/fd_parity.py`, run in CI):** 133 cases over a fixture with hidden and ignored files, `.gitignore` / `.ignore` / `.fdignore` / nested ignore files, symlinks to files and directories and a broken one, an executable, empty files and directories, a FIFO, multi-dot extensions, uppercase, Unicode and space-containing names, a name starting with `-`, exact sizes and an old mtime. Each case compares the exit code and the set of output lines with fd 10.5.2 (fd's output order depends on its threads, so lines are compared sorted; with `--max-results` / `-1` only the count is compared, since which result fd picks is arbitrary).
+- **Fixture parity (`bench/fd_parity.py`, run in CI):** 132 cases over a fixture with hidden and ignored files, `.gitignore` / `.ignore` / `.fdignore` / nested ignore files, symlinks to files and directories and a broken one, an executable, empty files and directories, a FIFO, multi-dot extensions, uppercase, Unicode and space-containing names, a name starting with `-`, exact sizes and an old mtime. Each case compares the exit code and the set of output lines with fd 10.5.2 (fd's output order depends on its threads, so lines are compared sorted; with `--max-results` / `-1` only the count is compared, since which result fd picks is arbitrary).
 
 ## Differences
 
@@ -15,6 +15,7 @@ Every flag of fd 10.5's `--help` is listed below: **supported**, **accepted with
 3. **The index directory** (`.lancet`) is never listed (every lancet command skips it). `.rgignore` files are honoured too, so `fd` and `rg` see the same files.
 4. **`-l`, `-x`, `-X`, `--batch-size`** are refused: lancet doesn't run a process per result (the same reason `rg --pre` is refused). Use `lancet fd -0 … | xargs -0 CMD`.
 5. **fd's global ignore file** (`~/.config/fd/ignore`) is not read.
+6. **`lancet fd DIR`** with one argument that contains a `/` and names an existing directory lists that directory, like `fd . DIR`. fd refuses such a pattern (exit 1); this is the one case where lancet answers instead of erroring.
 
 ---
 

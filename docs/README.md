@@ -9,7 +9,7 @@ This directory contains the source Markdown guides and SVG diagrams for **Lancet
 | Document | Topic |
 |---|---|
 | [`rg-parity.md`](./rg-parity.md) | `lancet rg` flag compatibility matrix, intentional differences, and `--docs` / `--passthru` / `--type-add` |
-| [`fd-parity.md`](./fd-parity.md) | `lancet fd` compatibility matrix against fd 10.5 (133 CI cases) and lancet additions |
+| [`fd-parity.md`](./fd-parity.md) | `lancet fd` compatibility matrix against fd 10.5 (132 CI cases) and lancet additions |
 | [`ast-grep-parity.md`](./ast-grep-parity.md) | Measured match comparison against ast-grep across 6 languages and comment-safety rules |
 | [`mcp.md`](./mcp.md) | Built-in `lancet mcp` stdio server setup (single `lancet` tool), client configs, and skill installation |
 | [`agent-instructions.md`](./agent-instructions.md) | Drop-in agent workflow rules (`fd`, `outline`, `read`, `refs`, `ast`, `edit`, `patch`, `rename`, `mcp`) |
