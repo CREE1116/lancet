@@ -28,6 +28,21 @@ Long output: printed straight to you, `rg` stops at 200 lines and `read` at ~6k 
 ## Editing
 
 - **Edit straight from what you saw.** An `rg` hit or a `read` already shows the text: pass it as `--old-string`. It must occur exactly once (the error lists where it does: add context, or `--replace-all`), so it can't hit the wrong place.
+- **Code with quotes, `$`, backticks or several lines: don't put it in `--old-string`.** Send it on stdin through a quoted heredoc (`<<'EOF'`), which the shell passes byte for byte:
+  ```bash
+  lancet edit src/x.rs --lines 40:52 --rev REV --with-file - --apply <<'EOF'
+      let s = "it's $HOME `cmd`\n";
+  EOF
+  lancet patch - --apply <<'EOF'
+  *** Begin Patch
+  *** Update File: src/x.rs
+  @@
+  -    let t = 'c';
+  +    let t = r#"say "hi""#;
+  *** End Patch
+  EOF
+  ```
+  `--lines` uses the numbers `read` printed (`--rev` refuses if the file changed); a patch anchors on its context lines and can change several files at once.
 - **The printed diff is the check.** `--apply` prints exactly what changed; you don't need to re-read or re-grep. Leave out `--apply` to preview. For a large change, `-q` prints just the summary and the new rev.
 - **Several files in one call:** `lancet edit --edits - --apply` with a JSON array on stdin. Everything is checked first; if anything fails, nothing is written.
   ```json
