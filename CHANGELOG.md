@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.9 — 2026-12-07
+
+### Security
+
+- **calamine 0.39** (RUSTSEC-2026-0628): a crafted `.xls`, `.xlsb` or `.ods` could make `lancet read` panic or allocate without bound. `pin-project-lite` moves off a yanked release.
 
 ### Agents
 
