@@ -52,7 +52,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <rect class="goodsoft" x="292.4" y="70.0" width="154.9" height="24" rx="12.0"/>
 <text x="302.4" y="86.3" class="cgood" font-size="11.5" text-anchor="start" font-weight="600">0 byte diffs vs ripgrep</text>
 <rect class="hl" x="457.3" y="70.0" width="225.6" height="24" rx="12.0"/>
-<text x="467.3" y="86.3" class="cblue" font-size="11.5" text-anchor="start" font-weight="600">Up to 2.3× auto · 58× --trust-index</text>
+<text x="467.3" y="86.3" class="cblue" font-size="11.5" text-anchor="start" font-weight="600">Up to 2.2× auto · 62× --trust-index</text>
 <rect class="base" x="28.0" y="112.0" width="11" height="11" rx="2.5"/>
 <text x="45.0" y="121.5" class="ink2" font-size="12" text-anchor="start">ripgrep 16.0</text>
 <rect class="auto" x="137.0" y="112.0" width="11" height="11" rx="2.5"/>
@@ -74,98 +74,98 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <line class="axis" x1="226" y1="144" x2="226" y2="638" stroke-width="1"/>
 <text x="28.0" y="171.0" class="ink" font-size="13" text-anchor="start" font-weight="650">LLVM 19.1 (C++)</text>
 <text x="28.0" y="189.0" class="mut" font-size="11" text-anchor="start">146,319 files · getNumSuccessors</text>
-<rect class="base" x="226" y="157" width="376.2" height="12" rx="2.5"/>
-<text x="608.2" y="167.0" class="ink2 num" font-size="11" text-anchor="start">598 ms</text>
-<rect class="auto" x="226" y="172" width="332.4" height="12" rx="2.5"/>
-<text x="564.4" y="182.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">284 ms</text>
-<rect class="trust" x="226" y="187" width="147.6" height="12" rx="2.5"/>
-<polygon class="zoekt" points="490.4,188.0 495.4,193.0 490.4,198.0 485.4,193.0"/>
-<text x="501.4" y="197.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">12 ms  (◆ 89 ms)</text>
+<rect class="base" x="226" y="157" width="376.6" height="12" rx="2.5"/>
+<text x="608.6" y="167.0" class="ink2 num" font-size="11" text-anchor="start">601 ms</text>
+<rect class="auto" x="226" y="172" width="331.6" height="12" rx="2.5"/>
+<text x="563.6" y="182.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">280 ms</text>
+<rect class="trust" x="226" y="187" width="146.4" height="12" rx="2.5"/>
+<polygon class="zoekt" points="492.0,188.0 497.0,193.0 492.0,198.0 487.0,193.0"/>
+<text x="503.0" y="197.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">12 ms  (◆ 92 ms)</text>
 <text x="892.0" y="173.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.1× auto</text>
-<text x="892.0" y="191.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">49× trust</text>
+<text x="892.0" y="191.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">50× trust</text>
 <line class="grid" x1="28" y1="208" x2="892" y2="208" stroke-width="0.7"/>
 <text x="28.0" y="233.0" class="ink" font-size="13" text-anchor="start" font-weight="650">Linux v6.12 (C)</text>
 <text x="28.0" y="251.0" class="mut" font-size="11" text-anchor="start">86,680 files · PM_RESUME</text>
-<rect class="base" x="226" y="219" width="345.1" height="12" rx="2.5"/>
-<text x="577.1" y="229.0" class="ink2 num" font-size="11" text-anchor="start">352 ms</text>
-<rect class="auto" x="226" y="234" width="304.6" height="12" rx="2.5"/>
-<text x="536.6" y="244.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">177 ms</text>
-<rect class="trust" x="226" y="249" width="196.5" height="12" rx="2.5"/>
-<polygon class="zoekt" points="485.3,250.0 490.3,255.0 485.3,260.0 480.3,255.0"/>
-<text x="496.3" y="259.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">28 ms  (◆ 82 ms)</text>
+<rect class="base" x="226" y="219" width="345.3" height="12" rx="2.5"/>
+<text x="577.3" y="229.0" class="ink2 num" font-size="11" text-anchor="start">353 ms</text>
+<rect class="auto" x="226" y="234" width="303.9" height="12" rx="2.5"/>
+<text x="535.9" y="244.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">175 ms</text>
+<rect class="trust" x="226" y="249" width="196.3" height="12" rx="2.5"/>
+<polygon class="zoekt" points="486.7,250.0 491.7,255.0 486.7,260.0 481.7,255.0"/>
+<text x="497.7" y="259.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">28 ms  (◆ 84 ms)</text>
 <text x="892.0" y="235.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.0× auto</text>
-<text x="892.0" y="253.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">12× trust</text>
+<text x="892.0" y="253.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">13× trust</text>
 <line class="grid" x1="28" y1="270" x2="892" y2="270" stroke-width="0.7"/>
 <text x="28.0" y="295.0" class="ink" font-size="13" text-anchor="start" font-weight="650">rust 1.83 (Rust)</text>
 <text x="28.0" y="313.0" class="mut" font-size="11" text-anchor="start">49,964 files · DefPathHash</text>
-<rect class="base" x="226" y="281" width="303.7" height="12" rx="2.5"/>
-<text x="535.7" y="291.0" class="ink2 num" font-size="11" text-anchor="start">174 ms</text>
-<rect class="auto" x="226" y="296" width="264.7" height="12" rx="2.5"/>
-<text x="496.7" y="306.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">90 ms</text>
-<rect class="trust" x="226" y="311" width="65.2" height="12" rx="2.5"/>
-<polygon class="zoekt" points="451.4,312.0 456.4,317.0 451.4,322.0 446.4,317.0"/>
-<text x="462.4" y="321.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">3.0 ms  (◆ 46 ms)</text>
-<text x="892.0" y="297.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">1.9× auto</text>
-<text x="892.0" y="315.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">58× trust</text>
+<rect class="base" x="226" y="281" width="304.1" height="12" rx="2.5"/>
+<text x="536.1" y="291.0" class="ink2 num" font-size="11" text-anchor="start">176 ms</text>
+<rect class="auto" x="226" y="296" width="264.2" height="12" rx="2.5"/>
+<text x="496.2" y="306.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">89 ms</text>
+<rect class="trust" x="226" y="311" width="61.2" height="12" rx="2.5"/>
+<polygon class="zoekt" points="452.9,312.0 457.9,317.0 452.9,322.0 447.9,317.0"/>
+<text x="463.9" y="321.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">2.8 ms  (◆ 47 ms)</text>
+<text x="892.0" y="297.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.0× auto</text>
+<text x="892.0" y="315.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">62× trust</text>
 <line class="grid" x1="28" y1="332" x2="892" y2="332" stroke-width="0.7"/>
 <text x="28.0" y="357.0" class="ink" font-size="13" text-anchor="start" font-weight="650">kubernetes 1.31 (Go)</text>
 <text x="28.0" y="375.0" class="mut" font-size="11" text-anchor="start">26,232 files · ShouldPodContain…</text>
-<rect class="base" x="226" y="343" width="290.4" height="12" rx="2.5"/>
-<text x="522.4" y="353.0" class="ink2 num" font-size="11" text-anchor="start">139 ms</text>
-<rect class="auto" x="226" y="358" width="246.9" height="12" rx="2.5"/>
-<text x="478.9" y="368.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">66 ms</text>
-<rect class="trust" x="226" y="373" width="57.6" height="12" rx="2.5"/>
-<polygon class="zoekt" points="452.5,374.0 457.5,379.0 452.5,384.0 447.5,379.0"/>
-<text x="463.5" y="383.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">2.7 ms  (◆ 47 ms)</text>
-<text x="892.0" y="359.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.1× auto</text>
-<text x="892.0" y="377.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">52× trust</text>
+<rect class="base" x="226" y="343" width="291.8" height="12" rx="2.5"/>
+<text x="523.8" y="353.0" class="ink2 num" font-size="11" text-anchor="start">142 ms</text>
+<rect class="auto" x="226" y="358" width="245.9" height="12" rx="2.5"/>
+<text x="477.9" y="368.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">65 ms</text>
+<rect class="trust" x="226" y="373" width="56.0" height="12" rx="2.5"/>
+<polygon class="zoekt" points="456.6,374.0 461.6,379.0 456.6,384.0 451.6,379.0"/>
+<text x="467.6" y="383.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">2.6 ms  (◆ 50 ms)</text>
+<text x="892.0" y="359.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.2× auto</text>
+<text x="892.0" y="377.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">55× trust</text>
 <line class="grid" x1="28" y1="394" x2="892" y2="394" stroke-width="0.7"/>
 <text x="28.0" y="419.0" class="ink" font-size="13" text-anchor="start" font-weight="650">Spring 6.1 (Java)</text>
 <text x="28.0" y="437.0" class="mut" font-size="11" text-anchor="start">10,163 files · BeanDefinitionRe…</text>
-<rect class="base" x="226" y="405" width="237.4" height="12" rx="2.5"/>
-<text x="469.4" y="415.0" class="ink2 num" font-size="11" text-anchor="start">56 ms</text>
-<rect class="auto" x="226" y="420" width="198.1" height="12" rx="2.5"/>
-<text x="430.1" y="430.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">29 ms</text>
-<rect class="trust" x="226" y="435" width="56.0" height="12" rx="2.5"/>
-<polygon class="zoekt" points="442.9,436.0 447.9,441.0 442.9,446.0 437.9,441.0"/>
-<text x="453.9" y="445.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">2.6 ms  (◆ 40 ms)</text>
-<text x="892.0" y="421.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">1.9× auto</text>
-<text x="892.0" y="439.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">22× trust</text>
+<rect class="base" x="226" y="405" width="237.2" height="12" rx="2.5"/>
+<text x="469.2" y="415.0" class="ink2 num" font-size="11" text-anchor="start">56 ms</text>
+<rect class="auto" x="226" y="420" width="197.8" height="12" rx="2.5"/>
+<text x="429.8" y="430.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">29 ms</text>
+<rect class="trust" x="226" y="435" width="59.1" height="12" rx="2.5"/>
+<polygon class="zoekt" points="444.6,436.0 449.6,441.0 444.6,446.0 439.6,441.0"/>
+<text x="455.6" y="445.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">2.7 ms  (◆ 41 ms)</text>
+<text x="892.0" y="421.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.0× auto</text>
+<text x="892.0" y="439.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">21× trust</text>
 <line class="grid" x1="28" y1="456" x2="892" y2="456" stroke-width="0.7"/>
 <text x="28.0" y="481.0" class="ink" font-size="13" text-anchor="start" font-weight="650">VS Code 1.95 (TS)</text>
 <text x="28.0" y="499.0" class="mut" font-size="11" text-anchor="start">7,708 files · IWorkspaceTrustM…</text>
-<rect class="base" x="226" y="467" width="233.1" height="12" rx="2.5"/>
-<text x="465.1" y="477.0" class="ink2 num" font-size="11" text-anchor="start">53 ms</text>
-<rect class="auto" x="226" y="482" width="201.7" height="12" rx="2.5"/>
-<text x="433.7" y="492.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">31 ms</text>
-<rect class="trust" x="226" y="497" width="131.5" height="12" rx="2.5"/>
-<polygon class="zoekt" points="448.2,498.0 453.2,503.0 448.2,508.0 443.2,503.0"/>
-<text x="459.2" y="507.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">9.3 ms  (◆ 44 ms)</text>
-<text x="892.0" y="483.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">1.7× auto</text>
-<text x="892.0" y="501.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">5.6× trust</text>
+<rect class="base" x="226" y="467" width="234.1" height="12" rx="2.5"/>
+<text x="466.1" y="477.0" class="ink2 num" font-size="11" text-anchor="start">53 ms</text>
+<rect class="auto" x="226" y="482" width="199.2" height="12" rx="2.5"/>
+<text x="431.2" y="492.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">30 ms</text>
+<rect class="trust" x="226" y="497" width="129.4" height="12" rx="2.5"/>
+<polygon class="zoekt" points="448.4,498.0 453.4,503.0 448.4,508.0 443.4,503.0"/>
+<text x="459.4" y="507.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">9.0 ms  (◆ 44 ms)</text>
+<text x="892.0" y="483.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">1.8× auto</text>
+<text x="892.0" y="501.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">5.9× trust</text>
 <line class="grid" x1="28" y1="518" x2="892" y2="518" stroke-width="0.7"/>
 <text x="28.0" y="543.0" class="ink" font-size="13" text-anchor="start" font-weight="650">Django 5.1 (Python)</text>
 <text x="28.0" y="561.0" class="mut" font-size="11" text-anchor="start">6,815 files · get_prefetch_que…</text>
-<rect class="base" x="226" y="529" width="236.8" height="12" rx="2.5"/>
-<text x="468.8" y="539.0" class="ink2 num" font-size="11" text-anchor="start">56 ms</text>
-<rect class="auto" x="226" y="544" width="188.2" height="12" rx="2.5"/>
-<text x="420.2" y="554.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">24 ms</text>
-<rect class="trust" x="226" y="559" width="61.2" height="12" rx="2.5"/>
-<polygon class="zoekt" points="442.8,560.0 447.8,565.0 442.8,570.0 437.8,565.0"/>
-<text x="453.8" y="569.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">2.8 ms  (◆ 40 ms)</text>
-<text x="892.0" y="545.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.3× auto</text>
-<text x="892.0" y="563.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">20× trust</text>
+<rect class="base" x="226" y="529" width="235.6" height="12" rx="2.5"/>
+<text x="467.6" y="539.0" class="ink2 num" font-size="11" text-anchor="start">55 ms</text>
+<rect class="auto" x="226" y="544" width="191.2" height="12" rx="2.5"/>
+<text x="423.2" y="554.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">26 ms</text>
+<rect class="trust" x="226" y="559" width="62.7" height="12" rx="2.5"/>
+<polygon class="zoekt" points="445.0,560.0 450.0,565.0 445.0,570.0 440.0,565.0"/>
+<text x="456.0" y="569.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">2.9 ms  (◆ 41 ms)</text>
+<text x="892.0" y="545.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">2.1× auto</text>
+<text x="892.0" y="563.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">19× trust</text>
 <line class="grid" x1="28" y1="580" x2="892" y2="580" stroke-width="0.7"/>
 <text x="28.0" y="605.0" class="ink" font-size="13" text-anchor="start" font-weight="650">CPython 3.13 (C/Py)</text>
 <text x="28.0" y="623.0" class="mut" font-size="11" text-anchor="start">4,882 files · PyUnstable_Objec…</text>
-<rect class="base" x="226" y="591" width="196.8" height="12" rx="2.5"/>
-<text x="428.8" y="601.0" class="ink2 num" font-size="11" text-anchor="start">28 ms</text>
-<rect class="auto" x="226" y="606" width="167.6" height="12" rx="2.5"/>
-<text x="399.6" y="616.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">17 ms</text>
-<rect class="trust" x="226" y="621" width="90.4" height="12" rx="2.5"/>
-<polygon class="zoekt" points="446.5,622.0 451.5,627.0 446.5,632.0 441.5,627.0"/>
-<text x="457.5" y="631.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">4.7 ms  (◆ 42 ms)</text>
-<text x="892.0" y="607.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">1.6× auto</text>
-<text x="892.0" y="625.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">6.1× trust</text>
+<rect class="base" x="226" y="591" width="199.6" height="12" rx="2.5"/>
+<text x="431.6" y="601.0" class="ink2 num" font-size="11" text-anchor="start">30 ms</text>
+<rect class="auto" x="226" y="606" width="168.7" height="12" rx="2.5"/>
+<text x="400.7" y="616.0" class="cblue num" font-size="11" text-anchor="start" font-weight="600">18 ms</text>
+<rect class="trust" x="226" y="621" width="92.4" height="12" rx="2.5"/>
+<polygon class="zoekt" points="447.4,622.0 452.4,627.0 447.4,632.0 442.4,627.0"/>
+<text x="458.4" y="631.0" class="cteal num" font-size="11" text-anchor="start" font-weight="600">4.8 ms  (◆ 43 ms)</text>
+<text x="892.0" y="607.0" class="cblue num" font-size="12.5" text-anchor="end" font-weight="700">1.7× auto</text>
+<text x="892.0" y="625.0" class="cteal num" font-size="12" text-anchor="end" font-weight="650">6.2× trust</text>
 <text x="28.0" y="684.0" class="mut" font-size="11.5" text-anchor="start">All 8 corpora × 8 text queries verified byte-identical to ripgrep · Data: bench/results/suite-linux.json</text>
 </svg>
