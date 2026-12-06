@@ -194,8 +194,7 @@ fn chosen(named: &[Agent], only_present: bool) -> Vec<Agent> {
 
 /// How to call this binary from a shell: plain `lancet` when that is this
 /// same file on PATH, otherwise its full path.
-/// `lancet` when that name on PATH is this binary, else its full path.
-fn lancet_exe() -> String {
+fn lancet_word() -> String {
     let Ok(exe) = std::env::current_exe() else {
         return "lancet".into();
     };
@@ -210,17 +209,7 @@ fn lancet_exe() -> String {
     if same {
         "lancet".into()
     } else {
-        exe.display().to_string()
-    }
-}
-
-/// `lancet_exe` as a shell word.
-fn lancet_word() -> String {
-    let exe = lancet_exe();
-    if exe == "lancet" {
-        exe
-    } else {
-        format!("'{}'", exe.replace('\'', r"'\''"))
+        format!("'{}'", exe.display().to_string().replace('\'', r"'\''"))
     }
 }
 
@@ -641,18 +630,6 @@ fn sync_plugin(dir: &Path) -> anyhow::Result<()> {
     if m != before {
         write_json(&path, &m)?;
     }
-    // The MCP server gives Antigravity `edit`/`write` with plain JSON fields:
-    // no shell quoting for code with quotes, `$` or backticks.
-    let mcp_path = dir.join("mcp_config.json");
-    let mut mcp = read_json(&mcp_path)?;
-    let server = json!({ "command": lancet_exe(), "args": ["mcp"] });
-    if mcp["mcpServers"]["lancet"] != server {
-        if !mcp["mcpServers"].is_object() {
-            mcp["mcpServers"] = json!({});
-        }
-        mcp["mcpServers"]["lancet"] = server;
-        write_json(&mcp_path, &mcp)?;
-    }
     let logo = dir.join("assets/logo.svg");
     if fs::read_to_string(&logo).ok().as_deref() != Some(LOGO) {
         fs::create_dir_all(logo.parent().unwrap())?;
@@ -802,26 +779,6 @@ fn uninstall(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
                     name(a),
                     file.display()
                 );
-            }
-        }
-        if a == Agent::Antigravity {
-            if let Some(p) = files_dir(a)
-                .map(|d| d.join("mcp_config.json"))
-                .filter(|p| p.is_file())
-            {
-                let mut mcp = read_json(&p)?;
-                if mcp["mcpServers"]
-                    .as_object_mut()
-                    .is_some_and(|m| m.remove("lancet").is_some())
-                {
-                    write_json(&p, &mcp)?;
-                    let _ = writeln!(
-                        cli_io.out,
-                        "{}: MCP server removed from {}",
-                        name(a),
-                        p.display()
-                    );
-                }
             }
         }
         // Only a skill we wrote and nobody changed since.
@@ -1062,12 +1019,6 @@ mod tests {
             fs::read_to_string(dir.path().join("assets/logo.svg")).unwrap(),
             LOGO
         );
-        let mcp = read_json(&dir.path().join("mcp_config.json")).unwrap();
-        assert_eq!(mcp["mcpServers"]["lancet"]["args"], json!(["mcp"]));
-        assert!(!mcp["mcpServers"]["lancet"]["command"]
-            .as_str()
-            .unwrap()
-            .starts_with('\''));
         fs::write(&p, r#"{"name": "other", "version": "1"}"#).unwrap();
         sync_plugin(dir.path()).unwrap();
         assert_eq!(read_json(&p).unwrap()["version"], "1");
