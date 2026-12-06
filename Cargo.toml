@@ -1,6 +1,6 @@
 [package]
 name = "lancet"
-version = "0.2.10"
+version = "0.2.11"
 edition = "2021"
 rust-version = "1.89"
 description = "Surgical code, AST, and multi-format document search, inspection, and refactoring CLI for AI agents and developers"
@@ -11,7 +11,7 @@ readme = "README.md"
 keywords = ["grep", "search", "ast", "trigram", "cli"]
 categories = ["command-line-utilities", "development-tools", "text-processing"]
 # An allow-list, so untracked local files (.claude/, notes) can never be packaged.
-include = ["/src/**", "/skills/**", "/tests/**", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+include = ["/src/**", "/skills/**", "/tests/**", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/docs/assets/plugin-logo.svg"]
 
 [lib]
 name = "lancet"
