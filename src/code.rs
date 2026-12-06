@@ -1235,11 +1235,12 @@ mod imp {
                                 names.push(type_name(last));
                             }
                         }
-                        _ if !own && x.end_byte() - x.start_byte() > sp.end - sp.start => {
-                            if symbol_kind(syn.lang, x).is_some() {
-                                if let Some((nm, ..)) = resolve_decl_name(syn.lang, x, src) {
-                                    names.push(nm);
-                                }
+                        _ if !own
+                            && x.end_byte() - x.start_byte() > sp.end - sp.start
+                            && symbol_kind(syn.lang, x).is_some() =>
+                        {
+                            if let Some((nm, ..)) = resolve_decl_name(syn.lang, x, src) {
+                                names.push(nm);
                             }
                         }
                         _ => {}
