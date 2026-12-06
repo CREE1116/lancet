@@ -67,7 +67,16 @@ fn stdout_is_file() -> bool {
     })
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+fn stdout_is_file() -> bool {
+    use std::os::windows::io::AsHandle;
+    io::stdout()
+        .as_handle()
+        .try_clone_to_owned()
+        .is_ok_and(|h| std::fs::File::from(h).metadata().is_ok_and(|m| m.is_file()))
+}
+
+#[cfg(not(any(unix, windows)))]
 fn stdout_is_file() -> bool {
     false
 }

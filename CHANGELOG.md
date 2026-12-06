@@ -6,7 +6,7 @@
 
 - **Output sized for an agent's context.** When lancet's stdout goes straight into Claude Code (`CLAUDECODE` set, stdout a regular file, not piped on), `lancet rg` prints the first 200 lines and says on stderr how many there were and how to narrow or page, and `lancet read` stops at about 6,000 tokens with where to resume. Claude Code cuts long output in the middle on its own; this cuts at a line and says so. Piped, redirected to a terminal or run anywhere else, output is unchanged; `LANCET_FULL_OUTPUT=1` turns it off.
 - **Typed MCP tools.** Beside `lancet`, the MCP server offers `read`, `outline`, `search`, `edit` and `write` with plain JSON fields (`old_string`, `new_string`, …), so code with quotes, `$` or backslashes passes untouched. `edit` and `write` apply in one call and print the diff.
-- `lancet fd src/ui` lists that directory (as `fd . src/ui`) instead of refusing a pattern with a `/`, when the argument is an existing directory.
+- `lancet fd src/ui` lists that directory (as `fd . src/ui`) instead of refusing a pattern with a `/`, when the argument is an existing directory. This is the one place `lancet fd` knowingly differs from fd, which exits 1 there.
 
 ### Docs
 
