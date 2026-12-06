@@ -4,6 +4,7 @@
 
 ### Agents
 
+- **The MCP server is back to one `lancet` tool.** 0.2.9 added typed `read`/`outline`/`search`/`edit`/`write` tools; they are gone again. Agents with a shell use the CLI and the skill; MCP stays a thin layer for clients without one, and its schema stays small.
 - **One skill for Codex and Antigravity.** Antigravity also loads `~/.agents/skills`, where Codex's skill lives, so with that copy present the plugin carries none (and lancet's old copy in the plugin is removed). The agent sees the lancet skill once.
 
 ## 0.2.11 — 2026-12-07
