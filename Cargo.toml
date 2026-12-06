@@ -23,7 +23,7 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"
-calamine = { version = "0.38", optional = true }
+calamine = { version = "0.39", optional = true }
 cfb = { version = "0.16", optional = true }
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"

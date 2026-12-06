@@ -2,6 +2,10 @@
 
 ## 0.2.9 — 2026-12-07
 
+### Security
+
+- **calamine 0.39** (RUSTSEC-2026-0628): a crafted `.xls`, `.xlsb` or `.ods` could make `lancet read` panic or allocate without bound. `pin-project-lite` moves off a yanked release.
+
 ### Agents
 
 - **Output sized for an agent's context.** When lancet's stdout goes straight into Claude Code (`CLAUDECODE` set, stdout a regular file, not piped on), `lancet rg` prints the first 200 lines and says on stderr how many there were and how to narrow or page, and `lancet read` stops at about 6,000 tokens with where to resume. Claude Code cuts long output in the middle on its own; this cuts at a line and says so. Piped, redirected to a terminal or run anywhere else, output is unchanged; `LANCET_FULL_OUTPUT=1` turns it off.
