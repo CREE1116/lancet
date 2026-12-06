@@ -611,7 +611,7 @@ fn sync_plugin(dir: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-const LOGO: &str = include_str!("../../docs/assets/logo.svg");
+const LOGO: &str = include_str!("../../docs/assets/plugin-logo.svg");
 
 /// After an upgrade, the hook brings the skill `agents on` wrote up to date,
 /// unless someone changed it since (then it is theirs). Usually one small read.
