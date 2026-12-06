@@ -31,4 +31,4 @@ Use `lancet` as your unified CLI (or single `lancet` MCP tool) instead of `rg`, 
 ## MCP & Skill
 
 - **MCP server:** `lancet mcp --root .` (add `--read-only` to refuse `edit`, `write`, `patch`, `rename`, `index`, and `--apply`). Exposes one `lancet` tool taking CLI `args` (plus optional `stdin`). See [`./mcp.md`](./mcp.md).
-- **Official Skill:** Install [`../skills/lancet/`](../skills/lancet/) into `~/.agents/skills/`, `~/.claude/skills/`, or `~/.codex/skills/`.
+- **Official Skill:** Install [`../skills/lancet/`](../skills/lancet/) into `~/.claude/skills/` (Claude Code) or `~/.agents/skills/` (Codex; `~/.codex/skills/` is legacy and lists it twice), or run `lancet agents install`.

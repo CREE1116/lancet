@@ -23,6 +23,8 @@ One binary for find → read → change, used **instead of** the built-in file t
 
 Images: over MCP `read` returns the image; with the CLI use your own image viewer.
 
+Long output: printed straight to you, `rg` stops at 200 lines and `read` at ~6k tokens, each saying how to see the rest (narrow, page with `sed -n`, `--lines N:`; `LANCET_FULL_OUTPUT=1` for all of it).
+
 ## Editing
 
 - **Edit straight from what you saw.** An `rg` hit or a `read` already shows the text: pass it as `--old-string`. It must occur exactly once (the error lists where it does: add context, or `--replace-all`), so it can't hit the wrong place.
