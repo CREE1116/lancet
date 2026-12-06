@@ -505,6 +505,33 @@ fn duplicate_skill_dirs(a: Agent) -> Vec<PathBuf> {
     }
 }
 
+fn shared_skill_dir() -> Option<PathBuf> {
+    skill_dir(Agent::Codex)
+}
+
+/// Remove lancet's own copy of a skill the agent also finds elsewhere; keep
+/// (and mention) one somebody changed.
+fn drop_duplicate(a: Agent, dup: &Path, cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
+    if skill_is_ours(dup) || legacy_copy(dup) {
+        fs::remove_dir_all(dup)?;
+        let _ = writeln!(
+            cli_io.out,
+            "{}: removed the duplicate skill at {}",
+            name(a),
+            dup.display()
+        );
+    } else {
+        let _ = writeln!(
+            cli_io.out,
+            "{}: another lancet skill is at {} (yours, left as it is); {} will list both",
+            name(a),
+            dup.display(),
+            name(a)
+        );
+    }
+    Ok(())
+}
+
 /// A copy an older `agents on` wrote (no stamp yet): lancet's SKILL.md and
 /// nothing but lancet's file names. Only used for a duplicate of the new one.
 fn legacy_copy(skill: &Path) -> bool {
@@ -620,6 +647,11 @@ fn refresh_skill(a: Agent) {
         if let Some(d) = files_dir(a).filter(|d| d.join("plugin.json").exists()) {
             let _ = sync_plugin(&d);
         }
+        let plugin_skill = skill_dir(a).filter(|d| skill_is_ours(d));
+        if let (Some(d), true) = (plugin_skill, shared_skill_dir().is_some_and(|s| s.exists())) {
+            let _ = fs::remove_dir_all(d);
+            return;
+        }
     }
     if let Some(skill) = skill_dir(a) {
         refresh_skill_at(&skill);
@@ -674,27 +706,29 @@ fn install(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
             .into_iter()
             .filter(|d| d.exists() && *d != skill)
         {
-            if skill_is_ours(&dup) || legacy_copy(&dup) {
-                fs::remove_dir_all(&dup)?;
-                let _ = writeln!(
-                    cli_io.out,
-                    "{}: removed the duplicate skill at {}",
-                    name(a),
-                    dup.display()
-                );
-            } else {
-                let _ = writeln!(
-                    cli_io.out,
-                    "{}: another lancet skill is at {} (yours, left as it is); {} will list both",
-                    name(a),
-                    dup.display(),
-                    name(a)
-                );
-            }
+            drop_duplicate(a, &dup, cli_io)?;
         }
-        if !link && (ours || !skill.exists()) {
+        // Antigravity also loads ~/.agents/skills (where Codex's skill goes):
+        // one copy there serves both, so the plugin carries none.
+        let shared = shared_skill_dir().filter(|d| a == Agent::Antigravity && d.exists());
+        if let Some(shared) = shared {
+            if skill.exists() {
+                drop_duplicate(a, &skill, cli_io)?;
+            }
+            let _ = writeln!(
+                cli_io.out,
+                "{}: uses the skill in {}",
+                name(a),
+                shared.display()
+            );
+        } else if !link && (ours || !skill.exists()) {
             write_skill(&skill)?;
             let _ = writeln!(cli_io.out, "{}: skill in {}", name(a), skill.display());
+            if a == Agent::Codex {
+                if let Some(ag) = skill_dir(Agent::Antigravity).filter(|d| d.exists()) {
+                    drop_duplicate(Agent::Antigravity, &ag, cli_io)?;
+                }
+            }
         } else {
             let _ = writeln!(
                 cli_io.out,
