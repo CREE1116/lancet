@@ -3668,3 +3668,160 @@ fn line_edits_without_rev_warn_after_writing() {
         "an --old-string edit warned: {err}"
     );
 }
+
+#[test]
+fn outline_lists_static_members_and_splits_one_line_declarations() {
+    let dir = TempDir::new().unwrap();
+    std::fs::write(
+        dir.path().join("a.swift"),
+        "class Api {\n    static let shared = Api()\n    let name = \"x\"\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("a.kt"),
+        "class Api {\n    companion object {\n        const val MAX = 3\n    }\n    val name = \"x\"\n}\nobject Cfg {\n    val url = \"u\"\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("a.rs"),
+        "struct A { x: i32 } impl A { fn f(&self) {} }\n",
+    )
+    .unwrap();
+    let (code, out, err) = lancet_in(dir.path(), &["outline", "a.swift", "a.kt", "a.rs"], "");
+    assert_eq!(code, 0, "{err}");
+    for want in [
+        "static let shared",
+        "const val MAX",
+        "val url",
+        "struct A { x: i32 }",
+        "fn f(&self) {}",
+    ] {
+        assert!(out.contains(want), "missing {want:?}:\n{out}");
+    }
+    // Instance properties stay out, and no line repeats the whole source line.
+    assert!(
+        !out.contains("let name") && !out.contains("val name"),
+        "{out}"
+    );
+    assert!(!out.contains("function  struct A"), "{out}");
+}
+
+#[test]
+fn no_tests_leaves_out_test_files_and_in_file_tests() {
+    let dir = TempDir::new().unwrap();
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("src")).unwrap();
+    std::fs::create_dir_all(p.join("tests")).unwrap();
+    std::fs::write(
+        p.join("src/a.rs"),
+        "pub fn real() {}\nfn caller() { real(); }\n#[test]\nfn t() { real(); }\n#[cfg(test)]\nmod tests {\n    fn helper() { super::real(); }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("tests/b.rs"), "fn it() { real(); }\n").unwrap();
+    std::fs::write(
+        p.join("src/c.py"),
+        "def real(): pass\ndef use(): real()\ndef test_x(): real()\nclass TestY:\n    def go(self): real()\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("src/d.test.js"), "real();\n").unwrap();
+    std::fs::write(
+        p.join("src/e.js"),
+        "function real() {}\nreal();\ndescribe('x', () => { it.only('y', () => real()); });\n",
+    )
+    .unwrap();
+
+    let (_, all, _) = lancet_in(p, &["refs", "real", "."], "");
+    let (code, out, err) = lancet_in(p, &["refs", "real", ".", "--no-tests"], "");
+    assert_eq!(code, 0, "{err}");
+    for test_hit in [
+        "a.rs:4",
+        "a.rs:7",
+        "tests/b.rs",
+        "c.py:3",
+        "c.py:5",
+        "d.test.js",
+        "e.js:3",
+    ] {
+        assert!(
+            all.contains(test_hit),
+            "without the flag {test_hit} shows:\n{all}"
+        );
+        assert!(
+            !out.contains(test_hit),
+            "{test_hit} should be left out:\n{out}"
+        );
+    }
+    for kept in ["a.rs:2", "c.py:2", "e.js:2"] {
+        assert!(out.contains(kept), "missing {kept}:\n{out}");
+    }
+
+    let (_, out, _) = lancet_in(
+        p,
+        &["ast", "real()", "src", "--lang", "rs", "--no-tests"],
+        "",
+    );
+    assert!(out.contains("a.rs:2") && !out.contains("a.rs:4"), "{out}");
+}
+
+#[test]
+fn refs_rename_to_renames_across_files_and_refuses_unsafe_cases() {
+    let dir = TempDir::new().unwrap();
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("src")).unwrap();
+    std::fs::write(
+        p.join("src/lib.rs"),
+        "pub mod a;\npub fn load() -> u32 { 1 }\npub fn other() {}\n// load here\n",
+    )
+    .unwrap();
+    std::fs::write(
+        p.join("src/a.rs"),
+        "use crate::load;\npub fn go() -> u32 { load() }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        p.join("src/m.rs"),
+        "pub fn run() { let load = 1; let _ = json!({ \"n\": load }); }\n",
+    )
+    .unwrap();
+
+    // Taken name, macro use beside a same-named local: refused, nothing written.
+    let (code, _, err) = lancet_in(p, &["refs", "load", "src", "--rename-to", "other"], "");
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("already declared"), "{err}");
+    let (code, _, err) = lancet_in(p, &["refs", "load", "src", "--rename-to", "fetch"], "");
+    assert_eq!(code, 2, "{err}");
+    assert!(
+        err.contains("inside macros") && err.contains("src/m.rs:1"),
+        "{err}"
+    );
+
+    // Preview writes nothing; --apply renames every file, not the comment.
+    let args = [
+        "refs",
+        "load",
+        "--path",
+        "!src/m.rs",
+        "--rename-to",
+        "fetch",
+    ];
+    let (code, out, err) = lancet_in(p, &args, "");
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        err.contains("dry-run, nothing written") && out.contains("+use crate::fetch;"),
+        "{out}{err}"
+    );
+    assert!(std::fs::read_to_string(p.join("src/a.rs"))
+        .unwrap()
+        .contains("load()"));
+    let (code, _, err) = lancet_in(p, &[&args[..], &["--apply"]].concat(), "");
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        std::fs::read_to_string(p.join("src/a.rs")).unwrap(),
+        "use crate::fetch;\npub fn go() -> u32 { fetch() }\n"
+    );
+    let lib = std::fs::read_to_string(p.join("src/lib.rs")).unwrap();
+    assert!(
+        lib.contains("pub fn fetch()") && lib.contains("// load here"),
+        "{lib}"
+    );
+}

@@ -28,6 +28,8 @@ pub struct RefsOptions {
     pub paths: Vec<String>,
     pub all_files: bool,
     pub limit: Option<usize>,
+    /// Leave out test files and in-file tests ([`code::test_ranges`]).
+    pub no_tests: bool,
     pub walk: WalkOpts,
     pub index: IndexMode,
     pub index_dir: Option<PathBuf>,
@@ -43,6 +45,7 @@ impl RefsOptions {
             paths: Vec::new(),
             all_files: false,
             limit: None,
+            no_tests: false,
             walk: WalkOpts::default(),
             index: IndexMode::Auto,
             index_dir: None,
@@ -60,6 +63,10 @@ pub struct RefHit {
     pub enclosing: Option<String>,
     pub text: String,
     pub ast_verified: bool,
+    /// Inside a macro (whose scopes lancet can't see) in a file that also has a
+    /// local of this name: it may be the local.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ambiguous: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -134,7 +141,15 @@ struct FileRefs {
     free_fns: usize,
 }
 
-fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> Option<FileRefs> {
+fn scan_one_file(
+    target: &Target,
+    symbol: &str,
+    finder: &memmem::Finder<'_>,
+    no_tests: Option<&[PathBuf]>,
+) -> Option<FileRefs> {
+    if no_tests.is_some_and(|roots| code::is_test_file(&target.rel, roots)) {
+        return None;
+    }
     let bytes = fs::read(&target.path).ok()?;
     if memchr::memchr(0, &bytes).is_some() {
         return None;
@@ -177,9 +192,20 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
         let syms = syn.symbols(raw_bytes);
         let funcs = syn.functions(raw_bytes);
         let mut def_spans: HashSet<(usize, usize)> = HashSet::new();
+        let in_macro = |b: usize| syn.in_macro(b);
+        let tests = if no_tests.is_some() {
+            syn.test_ranges(raw_bytes)
+        } else {
+            Vec::new()
+        };
+        let in_test = |b: usize| tests.iter().any(|&(s, e)| s <= b && b < e);
 
         for sp in &syms {
             if sp.name.as_deref() == Some(symbol) {
+                if in_test(sp.name_start) {
+                    def_spans.insert((sp.name_start, sp.name_end));
+                    continue;
+                }
                 def_spans.insert((sp.name_start, sp.name_end));
                 let (ln, col) = byte_to_line_col(&line_starts, sp.name_start);
                 defs.push(RefHit {
@@ -190,6 +216,7 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
                     enclosing: None,
                     text: line_snippet(ln),
                     ast_verified: true,
+                    ambiguous: false,
                 });
             }
         }
@@ -198,7 +225,10 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
         {
             for (s, e, role) in syn.identifiers(raw_bytes, symbol) {
                 if def_spans.contains(&(s, e)) {
-                    free_fns += (role == code::IdRole::FreeFn) as usize;
+                    free_fns += (role == code::IdRole::FreeFn && !in_test(s)) as usize;
+                    continue;
+                }
+                if in_test(s) {
                     continue;
                 }
                 let (ln, col) = byte_to_line_col(&line_starts, s);
@@ -217,6 +247,7 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
                     enclosing,
                     text: line_snippet(ln),
                     ast_verified: true,
+                    ambiguous: role == code::IdRole::Plain && in_macro(s),
                 };
                 if role == code::IdRole::Member {
                     member.push(hit);
@@ -241,6 +272,7 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
                     enclosing: None,
                     text: line_snippet(ln),
                     ast_verified: false,
+                    ambiguous: false,
                 });
             }
             true
@@ -372,7 +404,7 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
     let per_file: Vec<Option<FileRefs>> = targets
         .par_iter()
         .with_max_len(1) // one file per job: big files cluster in path order
-        .map(|t| scan_one_file(t, sym, &finder))
+        .map(|t| scan_one_file(t, sym, &finder, opts.no_tests.then_some(&opts.roots[..])))
         .collect();
 
     let per_file: Vec<FileRefs> = per_file.into_iter().flatten().collect();
@@ -385,7 +417,7 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
     let mut definitions = Vec::new();
     let mut references = Vec::new();
     let (mut hidden, mut hidden_locals) = (0usize, 0usize);
-    let (mut n_local, mut n_field) = (0usize, 0usize);
+    let (mut n_local, mut n_field, mut n_ambiguous) = (0usize, 0usize, 0usize);
     for mut item in per_file {
         files_scanned += item.scanned as usize;
         definitions.extend(item.defs);
@@ -393,6 +425,11 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
             hidden += item.member.len();
         } else if n_defs > 0 {
             item.refs.append(&mut item.member);
+        }
+        if item.local.is_empty() {
+            item.refs.iter_mut().for_each(|r| r.ambiguous = false);
+        } else {
+            n_ambiguous += item.refs.iter().filter(|r| r.ambiguous).count();
         }
         // A local binding shadows the definition: its uses mean the local.
         if n_defs > 0 {
@@ -425,6 +462,11 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
     if n_local + n_field > 0 {
         warnings.push(format!(
             "nothing declares `{sym}` as a function, type or constant: {n_local} use(s) are local variables or parameters [local], {n_field} are fields, attributes or keys [field]; rename one local with `lancet rename FILE:LINE`"
+        ));
+    }
+    if n_ambiguous > 0 && n_defs > 0 {
+        warnings.push(format!(
+            "{n_ambiguous} use(s) inside macros [ref?] may be a local also named `{sym}` (lancet can't see scopes inside macros)"
         ));
     }
     if hidden_locals > 0 {
@@ -467,6 +509,160 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
     }
 }
 
+/// A rename of every site `refs` reported: the definitions and the references
+/// it lists, nothing it left out (other types' members, same-named locals) and
+/// nothing outside code (comments, strings, docs).
+#[derive(Debug, Serialize)]
+pub struct RenamePlan {
+    pub symbol: String,
+    pub new_name: String,
+    pub sites: usize,
+    #[serde(skip)]
+    pub changes: Vec<crate::change::FileChange>,
+    pub diffs: Vec<RenameDiff>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RenameDiff {
+    pub path: String,
+    pub sites: usize,
+    pub diff: String,
+}
+
+fn is_identifier(s: &str) -> bool {
+    let mut cs = s.chars();
+    cs.next()
+        .is_some_and(|c| c == '_' || c == '$' || c.is_alphabetic())
+        && cs.all(|c| c == '_' || c == '$' || c.is_alphanumeric())
+}
+
+/// Turn a `refs` result into one all-or-nothing change renaming every site it
+/// shows to `new_name`. `taken` is `refs` for `new_name` over the same files:
+/// a name that is already declared there is refused.
+pub fn plan_rename(
+    resp: &RefsResponse,
+    new_name: &str,
+    taken: &RefsResponse,
+) -> Result<RenamePlan, String> {
+    let sym = &resp.symbol;
+    if !is_identifier(new_name) {
+        return Err(format!("`{new_name}` is not an identifier"));
+    }
+    if new_name == sym {
+        return Err("the new name is the old name".into());
+    }
+    if resp.definitions.is_empty() {
+        return Err(format!(
+            "nothing declares `{sym}` as a function, type or constant here; rename a local with `lancet rename FILE:LINE {sym} {new_name}`"
+        ));
+    }
+    if let Some(d) = taken.definitions.first() {
+        return Err(format!(
+            "`{new_name}` is already declared at {}:{} ({} declaration(s)); pick another name",
+            d.path,
+            d.line,
+            taken.definitions.len()
+        ));
+    }
+    let mut warnings = Vec::new();
+    if resp.definitions.len() > 1 {
+        let at: Vec<String> = resp
+            .definitions
+            .iter()
+            .map(|d| format!("{}:{} [{}]", d.path, d.line, d.kind))
+            .collect();
+        warnings.push(format!(
+            "`{sym}` has {} declarations ({}): all of them and their uses are renamed; narrow with --path to rename one",
+            at.len(),
+            at.join(", ")
+        ));
+    }
+    let unsure: Vec<String> = resp
+        .references
+        .iter()
+        .filter(|h| h.ambiguous)
+        .map(|h| format!("{}:{}", h.path, h.line))
+        .collect();
+    if !unsure.is_empty() {
+        return Err(format!(
+            "{} use(s) of `{sym}` inside macros may be a local of the same name ({}); rename those by hand with `lancet edit`, or narrow with --path",
+            unsure.len(),
+            unsure.join(", ")
+        ));
+    }
+    let mut by_file: std::collections::BTreeMap<&str, Vec<(usize, usize)>> = Default::default();
+    let mut text_only = 0usize;
+    for h in resp.definitions.iter().chain(&resp.references) {
+        if !h.ast_verified {
+            text_only += 1;
+            continue;
+        }
+        by_file.entry(&h.path).or_default().push((h.line, h.col));
+    }
+    if text_only > 0 {
+        warnings.push(format!(
+            "left {text_only} text match(es) in files lancet doesn't parse unchanged"
+        ));
+    }
+    if taken.total_references > 0 {
+        warnings.push(format!(
+            "`{new_name}` already appears {} time(s) (locals, fields or members): check the diff for clashes",
+            taken.total_references
+        ));
+    }
+
+    let (mut changes, mut diffs, mut sites) = (Vec::new(), Vec::new(), 0usize);
+    for (rel, mut at) in by_file {
+        let path = PathBuf::from(rel);
+        let text = crate::change::load(&path).map_err(|e| format!("{rel}: {}", e.message))?;
+        let starts = crate::change::line_starts(&text.src);
+        let mut offs = Vec::with_capacity(at.len());
+        at.sort_unstable();
+        at.dedup();
+        for (line, col) in at {
+            let off = starts.get(line.wrapping_sub(1)).map(|s| s + col - 1);
+            match off {
+                Some(o) if text.src.get(o..o + sym.len()) == Some(sym.as_str()) => offs.push(o),
+                _ => {
+                    return Err(format!(
+                    "{rel}:{line}:{col} no longer reads `{sym}` (the file changed); run it again"
+                ))
+                }
+            }
+        }
+        let mut new = String::with_capacity(text.src.len());
+        let mut last = 0;
+        for &o in &offs {
+            new.push_str(&text.src[last..o]);
+            new.push_str(new_name);
+            last = o + sym.len();
+        }
+        new.push_str(&text.src[last..]);
+        if let Some((b0, b1)) = crate::change::added_syntax_errors(&path, &text.src, &path, &new) {
+            return Err(format!(
+                "{rel}: the rename adds syntax errors ({b0} -> {b1}); nothing written"
+            ));
+        }
+        sites += offs.len();
+        diffs.push(RenameDiff {
+            path: rel.to_string(),
+            sites: offs.len(),
+            diff: crate::edit::unified_diff(rel, &text.src, &new),
+        });
+        changes.push(crate::change::FileChange::update(path, rel, text.src, new));
+    }
+    Ok(RenamePlan {
+        symbol: sym.clone(),
+        new_name: new_name.to_string(),
+        sites,
+        changes,
+        diffs,
+        warnings,
+    })
+}
+
 pub fn print_refs_human(resp: &RefsResponse, w: &mut impl Write) -> io::Result<()> {
     if let Some(err) = &resp.error {
         eprintln!("error: {}", err.message);
@@ -500,8 +696,13 @@ pub fn print_refs_human(resp: &RefsResponse, w: &mut impl Write) -> io::Result<(
                 .unwrap_or_default();
             writeln!(
                 w,
-                "  [{}] {}:{}:{}{scope}: {}",
-                r.kind, r.path, r.line, r.col, r.text
+                "  [{}{}] {}:{}:{}{scope}: {}",
+                r.kind,
+                if r.ambiguous { "?" } else { "" },
+                r.path,
+                r.line,
+                r.col,
+                r.text
             )?;
         }
     }

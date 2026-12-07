@@ -6,7 +6,7 @@ Use the `lancet` CLI instead of `rg`, `fd`, `ast-grep`, `cat`, `sed`, `patch`, a
 
 1. **Orient:** `lancet outline FILE` (declarations and line ranges, no bodies) before opening a long file.
 2. **Locate:** `lancet rg` for text, `lancet refs NAME` for a symbol's definition and uses.
-3. **Read only what you need:** `lancet read FILE --symbol NAME` (or `Class.method`) for one declaration, or `--offset N --limit M`. Narrow big results with `--path '!tests/**'`, `--limit N` or `outline --budget-tokens N`.
+3. **Read only what you need:** `lancet read FILE --symbol NAME` (or `Class.method`) for one declaration, or `--offset N --limit M`. Narrow big results with `--no-tests`, `--path '!tests/**'`, `--limit N` or `outline --budget-tokens N`.
 4. **Change in one call:** `lancet edit … --apply`; the printed diff is the result.
 
 ## Quick Reference
@@ -24,6 +24,7 @@ Use the `lancet` CLI instead of `rg`, `fd`, `ast-grep`, `cat`, `sed`, `patch`, a
 | Create / replace file | `lancet write docs/new.md --with-file - --apply <<'EOF' ... EOF` (existing file needs `--rev`) |
 | Apply patch | `lancet patch - --apply` (unified diff or Codex `*** Begin Patch`, all-or-nothing) |
 | Rename local variable | `lancet rename src/x.rs:42 old_name new_name --apply` (all 17 programming languages) |
+| Rename across files | `lancet refs OldName src --rename-to NewName` (preview; `--apply` writes all files or none) |
 | Build index (large repos) | `lancet index .` (optional; `lancet index --status` to inspect) |
 
 ## Safety & Editing Rules
@@ -33,7 +34,7 @@ Use the `lancet` CLI instead of `rg`, `fd`, `ast-grep`, `cat`, `sed`, `patch`, a
 - **Compare-and-swap (`--rev`):** `lancet read` prints `# PATH rev REV` on line 1. Pass `--rev <REV>` for `--lines`/`--symbol` edits, overwriting via `write`, or whenever multiple agents touch the same repo. On `conflict` (exit 2), re-read the file, re-apply your change, and retry with the new `rev`.
 - **Multi-file & multi-hunk atomicity:** Put multiple edits in one `lancet edit --edits - --apply` JSON array (keys: `path`, `rev`, `old_string`/`lines`/`symbol`, `new_string`/`delete`/`insert_before`/`insert_after`, `replace_all`, or `content`). All hunks resolve against original coordinates and commit all-or-nothing.
 - **Syntax gate:** Changes that add Tree-sitter syntax errors are refused (`--allow-syntax-errors` overrides). PDFs, Office files, HWP, and archives are read-only.
-- **Scope-checked local renames:** `lancet rename` refuses top-level/exported symbols, macros, or shadowing captures. For cross-file renames, locate all sites with `lancet refs NAME` and update with `lancet edit --edits - --apply`.
+- **Scope-checked local renames:** `lancet rename` refuses top-level/exported symbols, macros, or shadowing captures. For a function or type used across files, `lancet refs NAME --rename-to NEW --apply` renames every site `refs` shows (it refuses a name already declared and uses inside macros it can't resolve).
 - **Exit codes:** `0` done, `1` nothing found, `2` refused or error (stderr explains why).
 
 ## Skill & MCP

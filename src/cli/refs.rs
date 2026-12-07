@@ -92,6 +92,21 @@ pub(crate) struct RefsCli {
     /// Maximum number of references returned (definitions are always shown)
     #[arg(long)]
     limit: Option<usize>,
+    /// Leave out tests: test files (tests/, *_test.go, test_*.py, *.spec.ts...) and
+    /// in-file tests (Rust #[test] / #[cfg(test)], Python test_*, JS describe/it/test)
+    #[arg(long)]
+    no_tests: bool,
+    /// Rename every definition and reference shown to NEW, in every file at once
+    /// (preview; add --apply to write). Comments, strings and the uses refs leaves
+    /// out are not changed.
+    #[arg(long, value_name = "NEW", conflicts_with_all = ["rank", "limit", "no_tests"])]
+    rename_to: Option<String>,
+    /// With --rename-to: write the change (all files or none)
+    #[arg(long, requires = "rename_to")]
+    apply: bool,
+    /// With --rename-to: print only the summary, not the diffs
+    #[arg(short = 'q', long, requires = "rename_to")]
+    quiet: bool,
     /// Ignore the Lancet trigram index
     #[arg(long, hide = true)]
     no_index: bool,
@@ -127,6 +142,7 @@ pub(crate) fn run_refs(cli: RefsCli, cli_io: &mut CliIo<'_>) -> u8 {
     opts.paths = cli.paths;
     opts.all_files = cli.all_files;
     opts.limit = cli.limit;
+    opts.no_tests = cli.no_tests;
     opts.walk = WalkOpts {
         hidden: cli.hidden,
         no_ignore: cli.no_ignore,
@@ -140,6 +156,9 @@ pub(crate) fn run_refs(cli: RefsCli, cli_io: &mut CliIo<'_>) -> u8 {
     }
 
     let resp = find_refs(&opts);
+    if let Some(new) = &cli.rename_to {
+        return run_rename(&opts, &resp, new, (cli.apply, cli.quiet), cli.json, cli_io);
+    }
     let _ = if cli.json {
         serde_json::to_writer(&mut *cli_io.out, &resp)
             .map_err(io::Error::other)
@@ -163,4 +182,83 @@ pub(crate) fn run_refs(cli: RefsCli, cli_io: &mut CliIo<'_>) -> u8 {
         );
     }
     exit(resp.status)
+}
+
+fn run_rename(
+    opts: &RefsOptions,
+    resp: &crate::refs::RefsResponse,
+    new: &str,
+    (apply, quiet): (bool, bool),
+    json: bool,
+    cli_io: &mut CliIo<'_>,
+) -> u8 {
+    if let Some(err) = &resp.error {
+        let _ = writeln!(cli_io.err, "error: {}", err.message);
+        return exit(resp.status);
+    }
+    if resp.definitions.is_empty() && resp.total_references == 0 {
+        let _ = writeln!(
+            cli_io.err,
+            "error: no definition or use of `{}` found",
+            resp.symbol
+        );
+        return 1;
+    }
+    let taken = find_refs(&RefsOptions {
+        symbol: new.to_string(),
+        ..opts.clone()
+    });
+    let plan = match crate::refs::plan_rename(resp, new, &taken) {
+        Ok(p) => p,
+        Err(msg) => {
+            let _ = writeln!(cli_io.err, "error: {msg}");
+            return 2;
+        }
+    };
+    if apply {
+        if let Err(e) = crate::change::commit(&plan.changes) {
+            let _ = writeln!(cli_io.err, "error: {}", e.message);
+            return 2;
+        }
+    }
+    let files = plan.diffs.len();
+    if json {
+        let _ = serde_json::to_writer(
+            &mut *cli_io.out,
+            &serde_json::json!({
+                "status": "complete", "applied": apply, "plan": plan,
+            }),
+        )
+        .map_err(io::Error::other)
+        .and_then(|_| writeln!(cli_io.out));
+    } else {
+        let what = format!(
+            "`{}` -> `{}` at {} site(s) in {files} file(s)",
+            plan.symbol, plan.new_name, plan.sites
+        );
+        if !apply {
+            let _ = writeln!(
+                cli_io.err,
+                "[lancet refs] dry-run, nothing written: rename {what}; re-run with --apply"
+            );
+        }
+        for d in plan.diffs.iter().filter(|_| !quiet) {
+            let _ = write!(cli_io.out, "{}", d.diff);
+        }
+        let _ = cli_io.out.flush();
+        if apply {
+            let _ = writeln!(cli_io.err, "[lancet refs] renamed {what}");
+        }
+    }
+    for w in resp.warnings.iter().chain(&plan.warnings) {
+        let _ = writeln!(cli_io.err, "[lancet refs] warning: {w}");
+    }
+    if !json {
+        let _ = writeln!(
+            cli_io.err,
+            "[lancet refs] comments, strings and docs are unchanged: `lancet rg -w {}` lists any left",
+            plan.symbol
+        );
+    }
+    0
 }

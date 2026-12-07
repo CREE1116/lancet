@@ -243,28 +243,51 @@ mod imp {
             .then_some("const")
     }
 
-    /// A Kotlin `val` / `var` / `const val` at file level.
+    /// A Kotlin `val` / `var` / `const val` at file level or in an `object` /
+    /// `companion object` (the static members of Kotlin).
     fn kotlin_symbol(node: Node<'_>) -> Option<&'static str> {
-        (node.kind() == "property_declaration"
-            && node.parent().is_some_and(|p| p.kind() == "source_file"))
-        .then(|| {
-            let is_const = node
-                .child(0)
-                .filter(|m| m.kind() == "modifiers")
-                .is_some_and(|m| has_child_kind(m, &["property_modifier"]));
-            if is_const {
-                "const"
-            } else {
-                "variable"
-            }
-        })
+        let static_scope = |p: Node<'_>| {
+            p.kind() == "source_file"
+                || (p.kind() == "class_body"
+                    && p.parent().is_some_and(|g| {
+                        matches!(g.kind(), "object_declaration" | "companion_object")
+                    }))
+        };
+        (node.kind() == "property_declaration" && node.parent().is_some_and(static_scope)).then(
+            || {
+                let is_const = node
+                    .child(0)
+                    .filter(|m| m.kind() == "modifiers")
+                    .is_some_and(|m| has_child_kind(m, &["property_modifier"]));
+                if is_const {
+                    "const"
+                } else {
+                    "variable"
+                }
+            },
+        )
     }
 
-    /// A Swift `let` / `var` at file level.
+    /// A Swift `let` / `var` at file level, or a `static` / `class` one in a type.
     fn swift_symbol(node: Node<'_>) -> Option<&'static str> {
-        if node.kind() != "property_declaration"
-            || !node.parent().is_some_and(|p| p.kind() == "source_file")
-        {
+        if node.kind() != "property_declaration" {
+            return None;
+        }
+        let file_level = node.parent().is_some_and(|p| p.kind() == "source_file");
+        let is_static = || {
+            let mut c = node.walk();
+            let found = node
+                .children(&mut c)
+                .filter(|m| m.kind() == "modifiers")
+                .flat_map(|m| {
+                    let mut c = m.walk();
+                    m.children(&mut c).collect::<Vec<_>>()
+                })
+                .filter(|m| m.kind() == "property_modifier")
+                .any(|m| has_child_kind(m, &["static", "class"]));
+            found
+        };
+        if !file_level && !is_static() {
             return None;
         }
         let mut c = node.walk();
@@ -1000,10 +1023,93 @@ mod imp {
         })
     }
 
+    /// Byte ranges of test code inside a source file: Rust `#[test]` functions
+    /// and `#[cfg(test)]` modules, Python `test_*` functions and `Test*`
+    /// classes, JS/TS `describe` / `it` / `test` blocks. Other languages keep
+    /// their tests in separate files (see [`super::is_test_path`]).
+    pub fn test_ranges(lang: Lang, root: Node<'_>, src: &[u8]) -> Vec<(usize, usize)> {
+        let text = |n: Node<'_>| n.utf8_text(src).unwrap_or("");
+        let is_test = |n: Node<'_>| -> Option<usize> {
+            match lang {
+                Lang::Rust if matches!(n.kind(), "function_item" | "mod_item") => {
+                    // Attributes are the item's preceding siblings.
+                    let mut start = None;
+                    let mut p = n.prev_named_sibling();
+                    while let Some(a) = p.filter(|a| a.kind() == "attribute_item") {
+                        let t: String = text(a).chars().filter(|c| !c.is_whitespace()).collect();
+                        let path = t
+                            .trim_start_matches("#[")
+                            .split(['(', ']'])
+                            .next()
+                            .unwrap_or("");
+                        if t == "#[cfg(test)]" || path == "test" || path.ends_with("::test") {
+                            start = Some(a.start_byte());
+                        }
+                        p = a.prev_named_sibling();
+                    }
+                    start
+                }
+                Lang::Python => {
+                    let name = n.child_by_field_name("name").map(text).unwrap_or("");
+                    let hit = (n.kind() == "function_definition" && name.starts_with("test"))
+                        || (n.kind() == "class_definition" && name.starts_with("Test"));
+                    hit.then(|| {
+                        n.parent()
+                            .filter(|p| p.kind() == "decorated_definition")
+                            .unwrap_or(n)
+                            .start_byte()
+                    })
+                }
+                Lang::Js | Lang::Ts | Lang::Tsx if n.kind() == "expression_statement" => {
+                    // `describe(..)`, `it.only(..)`, `test.each(..)(..)`: the callee's root name.
+                    let mut f = n.named_child(0).filter(|c| c.kind() == "call_expression")?;
+                    loop {
+                        f = match f.kind() {
+                            "call_expression" => f.child_by_field_name("function")?,
+                            "member_expression" => f.child_by_field_name("object")?,
+                            "identifier" => break,
+                            _ => return None,
+                        };
+                    }
+                    matches!(text(f), "describe" | "it" | "test" | "suite" | "context")
+                        .then(|| n.start_byte())
+                }
+                _ => None,
+            }
+        };
+        let mut out = Vec::new();
+        let mut stack = vec![root];
+        while let Some(n) = stack.pop() {
+            if let Some(start) = is_test(n) {
+                out.push((start, n.end_byte()));
+                continue;
+            }
+            let mut c = n.walk();
+            stack.extend(n.named_children(&mut c));
+        }
+        out
+    }
+
     impl Syntax {
         /// Number of Tree-sitter ERROR / MISSING nodes, or `None` for unsupported files.
         pub fn errors(&self) -> usize {
             error_count(&self.tree)
+        }
+        /// Whether byte `b` is inside Rust macro arguments (a token tree, with no
+        /// scopes to tell a local from an item).
+        pub fn in_macro(&self, b: usize) -> bool {
+            let mut n = self.tree.root_node().descendant_for_byte_range(b, b);
+            while let Some(k) = n {
+                if k.kind() == "token_tree" {
+                    return true;
+                }
+                n = k.parent();
+            }
+            false
+        }
+        /// See [`test_ranges`].
+        pub fn test_ranges(&self, src: &[u8]) -> Vec<(usize, usize)> {
+            test_ranges(self.lang, self.tree.root_node(), src)
         }
         pub fn functions(&self, src: &[u8]) -> Vec<CodeSpan> {
             let lang = self.lang;
@@ -1628,6 +1734,12 @@ mod imp {
         pub fn identifiers(&self, _src: &[u8], _ident: &str) -> Vec<(usize, usize, super::IdRole)> {
             match *self {}
         }
+        pub fn test_ranges(&self, _src: &[u8]) -> Vec<(usize, usize)> {
+            match *self {}
+        }
+        pub fn in_macro(&self, _b: usize) -> bool {
+            match *self {}
+        }
     }
     #[allow(clippy::type_complexity)]
     pub fn symbols_and_token_counts(
@@ -1640,8 +1752,52 @@ mod imp {
 }
 
 #[cfg(feature = "ast")]
+pub use imp::test_ranges;
+#[cfg(feature = "ast")]
 pub use imp::{error_count, parse_tree, Lang};
 pub use imp::{
     extract_functions, extract_symbols, parse, supports_path, symbol_containers,
     symbols_and_token_counts, syntax_errors, Syntax, ENABLED,
 };
+
+/// A file that holds only tests, by the usual naming conventions: a `test`,
+/// `tests`, `__tests__` or `spec` directory, Maven's `src/test`, or a name like
+/// `x_test.go`, `test_x.py`, `x.test.ts`, `x_spec.rb`, `XTest.java`.
+/// [`is_test_path`] for a path as output shows it, judged only below the search
+/// root it came from, so a checkout that itself sits in a `test/` folder still counts.
+pub fn is_test_file(shown: &str, roots: &[std::path::PathBuf]) -> bool {
+    let inner = roots
+        .iter()
+        .filter_map(|r| shown.strip_prefix(r.to_str()?))
+        .max_by_key(|s| shown.len() - s.len())
+        .unwrap_or(shown);
+    is_test_path(inner)
+}
+
+pub fn is_test_path(p: &str) -> bool {
+    let p = p.replace('\\', "/");
+    let mut parts: Vec<&str> = p
+        .split('/')
+        .filter(|s| !s.is_empty() && *s != ".")
+        .collect();
+    let Some(file) = parts.pop() else {
+        return false;
+    };
+    if parts.iter().any(|d| {
+        matches!(
+            d.to_ascii_lowercase().as_str(),
+            "test" | "tests" | "__tests__" | "spec"
+        )
+    }) {
+        return true;
+    }
+    let (stem, ext) = file.rsplit_once('.').unwrap_or((file, ""));
+    let lower = stem.to_ascii_lowercase();
+    lower.ends_with("_test")
+        || lower.ends_with("_spec")
+        || lower.ends_with(".test")
+        || lower.ends_with(".spec")
+        || (ext == "py" && (lower.starts_with("test_") || lower == "conftest"))
+        || (matches!(ext, "java" | "kt" | "scala" | "cs" | "swift")
+            && (stem.ends_with("Test") || stem.ends_with("Tests") || stem.ends_with("Spec")))
+}

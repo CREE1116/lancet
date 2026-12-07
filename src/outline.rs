@@ -151,7 +151,7 @@ impl OutlineResponse {
         let mut file_order: Vec<usize> = (0..self.files.len()).collect();
         file_order.sort_by_key(|&fi| {
             let f = &self.files[fi];
-            let is_test = is_test_path(&f.path);
+            let is_test = code::is_test_path(&f.path);
             let top_priority = f.items.iter().filter(|it| item_tier(it) <= 1).count();
             (is_test, std::cmp::Reverse(top_priority), fi)
         });
@@ -274,21 +274,6 @@ fn item_bytes(it: &OutlineItem) -> usize {
     it.depth * 2 + 16 + body + 12
 }
 
-fn is_test_path(p: &str) -> bool {
-    let lower = p.to_ascii_lowercase();
-    lower.contains("/test/")
-        || lower.contains("/tests/")
-        || lower.contains("/__tests__/")
-        || lower.starts_with("tests/")
-        || lower.starts_with("test/")
-        || lower.ends_with("_test.rs")
-        || lower.ends_with("_test.go")
-        || lower.ends_with(".test.ts")
-        || lower.ends_with(".spec.ts")
-        || lower.ends_with(".test.js")
-        || lower.ends_with(".spec.js")
-}
-
 fn item_tier(it: &OutlineItem) -> u8 {
     let is_test_name = it.name.starts_with("test_") || it.name.ends_with("_test");
     if is_test_name {
@@ -348,10 +333,24 @@ fn extract_code_outline(path: &Path, bytes: &[u8]) -> Option<FileOutline> {
         let sl = byte_to_line(&line_starts, sp.start);
         let el = byte_to_line(&line_starts, sp.end.saturating_sub(1).max(sp.start));
         let decl_line = byte_to_line(&line_starts, sp.name_start);
-        let sig = lines.get(decl_line.saturating_sub(1)).map(|l| {
-            let cleaned = l.trim().trim_end_matches('{').trim();
-            truncate_chars(cleaned, 120)
-        });
+        // Several declarations on one line (`class K { fun m() {} }`): each
+        // shows only its own text, not the whole line again.
+        let shares_line = sl == decl_line
+            && spans.iter().any(|o| {
+                (o.start, o.end) != (sp.start, sp.end)
+                    && o.name.is_some()
+                    && byte_to_line(&line_starts, o.name_start) == decl_line
+            });
+        let sig = if shares_line {
+            let line_end = line_starts.get(decl_line).map_or(bytes.len(), |e| e - 1);
+            let own = String::from_utf8_lossy(&bytes[sp.start..sp.end.min(line_end)]);
+            Some(truncate_chars(own.trim().trim_end_matches('{').trim(), 120))
+        } else {
+            lines.get(decl_line.saturating_sub(1)).map(|l| {
+                let cleaned = l.trim().trim_end_matches('{').trim();
+                truncate_chars(cleaned, 120)
+            })
+        };
         items.push(OutlineItem {
             kind: sp.kind.to_string(),
             name: name.clone(),
