@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **A line-number edit without `--rev` warns after it writes.** `--lines` numbers come from an earlier `read`; without `--rev` nothing checks the file is still the one they came from. The edit still applies (and its diff shows what changed), then says so and points at `--rev`. `--old-string` and `--symbol` edits locate their target fresh and don't warn. (#69)
+- **`outline`, `refs` and `--symbol` see constants in more languages** (#71): Kotlin `val` / `const val`, Swift `let` / `var` at file level; Ruby constants (file, class or module level); Java `static final` and C# `const` / `static readonly` fields; PHP `const`; Lua globals and file-level `local`s; C and C++ `#define`s with a value and file-level variables, inside include guards too. Zig no longer lists a function's local `const`s.
+
 ## 0.2.13 — 2026-12-07
 
 ### Agents

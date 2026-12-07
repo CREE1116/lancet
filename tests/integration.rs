@@ -3567,3 +3567,104 @@ fn refs_labels_locals_and_fields_when_nothing_declares_the_name() {
         .iter()
         .any(|w| w.contains("nothing declares `retries`")));
 }
+
+#[test]
+fn outline_lists_constants_in_every_language_that_has_them() {
+    let dir = TempDir::new().unwrap();
+    let files = [
+        (
+            "a.kt",
+            "const val MAX = 3\n\nfun f() {\n    val local = 1\n}\n",
+            "const val MAX",
+        ),
+        (
+            "a.swift",
+            "let top = 1\nfunc f() { let local = 1 }\n",
+            "let top = 1",
+        ),
+        (
+            "a.rb",
+            "module M\n  LIMIT = 5\n  def f\n    x = 1\n  end\nend\n",
+            "LIMIT = 5",
+        ),
+        (
+            "K.java",
+            "class K {\n    static final int MAX = 3;\n    int x;\n}\n",
+            "static final int MAX",
+        ),
+        (
+            "a.cs",
+            "class K {\n    const int MAX = 3;\n    int x;\n}\n",
+            "const int MAX",
+        ),
+        ("a.php", "<?php\nconst MAX = 3;\n", "const MAX = 3"),
+        (
+            "a.zig",
+            "pub const MAX: u32 = 3;\npub fn f() void {\n    const local = 1;\n    _ = local;\n}\n",
+            "pub const MAX",
+        ),
+        (
+            "a.lua",
+            "local M = {}\nlocal function g()\n  local x = 1\nend\n",
+            "local M = {}",
+        ),
+        (
+            "a.h",
+            "#ifndef A_H\n#define A_H\n#define MAX 3\nint f(void);\n#endif\n",
+            "#define MAX 3",
+        ),
+    ];
+    for (name, src, want) in files {
+        fs::write(dir.path().join(name), src).unwrap();
+        let (_, out, _) = lancet_in(dir.path(), &["outline", name], "");
+        assert!(out.contains(want), "{name}: missing {want}:\n{out}");
+        // One declaration each: locals, fields, prototypes and include guards stay out.
+        let consts = out
+            .lines()
+            .filter(|l| {
+                ["const", "variable", "macro"]
+                    .iter()
+                    .any(|k| l.trim_start().starts_with(k))
+            })
+            .count();
+        assert_eq!(consts, 1, "{name}:\n{out}");
+    }
+}
+
+#[test]
+fn line_edits_without_rev_warn_after_writing() {
+    let dir = TempDir::new().unwrap();
+    fs::write(dir.path().join("x.txt"), "a\nb\n").unwrap();
+    let (code, _, err) = lancet_in(
+        dir.path(),
+        &[
+            "edit",
+            "x.txt",
+            "--lines",
+            "2",
+            "--new-string",
+            "B",
+            "--apply",
+        ],
+        "",
+    );
+    assert_eq!(code, 0);
+    assert!(err.contains("without --rev"), "{err}");
+    let (_, _, err) = lancet_in(
+        dir.path(),
+        &[
+            "edit",
+            "x.txt",
+            "--old-string",
+            "a",
+            "--new-string",
+            "A",
+            "--apply",
+        ],
+        "",
+    );
+    assert!(
+        !err.contains("without --rev"),
+        "an --old-string edit warned: {err}"
+    );
+}

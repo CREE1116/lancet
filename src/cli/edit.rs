@@ -95,6 +95,16 @@ pub(crate) fn run_edit(cli: EditCli, cli_io: &mut CliIo<'_>) -> u8 {
             Ok(fs) => fs,
             Err(msg) => return cli_invalid(cli.json, &msg, cli_io),
         };
+        let unguarded: Vec<String> = files
+            .iter()
+            .filter(|f| {
+                f.rev.is_none()
+                    && f.hunks
+                        .iter()
+                        .any(|h| matches!(h.target, Target::Lines(..)))
+            })
+            .map(|f| f.path.display().to_string())
+            .collect();
         if let ([one], Some(p)) = (files.as_slice(), &cli.path) {
             if one.path == *p {
                 // Every hunk is for PATH: the single-file edit, same output as before.
@@ -102,11 +112,18 @@ pub(crate) fn run_edit(cli: EditCli, cli_io: &mut CliIo<'_>) -> u8 {
                 opts.rev = one.rev.clone();
                 opts.apply = cli.apply;
                 opts.allow_syntax_errors = cli.allow_syntax_errors;
-                return report_edit(edit_file(&opts), cli.json, cli.quiet, cli_io);
+                let resp = edit_file(&opts);
+                let applied = resp.applied;
+                let code = report_edit(resp, cli.json, cli.quiet, cli_io);
+                warn_unguarded(applied && !cli.json, &unguarded, cli_io);
+                return code;
             }
         }
         let resp = crate::edit_cmd::edit_files(&files, cli.apply, cli.allow_syntax_errors);
-        return report_multi_edit(resp, cli.json, cli.quiet, cli_io);
+        let applied = resp.applied;
+        let code = report_multi_edit(resp, cli.json, cli.quiet, cli_io);
+        warn_unguarded(applied && !cli.json, &unguarded, cli_io);
+        return code;
     }
     let Some(path) = cli.path.clone() else {
         return cli_invalid(
@@ -155,11 +172,32 @@ pub(crate) fn run_edit(cli: EditCli, cli_io: &mut CliIo<'_>) -> u8 {
         );
     };
 
+    let unguarded = match (&target, &cli.rev) {
+        (Target::Lines(..), None) => vec![path.display().to_string()],
+        _ => Vec::new(),
+    };
     let mut opts = EditOptions::new(path, target, op);
     opts.rev = cli.rev;
     opts.apply = cli.apply;
     opts.allow_syntax_errors = cli.allow_syntax_errors;
-    report_edit(edit_file(&opts), cli.json, cli.quiet, cli_io)
+    let resp = edit_file(&opts);
+    let applied = resp.applied;
+    let code = report_edit(resp, cli.json, cli.quiet, cli_io);
+    warn_unguarded(applied && !cli.json, &unguarded, cli_io);
+    code
+}
+
+/// Line numbers come from an earlier `read`; without `--rev` nothing checked
+/// that the file is still the one they were read from.
+fn warn_unguarded(applied: bool, paths: &[String], cli_io: &mut CliIo<'_>) {
+    if !applied || paths.is_empty() {
+        return;
+    }
+    let _ = writeln!(
+        cli_io.err,
+        "[lancet edit] warning: edited {} by line numbers without --rev, so nothing checked the lines were still the ones you read (check the diff); pass --rev from `read` to refuse instead",
+        paths.join(", ")
+    );
 }
 
 pub(crate) fn report_multi_edit(
