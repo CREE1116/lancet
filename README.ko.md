@@ -89,7 +89,7 @@ git diff | lancet patch --apply                   # 모든 파일에 적용하�
 |---|---|
 | **유실 0 / 800** | 에이전트 4개가 같은 파일을 읽고-고치고-다시 씀. 버전 확인 없이 그냥 읽고 다시 쓰면(`sed`, 스크립트, 많은 도구가 이렇게 함) 업데이트 800개 중 600개가 사라졌고, 같은 흐름에 lancet의 `--rev` 확인을 넣으면 0개. 진 쪽은 `conflict`를 받고 다시 시도합니다. |
 | **호환 299 / 299** | CI에서 `lancet rg`·`lancet fd`를 ripgrep 16, fd 10.5와 대조(167 + 132개): 출력과 종료 코드가 같습니다. 모델이 이미 아는 플래그가 그대로 통합니다. |
-| **ripgrep보다 <!--b:rare_auto_head-->2배<!--/b-->** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준(<!--b:rare_auto_linux-->2.2배<!--/b-->, <!--b:rare_auto_llvm-->2.3배<!--/b-->). auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 전체 스캔과 같습니다. 같은 검색을 그 확인을 건너뛰는 `--trust-index`로 하면 <!--b:rare_trust_linux-->15배<!--/b-->, <!--b:rare_trust_llvm-->65배<!--/b-->(결과가 없는 리터럴은 <!--b:nohit_trust_linux-->190배<!--/b-->, <!--b:nohit_trust_llvm-->299배<!--/b-->). 찾을 리터럴이 없는 정규식은 ripgrep과 같은 속도입니다. |
+| **ripgrep보다 <!--b:rare_auto_head-->2배<!--/b-->** | Linux와 LLVM에서 희귀 리터럴 검색, 기본 auto 모드 기준(<!--b:rare_auto_linux-->2.0배<!--/b-->, <!--b:rare_auto_llvm-->2.1배<!--/b-->). auto 모드는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 전체 스캔과 같습니다. 같은 검색을 그 확인을 건너뛰는 `--trust-index`로 하면 <!--b:rare_trust_linux-->12배<!--/b-->, <!--b:rare_trust_llvm-->49배<!--/b-->(결과가 없는 리터럴은 <!--b:nohit_trust_linux-->179배<!--/b-->, <!--b:nohit_trust_llvm-->287배<!--/b-->). 찾을 리터럴이 없는 정규식은 ripgrep과 같은 속도입니다. |
 | **정확한 줄 40 / 40** | `.docx`를 `rga`로 검색하고 그 줄을 `pandoc`으로 읽으면 40번 중 0번 맞았습니다. 두 도구가 텍스트를 다르게 뽑기 때문입니다. lancet은 검색과 읽기가 같은 추출 결과를 씁니다. |
 
 다중 에이전트 프로토콜, 파일 정체성, 받아들인 비판까지 담은 전체 설명: **[docs/why-one-tool.ko.md](./docs/why-one-tool.ko.md)**.

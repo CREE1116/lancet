@@ -75,13 +75,13 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text x="702.0" y="138.0" class="ink2" font-size="12" text-anchor="start">&gt;6 segments or ≥25% dead</text>
 <text x="702.0" y="157.0" class="ink2" font-size="12" text-anchor="start">→ k-way merge small ones</text>
 <text x="702.0" y="176.0" class="ink2" font-size="12" text-anchor="start">big segments left alone</text>
-<text x="32.0" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">6.70 s</text>
+<text x="32.0" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">7.28 s</text>
 <text x="32.0" y="276.0" class="ink2" font-size="11.5" text-anchor="start">cold build</text>
-<text x="204.8" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">326 MB</text>
+<text x="204.8" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">315 MB</text>
 <text x="204.8" y="276.0" class="ink2" font-size="11.5" text-anchor="start">peak RAM (reused buffers)</text>
 <text x="377.6" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">172 MB (12.2%)</text>
 <text x="377.6" y="276.0" class="ink2" font-size="11.5" text-anchor="start">index on disk</text>
-<text x="550.4" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">149 ms</text>
+<text x="550.4" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">196 ms</text>
 <text x="550.4" y="276.0" class="ink2" font-size="11.5" text-anchor="start">no-op sync</text>
 <text x="723.2" y="256.0" class="ink num" font-size="18.5" text-anchor="start" font-weight="700">15 segs</text>
 <text x="723.2" y="276.0" class="ink2" font-size="11.5" text-anchor="start">Linux v6.12 (86,680 files)</text>
