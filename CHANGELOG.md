@@ -12,6 +12,7 @@
 
 ### Fixes
 
+- **serde_json 1.0.157** (RUSTSEC-2026-0649, RUSTSEC-2026-0650). lancet parses JSON from `--edits -` and MCP requests.
 - **`--path '!GLOB'` on `refs`, `ast` and `outline` excludes instead of matching nothing.** A `!` pattern was taken literally, so `--path '!tests/**'` (which the 0.2.13 skill suggests) returned no results.
 
 ## 0.2.13 — 2026-12-07
