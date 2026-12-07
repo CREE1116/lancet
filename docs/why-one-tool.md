@@ -118,7 +118,7 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 
 | Choice | Alternative | Why (measured) |
 |---|---|---|
-| **Document-level trigram index + exact re-verification** | Positional index (zoekt); no index (ripgrep) | Across 8 codebases the index is <!--b:idx_pct-->10–30%<!--/b--> of the corpus vs zoekt's <!--b:zoekt_x-->2.1–2.8×<!--/b--> (<!--b:foot_size-->9–25×<!--/b--> smaller), builds <!--b:foot_build-->3–23×<!--/b--> faster with <!--b:foot_ram-->2.1–7.3×<!--/b--> less peak memory. Every candidate is re-checked by the full-scan evaluator, so results equal a scan (differential fuzzing: random corpora × random edits × random queries). |
+| **Document-level trigram index + exact re-verification** | Positional index (zoekt); no index (ripgrep) | Across 8 codebases the index is <!--b:idx_pct-->10–30%<!--/b--> of the corpus vs zoekt's <!--b:zoekt_x-->2.1–2.8×<!--/b--> (<!--b:foot_size-->9–25×<!--/b--> smaller), builds <!--b:foot_build-->3–17×<!--/b--> faster with <!--b:foot_ram-->2.2–7.1×<!--/b--> less peak memory. Every candidate is re-checked by the full-scan evaluator, so results equal a scan (differential fuzzing: random corpora × random edits × random queries). |
 | **Immutable mmap segments + tiered compaction (LSM)** | Rewrite one big index | Incremental sync touches only changed files; build buffers are reused across segments — Linux cold build peak memory went from 1.3 GiB to ~350 MB. |
 | **Daemonless freshness (mtime, size, ctime, inode, racy window)** | File watcher daemon; macOS FSEvents history | No process to keep alive or to get out of sync. FSEvents was implemented and rejected: it coalesces a path's events into an earlier record, so a change right after the sync cursor could be missing — a correctness hole. |
 | **`--trust-index` as an explicit choice** | Silently skipping the freshness check | Speed for freshness is a trade the caller makes knowingly (zoekt makes it always — scenario G). |
@@ -130,7 +130,7 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 
 - **No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow
   anything, so lancet does the baseline's work at the baseline's speed: regexes at ripgrep's
-  (<!--b:noliteral_regex-->0.73–1.24×<!--/b-->), literal-free AST patterns at about ast-grep's (<!--b:noliteral_ast-->0.8–1.4×<!--/b-->; every file is parsed).
+  (<!--b:noliteral_regex-->0.84–1.35×<!--/b-->), literal-free AST patterns at about ast-grep's (<!--b:noliteral_ast-->0.9–1.4×<!--/b-->; every file is parsed).
   AST semantics differ: lancet matches the exact shape (an `if` with an `else` is a different
   shape), ast-grep also matches `if … else`.
 - **`refs` is lexical**, not semantic: no type resolution, so same-named symbols in other
@@ -143,7 +143,7 @@ inside them only with `--docs`, so a drop-in `rg` replacement never changes its 
 
 ## 8. Benchmark summary
 
-Measured <!--b:date-->2026-12-06<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b-->, warm cache, median of 5 runs (hyperfine, output piped), by the release benchmark ([`bench.yml`](../.github/workflows/bench.yml)). Data:
+Measured <!--b:date-->2026-12-07<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b-->, warm cache, median of 5 runs (hyperfine, output piped), by the release benchmark ([`bench.yml`](../.github/workflows/bench.yml)). Data:
 `bench/results/suite-linux.json`; full tables: `bench/results/SUITE.md`.
 
 <p align="center">
@@ -158,14 +158,14 @@ Measured <!--b:date-->2026-12-06<!--/b--> on <!--b:machine-->GitHub Actions ubun
 
 | Corpus | Files | lancet index (build · size · peak) | zoekt index (build · size · peak) | text, auto vs rg | text, trust vs rg | AST with literal vs ast-grep |
 |---|---:|---|---|---|---|---|
-| Linux v6.12 (C) | 86,680 | 7.1 s · 172 MB · 327 MB | 164 s · 2.8 GB · 1.2 GB | 1.4–2.4× | 3–189× | 5.9× |
-| LLVM 19.1 (C++) | 146,319 | 6.8 s · 151 MB · 259 MB | 109 s · 3.6 GB · 1.8 GB | 1.9–2.2× | 9–306× | 2.3× |
-| rust 1.83 (Rust) | 49,964 | 3.2 s · 33 MB · 213 MB | 10 s · 327 MB · 800 MB | 0.9–2.0× | 1–92× | 2.1× |
-| kubernetes 1.31 (Go) | 26,232 | 2.2 s · 40 MB · 210 MB | 9.1 s · 537 MB · 1.1 GB | 1.5–2.2× | 3–72× | 2.2× |
-| VS Code 1.95 (TS) | 7,708 | 0.8 s · 18 MB · 130 MB | 5.2 s · 245 MB · 568 MB | 1.3–2.4× | 2–25× | 3.5× |
-| Django 5.1 (Python) | 6,815 | 0.5 s · 8 MB · 88 MB | 2.5 s · 95 MB · 283 MB | 1.4–2.2× | 3–28× | 1.7× |
-| CPython 3.13 (C/Python) | 4,882 | 0.6 s · 14 MB · 130 MB | 8.1 s · 227 MB · 499 MB | 1.0–1.9× | 1–14× | 2.3× |
-| Spring 6.1 (Java) | 10,163 | 0.8 s · 16 MB · 157 MB | 4.2 s · 146 MB · 331 MB | 1.5–2.0× | 4–29× | 5.2× |
+| Linux v6.12 (C) | 86,680 | 6.7 s · 172 MB · 326 MB | 113 s · 2.8 GB · 1013 MB | 1.6–2.7× | 4–190× | 5.5× |
+| LLVM 19.1 (C++) | 146,319 | 6.0 s · 151 MB · 261 MB | 79 s · 3.6 GB · 1.8 GB | 1.9–2.3× | 13–299× | 2.5× |
+| rust 1.83 (Rust) | 49,964 | 2.7 s · 33 MB · 213 MB | 7.3 s · 327 MB · 689 MB | 0.9–1.8× | 2–84× | 2.0× |
+| kubernetes 1.31 (Go) | 26,232 | 2.2 s · 40 MB · 210 MB | 7.1 s · 537 MB · 1.2 GB | 1.5–2.1× | 4–67× | 2.1× |
+| VS Code 1.95 (TS) | 7,708 | 0.7 s · 18 MB · 129 MB | 3.9 s · 245 MB · 562 MB | 1.2–2.4× | 2–28× | 3.4× |
+| Django 5.1 (Python) | 6,815 | 0.4 s · 8 MB · 88 MB | 1.8 s · 95 MB · 277 MB | 1.5–2.2× | 3–27× | 1.5× |
+| CPython 3.13 (C/Python) | 4,882 | 0.6 s · 14 MB · 130 MB | 5.8 s · 227 MB · 506 MB | 1.2–2.3× | 2–18× | 2.5× |
+| Spring 6.1 (Java) | 10,163 | 0.8 s · 16 MB · 157 MB | 3.0 s · 146 MB · 342 MB | 1.5–2.0× | 4–24× | 4.7× |
 
 <!--/b-->
 
