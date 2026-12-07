@@ -3420,3 +3420,150 @@ fn fd_with_only_a_directory_lists_it() {
     // Not a directory: still fd's refusal.
     assert!(!run("src/nope").status.success());
 }
+
+fn lancet_in(dir: &Path, args: &[&str], stdin: &str) -> (i32, String, String) {
+    use std::io::Write;
+    let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_lancet"))
+        .args(args)
+        .current_dir(dir)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    c.stdin.take().unwrap().write_all(stdin.as_bytes()).unwrap();
+    let o = c.wait_with_output().unwrap();
+    (
+        o.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+    )
+}
+
+#[test]
+fn refused_edits_print_no_diff_and_previews_say_so_first() {
+    let dir = TempDir::new().unwrap();
+    fs::write(dir.path().join("a.py"), "a = 1\n").unwrap();
+    fs::write(dir.path().join("b.py"), "b = 2\n").unwrap();
+    let bad = r#"[{"path":"a.py","old_string":"a = 1","new_string":"a = 2"},{"path":"b.py","old_string":"zzz","new_string":"q"}]"#;
+    let (code, out, err) = lancet_in(dir.path(), &["edit", "--edits", "-", "--apply"], bad);
+    assert_eq!(code, 2);
+    assert!(out.is_empty(), "a refusal printed a diff: {out}");
+    assert!(err.contains("nothing written"));
+    assert_eq!(
+        fs::read_to_string(dir.path().join("a.py")).unwrap(),
+        "a = 1\n"
+    );
+
+    let (code, out, err) = lancet_in(
+        dir.path(),
+        &[
+            "edit",
+            "a.py",
+            "--old-string",
+            "a = 1",
+            "--new-string",
+            "a = 9",
+        ],
+        "",
+    );
+    assert_eq!(code, 0);
+    assert!(
+        err.starts_with("[lancet edit] dry-run, nothing written"),
+        "{err}"
+    );
+    assert!(
+        !err.contains("re-run with --rev"),
+        "an --old-string preview demanded --rev: {err}"
+    );
+    assert!(out.contains("+a = 9"));
+
+    // A new file is summarized, not echoed back.
+    let (code, out, err) = lancet_in(
+        dir.path(),
+        &["write", "new.txt", "--with-file", "-", "--apply"],
+        "l1\nl2\n",
+    );
+    assert_eq!(code, 0);
+    assert!(out.is_empty(), "{out}");
+    assert!(err.contains("created new.txt (2 lines"), "{err}");
+}
+
+#[test]
+fn symbol_takes_a_qualified_name_and_refuses_an_ambiguous_one() {
+    let dir = TempDir::new().unwrap();
+    let f = dir.path().join("c.py");
+    fs::write(
+        &f,
+        "class Config:\n    def __init__(self):\n        pass\n\nclass Other:\n    def __init__(self):\n        pass\n",
+    )
+    .unwrap();
+    let read = |sym: &str| {
+        let mut o = ReadOptions::new(f.to_string_lossy().into_owned());
+        o.symbol = Some(sym.into());
+        read_file_range(&o)
+    };
+    let r = read("Other.__init__");
+    assert_eq!(r.lines.first().map(|l| l.num), Some(6));
+    let r = read("Config::__init__");
+    assert_eq!(r.lines.first().map(|l| l.num), Some(2));
+    let msg = read("__init__")
+        .error
+        .map(|e| e.message)
+        .unwrap_or_default();
+    assert!(
+        msg.contains("Config.__init__ (L2)") && msg.contains("Other.__init__ (L6)"),
+        "{msg}"
+    );
+    let msg = read("init").error.map(|e| e.message).unwrap_or_default();
+    assert!(msg.contains("similar: Config.__init__"), "{msg}");
+}
+
+#[test]
+fn outline_lists_top_level_constants() {
+    let dir = TempDir::new().unwrap();
+    fs::write(
+        dir.path().join("t.ts"),
+        "export const cfg = { a: 1 };\nfunction h() { const inner = 1; }\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("v.go"),
+        "package m\nconst Max = 3\nfunc f() { var q = 1; _ = q }\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("v.py"),
+        "MAX = 3\ndef g():\n    inner = 1\n",
+    )
+    .unwrap();
+    let (_, out, _) = lancet_in(dir.path(), &["outline", "t.ts", "v.go", "v.py"], "");
+    for want in ["export const cfg", "const Max = 3", "MAX = 3"] {
+        assert!(out.contains(want), "missing {want}: {out}");
+    }
+    // Only the top-level ones: function bodies keep their locals.
+    let decls = out
+        .lines()
+        .filter(|l| l.trim_start().starts_with("const") || l.trim_start().starts_with("variable"))
+        .count();
+    assert_eq!(decls, 3, "{out}");
+}
+
+#[test]
+fn refs_labels_locals_and_fields_when_nothing_declares_the_name() {
+    let dir = TempDir::new().unwrap();
+    fs::write(
+        dir.path().join("c.py"),
+        "class C:\n    def __init__(self, retries):\n        self.retries = retries\n",
+    )
+    .unwrap();
+    let mut o = RefsOptions::new("retries", dir.path());
+    o.index = IndexMode::Off;
+    let r = find_refs(&o);
+    let kinds: Vec<&str> = r.references.iter().map(|h| h.kind.as_str()).collect();
+    assert_eq!(kinds, ["local", "field", "local"]);
+    assert!(r
+        .warnings
+        .iter()
+        .any(|w| w.contains("nothing declares `retries`")));
+}

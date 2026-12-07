@@ -146,7 +146,7 @@ pub(crate) fn run_read(cli: ReadCli, cli_io: &mut CliIo<'_>) -> u8 {
         {
             let _ = writeln!(
                 cli_io.err,
-                "[lancet read] {} is an image ({} KB). The CLI prints text: look at it with an image-capable tool (the `lancet` MCP tool returns it), or pass --ocr for its text",
+                "[lancet read] {} is an image ({} KB). The CLI prints text: open it with your own Read or image tool, or pass --ocr for its text",
                 resp.path,
                 img.bytes.div_ceil(1024)
             );
