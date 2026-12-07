@@ -62,6 +62,8 @@ pub struct FileFilter {
     types: Vec<FileType>,
     exts: Vec<String>,
     globs: Option<GlobSet>,
+    /// `--path '!glob'`: files these match are left out.
+    not_globs: Option<GlobSet>,
     /// ripgrep `-g/--iglob` semantics (whitelist / `!` negation / directory globs).
     overrides: Option<ignore::overrides::Override>,
     /// ripgrep `-t/-T` file types (ripgrep's default definitions).
@@ -108,6 +110,7 @@ impl FileFilter {
             types: vec![],
             exts: vec![],
             globs: None,
+            not_globs: None,
             overrides: None,
             rg_types: None,
             rg_select: false,
@@ -159,26 +162,37 @@ impl FileFilter {
     }
 
     pub fn new(f: &Filters) -> Result<Self, String> {
-        let globs = if f.paths.is_empty() {
-            None
-        } else {
+        // `--path GLOB` keeps matching files, `--path '!GLOB'` drops them; a plain
+        // path (no glob characters) also covers everything below it.
+        let set = |pats: Vec<&str>| -> Result<Option<GlobSet>, String> {
+            if pats.is_empty() {
+                return Ok(None);
+            }
             let mut b = GlobSetBuilder::new();
-            for p in &f.paths {
+            for p in pats {
                 let p = p.trim_start_matches("./");
                 b.add(Glob::new(p).map_err(|e| e.to_string())?);
-                if !has_glob_meta(p) {
+                if !has_glob_meta(p) || p.ends_with('/') {
                     b.add(
                         Glob::new(&format!("{}/**", p.trim_end_matches('/')))
                             .map_err(|e| e.to_string())?,
                     );
                 }
             }
-            Some(b.build().map_err(|e| e.to_string())?)
+            Ok(Some(b.build().map_err(|e| e.to_string())?))
         };
+        let (not, yes): (Vec<&str>, Vec<&str>) = f
+            .paths
+            .iter()
+            .map(String::as_str)
+            .partition(|p| p.starts_with('!'));
+        let globs = set(yes)?;
+        let not_globs = set(not.into_iter().map(|p| &p[1..]).collect())?;
         Ok(FileFilter {
             types: f.types.clone(),
             exts: f.exts.clone(),
             globs,
+            not_globs,
             overrides: None,
             rg_types: None,
             rg_select: false,
@@ -214,6 +228,9 @@ impl FileFilter {
             if !g.is_match(rel) {
                 return false;
             }
+        }
+        if self.not_globs.as_ref().is_some_and(|g| g.is_match(rel)) {
+            return false;
         }
         if let Some(ov) = &self.overrides {
             if ov.matched(p, false).is_ignore() {

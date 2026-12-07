@@ -39,6 +39,10 @@ pub(crate) struct AstCli {
     /// Maximum number of AST matches returned
     #[arg(long)]
     limit: Option<usize>,
+    /// Leave out tests: test files (tests/, *_test.go, test_*.py, *.spec.ts...) and
+    /// in-file tests (Rust #[test] / #[cfg(test)], Python test_*, JS describe/it/test)
+    #[arg(long)]
+    no_tests: bool,
     /// Ignore the Lancet trigram index and scan all matching language files
     #[arg(long, hide = true)]
     no_index: bool,
@@ -78,6 +82,7 @@ pub(crate) fn run_ast(cli: AstCli, cli_io: &mut CliIo<'_>) -> u8 {
     opts.allow_syntax_errors = cli.allow_syntax_errors;
     opts.paths = cli.paths;
     opts.limit = cli.limit;
+    opts.no_tests = cli.no_tests;
     opts.walk = WalkOpts {
         hidden: cli.hidden,
         no_ignore: cli.no_ignore,

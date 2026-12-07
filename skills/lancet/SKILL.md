@@ -16,7 +16,7 @@ One binary for find → read → change, used **instead of** the built-in file t
 | **Write** | `lancet write docs/new.md --with-file - --apply <<'EOF' … EOF` |
 | apply_patch | `lancet patch - --apply` (unified diff or Codex `*** Begin Patch`) |
 | Rename a local | `lancet rename src/x.rs:42 count total --apply` (locals and parameters only; all 17 programming languages; checks scopes) |
-| Rename a function / type used across files | `lancet refs NAME src` to see every use, then one `lancet edit --edits - --apply` with a hunk per file (`replace_all` where every hit is it) |
+| Rename a function / type used across files | `lancet refs NAME src --rename-to NEW` (preview), then the same with `--apply`: every definition and use `refs` shows, all files or none; it refuses a taken name and uses inside macros it can't resolve |
 | Definitions + uses | `lancet refs SearchOptions src` (code only; skips other types' `.name` and same-named locals) |
 | Layout | `lancet fd --tree -d 2 .` · `lancet outline src/server.rs src/db.rs` |
 | AST search / rewrite | `lancet ast '$X.unwrap()' src --lang rs` (`--rewrite '$X?' --apply`) |
@@ -30,7 +30,7 @@ Images: the CLI prints only what the file is (type, size); open the image with y
 3. **Read only what you need:** `lancet read FILE --symbol NAME` for one function or type (doc comments included), or `--offset/--limit` for a range. Note the `rev` on line 1 if you will edit by lines.
 4. **Change in one call:** `lancet edit … --apply` (below). The printed diff is the result.
 
-**Too much output?** Narrow it instead of paging: `--path '!tests/**'` on `ast`/`refs` (`-g '!tests/**'` on `rg`), `--limit N` (`refs`, `ast`), `rg -m N`, `outline --budget-tokens 800`. `--symbol Class.method` reads one method when the name is shared.
+**Too much output?** Narrow it instead of paging: `--no-tests` on `ast`/`refs` (test files and in-file tests), `--path '!tests/**'` (`-g '!tests/**'` on `rg`), `--limit N` (`refs`, `ast`), `rg -m N`, `outline --budget-tokens 800`. `--symbol Class.method` reads one method when the name is shared.
 
 ## Editing
 
@@ -66,7 +66,7 @@ Images: the CLI prints only what the file is (type, size); open the image with y
 Exit `0` done, `1` nothing found, `2` refused (message on stderr; nothing was written, so no diff is printed). A preview without `--apply` says `dry-run, nothing written` first.
 - **"file changed since rev"**: `read` again and redo the change.
 - **old_string not unique / not found**: add context, or `--replace-all`.
-- **`rename` refused** (macro it can't see into, `eval`, a capture): use `lancet refs NAME` and one `lancet edit --edits` call.
+- **`rename` refused** (macro it can't see into, `eval`, a capture): use `lancet refs NAME` and one `lancet edit --edits` call. `refs --rename-to` refused for uses inside macros: fix those with `lancet edit`, or leave their file out with `--path`.
 
 ## Turning the hook on and off
 

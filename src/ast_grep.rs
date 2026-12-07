@@ -21,6 +21,8 @@ pub struct AstOptions {
     pub allow_syntax_errors: bool,
     pub paths: Vec<String>,
     pub limit: Option<usize>,
+    /// Leave out test files and in-file tests ([`crate::code::test_ranges`]).
+    pub no_tests: bool,
     pub walk: WalkOpts,
     pub index: IndexMode,
     pub index_dir: Option<PathBuf>,
@@ -37,6 +39,7 @@ impl AstOptions {
             allow_syntax_errors: false,
             paths: Vec::new(),
             limit: None,
+            no_tests: false,
             walk: WalkOpts::default(),
             index: IndexMode::Auto,
             index_dir: None,
@@ -1058,7 +1061,11 @@ mod imp {
         pat: &CompiledPattern,
         rewrite: Option<&str>,
         allow_syntax_errors: bool,
+        no_tests: Option<&[std::path::PathBuf]>,
     ) -> Option<FileResult> {
+        if no_tests.is_some_and(|roots| crate::code::is_test_file(&target.rel, roots)) {
+            return None;
+        }
         // Rewrites read under a shared lock so a concurrent lancet writer can't make
         // the read fail (Windows byte-range locks), and a failed read is reported.
         let read = if rewrite.is_some() {
@@ -1179,6 +1186,15 @@ mod imp {
             } else {
                 break;
             }
+        }
+
+        if no_tests.is_some() {
+            let tests = crate::code::test_ranges(pat.lang, tree.root_node(), src.as_bytes());
+            matches.retain(|m| {
+                !tests
+                    .iter()
+                    .any(|&(s, e)| s <= m.start_byte && m.start_byte < e)
+            });
         }
 
         if MATCH_EXHAUSTED.with(|c| c.get()) {
@@ -1455,6 +1471,7 @@ mod imp {
                     &compiled,
                     opts.rewrite.as_deref(),
                     opts.allow_syntax_errors,
+                    opts.no_tests.then_some(&opts.roots[..]),
                 )
             })
             .collect();
@@ -1511,7 +1528,13 @@ mod imp {
                 path: ent.path().to_path_buf(),
                 rel,
             };
-            if let Some(r) = process_file(&t, compiled, None, opts.allow_syntax_errors) {
+            if let Some(r) = process_file(
+                &t,
+                compiled,
+                None,
+                opts.allow_syntax_errors,
+                opts.no_tests.then_some(&opts.roots[..]),
+            ) {
                 w.found.push((t.rel, r));
             }
         };

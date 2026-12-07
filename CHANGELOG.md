@@ -6,6 +6,13 @@
 
 - **A line-number edit without `--rev` warns after it writes.** `--lines` numbers come from an earlier `read`; without `--rev` nothing checks the file is still the one they came from. The edit still applies (and its diff shows what changed), then says so and points at `--rev`. `--old-string` and `--symbol` edits locate their target fresh and don't warn. (#69)
 - **`outline`, `refs` and `--symbol` see constants in more languages** (#71): Kotlin `val` / `const val`, Swift `let` / `var` at file level; Ruby constants (file, class or module level); Java `static final` and C# `const` / `static readonly` fields; PHP `const`; Lua globals and file-level `local`s; C and C++ `#define`s with a value and file-level variables, inside include guards too. Zig no longer lists a function's local `const`s.
+- **Rename a function or type across files: `refs NAME --rename-to NEW`** (#68). It previews a diff of every definition and use `refs` shows; `--apply` writes all the files or none. It refuses a name already declared, a name nothing declares (use `rename FILE:LINE` for locals), and uses inside Rust macros in a file that also has a local of that name (`refs` now marks those `[ref?]`). It warns when the name has several declarations. Comments and strings are left alone.
+- **`--no-tests` on `refs` and `ast`** (#70) leaves out test files (`tests/`, `__tests__/`, `spec/`, `*_test.go`, `test_*.py`, `*.test.ts`, `XTest.java`...) and in-file tests: Rust `#[test]` functions and `#[cfg(test)]` modules, Python `test_*` functions and `Test*` classes, JS/TS `describe` / `it` / `test` blocks.
+- **`outline` lists static members** (#71): Swift `static` / `class` properties and Kotlin `object` / `companion object` properties. Several declarations on one line (`class K { fun m() {} }`) each show their own text instead of the whole line.
+
+### Fixes
+
+- **`--path '!GLOB'` on `refs`, `ast` and `outline` excludes instead of matching nothing.** A `!` pattern was taken literally, so `--path '!tests/**'` (which the 0.2.13 skill suggests) returned no results.
 
 ## 0.2.13 — 2026-12-07
 
