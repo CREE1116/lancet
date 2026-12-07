@@ -203,6 +203,126 @@ mod imp {
         (up.parent()?.kind() == "source_file").then_some(kind)
     }
 
+    fn has_child_kind(node: Node<'_>, kinds: &[&str]) -> bool {
+        let mut c = node.walk();
+        let found = node.children(&mut c).any(|k| kinds.contains(&k.kind()));
+        found
+    }
+
+    /// The keywords in `node`'s modifier list(s) (`static`, `final`, `const`...).
+    fn modifier_kinds<'t>(node: Node<'t>) -> Vec<&'t str> {
+        let mut c = node.walk();
+        let mods: Vec<Node<'_>> = node
+            .children(&mut c)
+            .filter(|k| matches!(k.kind(), "modifiers" | "modifier"))
+            .collect();
+        let mut out = Vec::new();
+        for m in mods {
+            let mut c = m.walk();
+            out.extend(m.children(&mut c).map(|k| k.kind()));
+        }
+        out
+    }
+
+    /// A Java `static final` field: a constant.
+    fn java_symbol(node: Node<'_>) -> Option<&'static str> {
+        if node.kind() != "field_declaration" {
+            return None;
+        }
+        let m = modifier_kinds(node);
+        (m.contains(&"static") && m.contains(&"final")).then_some("const")
+    }
+
+    /// A C# `const` or `static readonly` field: a constant.
+    fn csharp_symbol(node: Node<'_>) -> Option<&'static str> {
+        if node.kind() != "field_declaration" {
+            return None;
+        }
+        let m = modifier_kinds(node);
+        (m.contains(&"const") || (m.contains(&"static") && m.contains(&"readonly")))
+            .then_some("const")
+    }
+
+    /// A Kotlin `val` / `var` / `const val` at file level.
+    fn kotlin_symbol(node: Node<'_>) -> Option<&'static str> {
+        (node.kind() == "property_declaration"
+            && node.parent().is_some_and(|p| p.kind() == "source_file"))
+        .then(|| {
+            let is_const = node
+                .child(0)
+                .filter(|m| m.kind() == "modifiers")
+                .is_some_and(|m| has_child_kind(m, &["property_modifier"]));
+            if is_const {
+                "const"
+            } else {
+                "variable"
+            }
+        })
+    }
+
+    /// A Swift `let` / `var` at file level.
+    fn swift_symbol(node: Node<'_>) -> Option<&'static str> {
+        if node.kind() != "property_declaration"
+            || !node.parent().is_some_and(|p| p.kind() == "source_file")
+        {
+            return None;
+        }
+        let mut c = node.walk();
+        let is_let = node
+            .children(&mut c)
+            .find(|k| k.kind() == "value_binding_pattern")
+            .and_then(|b| b.child(0))
+            .is_some_and(|k| k.kind() == "let");
+        Some(if is_let { "const" } else { "variable" })
+    }
+
+    /// A Ruby constant assigned at file level or in a class / module body.
+    fn ruby_symbol(node: Node<'_>) -> Option<&'static str> {
+        if node.kind() != "assignment"
+            || !node
+                .child_by_field_name("left")
+                .is_some_and(|l| l.kind() == "constant")
+        {
+            return None;
+        }
+        let p = node.parent()?;
+        let ok = p.kind() == "program"
+            || (p.kind() == "body_statement"
+                && p.parent()
+                    .is_some_and(|g| matches!(g.kind(), "class" | "module")));
+        ok.then_some("const")
+    }
+
+    /// A Lua global or file-level `local` (often the module table).
+    fn lua_symbol(node: Node<'_>) -> Option<&'static str> {
+        let p = node.parent()?;
+        match node.kind() {
+            "assignment_statement" if p.kind() == "chunk" => Some("variable"),
+            "variable_declaration" if p.kind() == "chunk" => Some("variable"),
+            _ => None,
+        }
+    }
+
+    /// A Zig `const` / `var` outside any function body.
+    fn zig_symbol(node: Node<'_>) -> Option<&'static str> {
+        if node.kind() != "variable_declaration" {
+            return None;
+        }
+        let mut cur = node.parent();
+        while let Some(n) = cur {
+            if n.kind() == "block" || n.kind() == "function_declaration" {
+                return None;
+            }
+            cur = n.parent();
+        }
+        Some("const")
+    }
+
+    /// A PHP `const` (file level or in a class).
+    fn php_symbol(node: Node<'_>) -> Option<&'static str> {
+        (node.kind() == "const_element").then_some("const")
+    }
+
     /// A Python name assigned at module level (`MAX_RETRIES = 3`, `T: int = 5`).
     fn py_symbol(node: Node<'_>) -> Option<&'static str> {
         (node.kind() == "assignment"
@@ -217,8 +337,47 @@ mod imp {
         .then_some("variable")
     }
 
-    /// A C/C++ struct, class, enum or union is declared where it has a body.
+    /// A C/C++ struct, class, enum or union is declared where it has a body; a
+    /// `#define` and a variable at file level are declarations too.
     fn c_symbol(node: Node<'_>) -> Option<&'static str> {
+        // File level, also inside an include guard or another `#if`.
+        let at_top = || {
+            let mut p = node.parent();
+            while let Some(n) = p {
+                match n.kind() {
+                    "translation_unit" => return true,
+                    "preproc_ifdef" | "preproc_if" | "preproc_else" | "preproc_elif" => {
+                        p = n.parent()
+                    }
+                    _ => return false,
+                }
+            }
+            false
+        };
+        match node.kind() {
+            // `#define FOO_H` (an include guard) carries no value: not worth listing.
+            "preproc_def" if at_top() && node.child_by_field_name("value").is_some() => {
+                return Some("macro")
+            }
+            "declaration" if at_top() => {
+                // `int f(void);` declares a function, not a variable.
+                let d = node.child_by_field_name("declarator")?;
+                let d = if d.kind() == "init_declarator" {
+                    d.child_by_field_name("declarator")?
+                } else {
+                    d
+                };
+                if d.kind() == "function_declarator" {
+                    return None;
+                }
+                let mut c = node.walk();
+                let is_const = node.children(&mut c).any(|k| {
+                    k.kind() == "type_qualifier" && k.child(0).is_some_and(|q| q.kind() == "const")
+                });
+                return Some(if is_const { "const" } else { "variable" });
+            }
+            _ => {}
+        }
         let kind = match node.kind() {
             "struct_specifier" => "struct",
             "class_specifier" => "class",
@@ -426,11 +585,8 @@ mod imp {
             exts: &["zig"],
             grammar: || tree_sitter_zig::LANGUAGE.into(),
             functions: &["function_declaration"],
-            symbols: &[
-                ("function_declaration", "function"),
-                ("variable_declaration", "const"),
-            ],
-            symbol_if: None,
+            symbols: &[("function_declaration", "function")],
+            symbol_if: Some(zig_symbol),
             pattern_wrappers: &[
                 ("fn __lancet_wrap__() void { _ = ", "; }"),
                 ("fn __lancet_wrap__() void {\n", "\n}"),
@@ -454,7 +610,7 @@ mod imp {
                 ("enum_declaration", "enum"),
                 ("record_declaration", "record"),
             ],
-            symbol_if: None,
+            symbol_if: Some(java_symbol),
             pattern_wrappers: &[
                 ("class __LW { Object __lf() { return (", "); } }"),
                 ("class __LW { void __lf() {\n", "\n} }"),
@@ -487,7 +643,7 @@ mod imp {
                 ("namespace_declaration", "namespace"),
                 ("file_scoped_namespace_declaration", "namespace"),
             ],
-            symbol_if: None,
+            symbol_if: Some(csharp_symbol),
             pattern_wrappers: &[
                 ("class __LW { object __lf() { return (", "); } }"),
                 ("class __LW { void __lf() {\n", "\n} }"),
@@ -510,7 +666,7 @@ mod imp {
                 ("object_declaration", "object"),
                 ("type_alias", "type"),
             ],
-            symbol_if: None,
+            symbol_if: Some(kotlin_symbol),
             pattern_wrappers: &[
                 ("fun __lw(): Any? = (", ")"),
                 ("fun __lw() {\n", "\n}"),
@@ -558,7 +714,7 @@ mod imp {
                 ("protocol_declaration", "protocol"),
                 ("typealias_declaration", "type"),
             ],
-            symbol_if: None,
+            symbol_if: Some(swift_symbol),
             pattern_wrappers: &[
                 ("", ""),
                 ("func __lw() -> Any { return (", ") }"),
@@ -580,7 +736,7 @@ mod imp {
                 ("class", "class"),
                 ("module", "module"),
             ],
-            symbol_if: None,
+            symbol_if: Some(ruby_symbol),
             pattern_wrappers: NO_WRAP,
             scopes: Some(crate::scopes::Family::Ruby),
             pattern_wrappers_semi: None,
@@ -600,7 +756,7 @@ mod imp {
                 ("trait_declaration", "trait"),
                 ("enum_declaration", "enum"),
             ],
-            symbol_if: None,
+            symbol_if: Some(php_symbol),
             pattern_wrappers: &[
                 ("<?php\n$__lv = (", ");"),
                 ("<?php\n", ";"),
@@ -634,7 +790,7 @@ mod imp {
                 ("function_declaration", "function"),
                 ("function_definition", "function"),
             ],
-            symbol_if: None,
+            symbol_if: Some(lua_symbol),
             pattern_wrappers: &[("local __lv = (", ")"), ("", "")],
             scopes: Some(crate::scopes::Family::Lua),
             pattern_wrappers_semi: None,
@@ -1104,6 +1260,45 @@ mod imp {
 
     /// Universal declaration name resolver across 27 grammars.
     fn resolve_decl_name(lang: Lang, node: Node<'_>, src: &[u8]) -> Option<(String, usize, usize)> {
+        // Declarations whose name sits one level down.
+        fn first<'t>(n: Node<'t>, kinds: &[&str]) -> Option<Node<'t>> {
+            let mut c = n.walk();
+            let found = n.named_children(&mut c).find(|k| kinds.contains(&k.kind()));
+            found
+        }
+        match (lang, node.kind()) {
+            (Lang::Kotlin, "property_declaration") => {
+                let v = first(node, &["variable_declaration"])?;
+                return node_text_clean(first(v, &["identifier", "simple_identifier"])?, src);
+            }
+            (Lang::Java | Lang::CSharp, "field_declaration") => {
+                let mut v = node;
+                if let Some(d) = first(node, &["variable_declaration"]) {
+                    v = d;
+                }
+                let d = v
+                    .child_by_field_name("declarator")
+                    .or_else(|| first(v, &["variable_declarator"]))?;
+                let n = d
+                    .child_by_field_name("name")
+                    .or_else(|| first(d, &["identifier"]))?;
+                return node_text_clean(n, src);
+            }
+            (Lang::Php, "const_element") => return node_text_clean(first(node, &["name"])?, src),
+            (Lang::Lua, "assignment_statement" | "variable_declaration") => {
+                let a = if node.kind() == "variable_declaration" {
+                    first(node, &["assignment_statement"])?
+                } else {
+                    node
+                };
+                let l = first(a, &["variable_list"])?;
+                let n = l
+                    .child_by_field_name("name")
+                    .or_else(|| first(l, &["identifier"]))?;
+                return node_text_clean(n, src);
+            }
+            _ => {}
+        }
         if let Some(n) = node.child_by_field_name("name") {
             return node_text_clean(n, src);
         }
