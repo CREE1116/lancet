@@ -6,14 +6,14 @@ Use the `lancet` CLI instead of `rg`, `fd`, `ast-grep`, `cat`, `sed`, `patch`, a
 
 1. **Orient:** `lancet outline FILE` (declarations and line ranges, no bodies) before opening a long file.
 2. **Locate:** `lancet rg` for text, `lancet refs NAME` for a symbol's definition and uses.
-3. **Read only what you need:** `lancet read FILE --symbol NAME` for one declaration, or `--offset N --limit M`.
+3. **Read only what you need:** `lancet read FILE --symbol NAME` (or `Class.method`) for one declaration, or `--offset N --limit M`. Narrow big results with `--path '!tests/**'`, `--limit N` or `outline --budget-tokens N`.
 4. **Change in one call:** `lancet edit … --apply`; the printed diff is the result.
 
 ## Quick Reference
 
 | Task | Command |
 |---|---|
-| Map layout | `lancet fd --tree --dirs -d 2 .` · `lancet outline src/rg.rs docs/spec.md` |
+| Map layout | `lancet fd --tree -d 2 .` · `lancet outline src/rg.rs docs/spec.md` |
 | Find files | `lancet fd -e rs src` · `lancet fd -g '*.test.ts' src` (`--changed-within 7d`) |
 | Search text | `lancet rg -w plan_targets src` (ripgrep flags; add `--docs` for PDF/Office/HWP/archives) |
 | Read slice / symbol | `lancet read src/rg.rs --offset 100 --limit 60` · `src/rg.rs:100-160` · `--symbol run` · `paper.pdf --page 2:3` |

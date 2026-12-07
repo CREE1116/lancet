@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **A refused edit prints no diff.** When `edit --edits`, `patch` or `write` refuses, nothing is written, so lancet now says why and prints nothing else. Before, a batch that failed on its second file printed the first file's diff, which read like a partial write.
+- **A preview says it is one, first.** Without `--apply`, `edit`, `write` and `patch` start with `dry-run, nothing written` before the diff. The hint offers `--rev` ("add --rev R to refuse if the file changes first") instead of demanding it: an `--old-string` edit is anchored by its text.
+- **Creating a file prints a summary** (`created new.md (40 lines, rev …)`), not the whole content back as a diff.
+- **`--symbol Class.method`.** `read` and `edit` take `Config.__init__`, `Foo::new` (a Rust `impl` type), `Config.Load` (a Go receiver) or `Outer#name`. A name that matches several declarations is refused with the list (`Config.__init__ (L2), Other.__init__ (L6)`) instead of taking the first; a name that matches none lists similar ones.
+- **`outline` and `refs` see top-level constants and variables:** `export const` / `let` / `var` in JS and TS, package-level `const` / `var` in Go, module-level assignments in Python. Locals inside functions stay out.
+- **`refs` on a name nothing declares labels each use** `[local]` (a local variable or parameter) or `[field]` (an attribute, property or key), with a note, instead of listing them all as uses of one symbol.
+- **Reading an image points at the agent's own image tool** (or `--ocr`), not at the MCP server.
+- The skill notes how to narrow big results (`--path '!tests/**'`, `--limit`, `outline --budget-tokens`) and recommends `--rev` wherever line numbers come from an earlier read.
+
 ## 0.2.12 — 2026-12-07
 
 ### Agents

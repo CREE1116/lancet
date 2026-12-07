@@ -334,18 +334,7 @@ pub(crate) fn find_symbol_lines(
     if cands.is_empty() {
         cands = code::extract_functions(path, bytes).unwrap_or_default();
     }
-    let exact = cands
-        .iter()
-        .find(|s| s.name.as_deref() == Some(sym_query))
-        .or_else(|| {
-            let low = sym_query.to_ascii_lowercase();
-            cands.iter().find(|s| {
-                s.name
-                    .as_deref()
-                    .is_some_and(|n| n.to_ascii_lowercase() == low)
-            })
-        })
-        .ok_or_else(|| format!("symbol `{sym_query}` not found in {}", path.display()))?;
+    let exact = pick_symbol(path, bytes, &cands, sym_query)?;
 
     let mut line_starts = vec![0usize];
     for pos in memchr::memchr_iter(b'\n', bytes) {
@@ -374,6 +363,92 @@ pub(crate) fn find_symbol_lines(
         exact.name.as_deref().unwrap_or(sym_query)
     );
     Ok((start_line, end_line, label))
+}
+
+/// The one declaration `query` names: `name`, or `Outer.name` / `Outer::name` /
+/// `Outer#name` (any enclosing class, module, `impl` type or Go receiver). Two
+/// matches, or none, are refused with the candidates, never a silent guess.
+fn pick_symbol<'a>(
+    path: &Path,
+    bytes: &[u8],
+    cands: &'a [code::CodeSpan],
+    query: &str,
+) -> Result<&'a code::CodeSpan, String> {
+    let named = |pred: &dyn Fn(&str) -> bool| -> Vec<usize> {
+        (0..cands.len())
+            .filter(|&i| cands[i].name.as_deref().is_some_and(pred))
+            .collect()
+    };
+    // A literal name first (a TOML/JSON key may contain dots).
+    let mut hits = named(&|n| n == query);
+    let mut quals: Vec<&str> = Vec::new();
+    let mut name = query;
+    if hits.is_empty() {
+        let parts: Vec<&str> = query
+            .split(['.', '#'])
+            .flat_map(|p| p.split("::"))
+            .collect();
+        if parts.len() > 1 && parts.iter().all(|p| !p.is_empty()) {
+            name = parts[parts.len() - 1];
+            quals = parts[..parts.len() - 1].to_vec();
+        }
+        hits = named(&|n| n == name);
+        if hits.is_empty() {
+            let low = name.to_ascii_lowercase();
+            hits = named(&|n| n.to_ascii_lowercase() == low);
+        }
+    }
+    let containers = code::symbol_containers(path, bytes, cands);
+    if !quals.is_empty() {
+        hits.retain(|&i| {
+            let c = &containers[i];
+            quals
+                .iter()
+                .all(|q| c.iter().any(|n| n == q || n.eq_ignore_ascii_case(q)))
+        });
+    }
+    let line_of = |i: usize| {
+        bytes[..cands[i].name_start]
+            .iter()
+            .filter(|&&b| b == b'\n')
+            .count()
+            + 1
+    };
+    let label = |i: usize| {
+        let n = cands[i].name.as_deref().unwrap_or("?");
+        match containers[i].first() {
+            Some(c) => format!("{c}.{n} (L{})", line_of(i)),
+            None => format!("{n} (L{})", line_of(i)),
+        }
+    };
+    match hits.as_slice() {
+        [i] => Ok(&cands[*i]),
+        [] => {
+            let low = name.to_ascii_lowercase();
+            let mut near: Vec<String> = (0..cands.len())
+                .filter(|&i| {
+                    cands[i].name.as_deref().is_some_and(|n| {
+                        let n = n.to_ascii_lowercase();
+                        n.contains(&low) || low.contains(&n)
+                    })
+                })
+                .map(label)
+                .collect();
+            near.truncate(10);
+            let hint = if near.is_empty() {
+                format!("`lancet outline {}` lists its declarations", path.display())
+            } else {
+                format!("similar: {}", near.join(", "))
+            };
+            Err(format!("symbol `{query}` not found in {} ({hint})", path.display()))
+        }
+        many => Err(format!(
+            "symbol `{query}` matches {} declarations in {}: {} — qualify it (`Outer.name`) or use --offset/--limit",
+            many.len(),
+            path.display(),
+            many.iter().map(|&i| label(i)).collect::<Vec<_>>().join(", ")
+        )),
+    }
 }
 
 fn filter_marker_blocks(

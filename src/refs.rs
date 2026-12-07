@@ -126,6 +126,8 @@ struct FileRefs {
     refs: Vec<RefHit>,
     /// Rust `.name` / `name:` uses, dropped when every definition is a free `fn`.
     member: Vec<RefHit>,
+    /// Python / JS / TS attribute, property and key uses (never hidden).
+    attr: Vec<RefHit>,
     /// Uses of a same-named local binding, dropped when the name has a definition.
     local: Vec<RefHit>,
     /// How many of `defs` are Rust `fn`s outside any `impl` / `trait`.
@@ -143,6 +145,7 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
             defs: Vec::new(),
             refs: Vec::new(),
             member: Vec::new(),
+            attr: Vec::new(),
             local: Vec::new(),
             free_fns: 0,
         });
@@ -165,6 +168,7 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
     let mut defs = Vec::new();
     let mut refs = Vec::new();
     let mut member = Vec::new();
+    let mut attr = Vec::new();
     let mut local = Vec::new();
     let mut free_fns = 0;
 
@@ -216,6 +220,8 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
                 };
                 if role == code::IdRole::Member {
                     member.push(hit);
+                } else if role == code::IdRole::Attr {
+                    attr.push(hit);
                 } else if locals.binary_search(&s).is_ok() {
                     local.push(hit);
                 } else {
@@ -246,6 +252,7 @@ fn scan_one_file(target: &Target, symbol: &str, finder: &memmem::Finder<'_>) -> 
         defs,
         refs,
         member,
+        attr,
         local,
         free_fns,
     })
@@ -378,19 +385,34 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
     let mut definitions = Vec::new();
     let mut references = Vec::new();
     let (mut hidden, mut hidden_locals) = (0usize, 0usize);
+    let (mut n_local, mut n_field) = (0usize, 0usize);
     for mut item in per_file {
         files_scanned += item.scanned as usize;
         definitions.extend(item.defs);
         if only_free_fns {
             hidden += item.member.len();
-        } else {
+        } else if n_defs > 0 {
             item.refs.append(&mut item.member);
         }
         // A local binding shadows the definition: its uses mean the local.
         if n_defs > 0 {
             hidden_locals += item.local.len();
+            item.refs.append(&mut item.attr);
         } else {
-            item.refs.append(&mut item.local);
+            // Nothing declares the name: say what each use is instead of
+            // passing locals, parameters and fields off as one symbol's uses.
+            n_local += item.local.len();
+            n_field += item.member.len() + item.attr.len();
+            for (v, kind) in [
+                (&mut item.local, "local"),
+                (&mut item.member, "field"),
+                (&mut item.attr, "field"),
+            ] {
+                for h in v.iter_mut() {
+                    h.kind = kind.into();
+                }
+                item.refs.append(v);
+            }
         }
         item.refs.sort_by_key(|r| (r.line, r.col));
         references.extend(item.refs);
@@ -398,6 +420,11 @@ fn find_refs_raw(opts: &RefsOptions) -> RefsResponse {
     if hidden > 0 {
         warnings.push(format!(
             "left out {hidden} `.{sym}` / `{sym}:` use(s): `{sym}` is a free function, so those are methods or fields of other types"
+        ));
+    }
+    if n_local + n_field > 0 {
+        warnings.push(format!(
+            "nothing declares `{sym}` as a function, type or constant: {n_local} use(s) are local variables or parameters [local], {n_field} are fields, attributes or keys [field]; rename one local with `lancet rename FILE:LINE`"
         ));
     }
     if hidden_locals > 0 {
@@ -473,8 +500,8 @@ pub fn print_refs_human(resp: &RefsResponse, w: &mut impl Write) -> io::Result<(
                 .unwrap_or_default();
             writeln!(
                 w,
-                "  [ref] {}:{}:{}{scope}: {}",
-                r.path, r.line, r.col, r.text
+                "  [{}] {}:{}:{}{scope}: {}",
+                r.kind, r.path, r.line, r.col, r.text
             )?;
         }
     }

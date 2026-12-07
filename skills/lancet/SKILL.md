@@ -18,17 +18,19 @@ One binary for find → read → change, used **instead of** the built-in file t
 | Rename a local | `lancet rename src/x.rs:42 count total --apply` (locals and parameters only; all 17 programming languages; checks scopes) |
 | Rename a function / type used across files | `lancet refs NAME src` to see every use, then one `lancet edit --edits - --apply` with a hunk per file (`replace_all` where every hit is it) |
 | Definitions + uses | `lancet refs SearchOptions src` (code only; skips other types' `.name` and same-named locals) |
-| Layout | `lancet fd --tree --dirs -d 2 .` · `lancet outline src/server.rs src/db.rs` |
+| Layout | `lancet fd --tree -d 2 .` · `lancet outline src/server.rs src/db.rs` |
 | AST search / rewrite | `lancet ast '$X.unwrap()' src --lang rs` (`--rewrite '$X?' --apply`) |
 
-Images: the CLI prints text; look at an image with your own viewer (or `--ocr` for its text).
+Images: the CLI prints only what the file is (type, size); open the image with your own Read or image tool, or pass `--ocr` for its text.
 
 ## The loop
 
-1. **Orient:** `lancet outline FILE` (declarations with line ranges, no bodies) instead of opening a long file; `lancet fd --tree --dirs -d 2 .` for a new repo.
+1. **Orient:** `lancet outline FILE` (declarations with line ranges, no bodies) instead of opening a long file; `lancet fd --tree -d 2 .` for a new repo.
 2. **Locate:** `lancet rg` for text, `lancet refs NAME` for a symbol's definition and uses.
 3. **Read only what you need:** `lancet read FILE --symbol NAME` for one function or type (doc comments included), or `--offset/--limit` for a range. Note the `rev` on line 1 if you will edit by lines.
 4. **Change in one call:** `lancet edit … --apply` (below). The printed diff is the result.
+
+**Too much output?** Narrow it instead of paging: `--path '!tests/**'` on `ast`/`refs` (`-g '!tests/**'` on `rg`), `--limit N` (`refs`, `ast`), `rg -m N`, `outline --budget-tokens 800`. `--symbol Class.method` reads one method when the name is shared.
 
 ## Editing
 
@@ -55,13 +57,13 @@ Images: the CLI prints text; look at an image with your own viewer (or `--ocr` f
    {"path": "src/b.rs", "lines": "40", "insert_after": "    log::info!(\"done\");"},
    {"path": "src/c.rs", "content": "pub fn c() {}\n"}]
   ```
-- **`--rev`** (from `# PATH rev REV`, the first line `read` prints) is only needed for `--lines`/`--symbol` edits, `write` over an existing file, or when other agents edit the same files: the write is refused if the file changed since.
+- **`--rev`** (from `# PATH rev REV`, the first line `read` prints): the write is refused if the file changed since. Use it with `--lines`/`--symbol` edits (the line numbers come from that read), `write` over an existing file, and whenever other agents edit the same files; `--old-string` edits are anchored by their text and don't need it.
 - `--symbol NAME` spans include doc comments and attributes: keep them in the replacement.
 - Edits that add syntax errors are refused: fix the replacement.
 
 ## When a command refuses
 
-Exit `0` done, `1` nothing found, `2` refused (message on stderr).
+Exit `0` done, `1` nothing found, `2` refused (message on stderr; nothing was written, so no diff is printed). A preview without `--apply` says `dry-run, nothing written` first.
 - **"file changed since rev"**: `read` again and redo the change.
 - **old_string not unique / not found**: add context, or `--replace-all`.
 - **`rename` refused** (macro it can't see into, `eval`, a capture): use `lancet refs NAME` and one `lancet edit --edits` call.
