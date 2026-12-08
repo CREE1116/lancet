@@ -6,7 +6,7 @@ lede: "ripgrep 16.0과 바이트 단위로 대조 검증한 전체 플래그 호
 keywords: "rg ripgrep 호환성 passthru type-add pcre2 pre docs max-depth max-filesize color"
 source: "https://github.com/CREE1116/lancet/blob/main/docs/rg-parity.md"
 ---
-`bench/rg_parity.py`의 167개 엣지 케이스 픽스처(CI에서 실행)(유니코드 케이스 폴딩, CRLF, 마지막 개행 누락, 바이너리 건너뛰기, `-m`+`-C`, `--vimgrep`, `-L`, `--max-depth`, `--max-filesize`)와 Linux v6.12 전체 쿼리를 `ripgrep 16.0`과 바이트 단위로 대조 검증했습니다.
+`bench/rg_parity.py`의 173개 엣지 케이스 픽스처(CI에서 실행)(유니코드 케이스 폴딩, CRLF, 마지막 개행 누락, 바이너리 건너뛰기, `-m`+`-C`, `--vimgrep`, `-L`, `--max-depth`, `--max-filesize`)와 Linux v6.12 전체 쿼리를 `ripgrep 16.0`과 바이트 단위로 대조 검증했습니다.
 
 ## 패턴 & 매칭 {#matching}
 

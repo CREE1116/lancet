@@ -6,7 +6,7 @@ lede: "Complete flag-by-flag comparison verified byte-for-byte against ripgrep 1
 keywords: "rg ripgrep parity passthru type-add pcre2 pre docs max-depth max-filesize color"
 source: "https://github.com/CREE1116/lancet/blob/main/docs/rg-parity.md"
 ---
-Verified byte-for-byte against `ripgrep 16.0` across 167 edge-case fixtures in `bench/rg_parity.py` (run in CI) (Unicode case folding, CRLF, missing trailing newline, binary skips, `-m` with `-C`, `--vimgrep`, `-L`, `--max-depth`, `--max-filesize`) and Linux v6.12 full-tree queries.
+Verified byte-for-byte against `ripgrep 16.0` across 173 edge-case fixtures in `bench/rg_parity.py` (run in CI) (Unicode case folding, CRLF, missing trailing newline, binary skips, `-m` with `-C`, `--vimgrep`, `-L`, `--max-depth`, `--max-filesize`) and Linux v6.12 full-tree queries.
 
 ## Patterns & Matching {#matching}
 

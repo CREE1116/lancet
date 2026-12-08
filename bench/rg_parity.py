@@ -57,6 +57,13 @@ FILES = {
     # Path lists for --in / --in0 (ripgrep 16).
     "paths.lst": "a.txt\nsub/y.txt\n",
     "paths0.lst": b"crlf.txt\0nonl.txt",
+    # A NUL past ripgrep's first 64 KiB buffer: it prints matches before the
+    # buffer holding the NUL, then a warning (a 100 KiB line makes it grow).
+    "late/big.txt": b"".join(
+        b"needle %d\n" % i if i % 7 == 0 else b"y" * (100_000 if i == 3000 else 40) + b"\n"
+        for i in range(6000)
+    )
+    + b"\0needle after\n",
 }
 
 CASES: list[list[str]] = [
@@ -171,6 +178,12 @@ CASES: list[list[str]] = [
     ["-E", "latin1", "caf"],
     ["--crlf", "foo$"],
     ["--binary", "foo"],
+    ["needle", "late"],
+    ["-n", "-A2", "needle", "late"],
+    ["-n", "-B3", "needle", "late"],
+    ["-c", "needle", "late"],
+    ["-l", "needle", "late"],
+    ["--json", "needle", "late"],
     ["-z", "foo"],
     ["--no-unicode", "-i", "kelvin"],
     # ripgrep 16: path lists, a byte limit per file, --no-pre.

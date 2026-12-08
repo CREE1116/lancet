@@ -6,6 +6,10 @@
 
 - **Indexed searches no longer walk the tree to stay fresh.** The index now records the directories its walk entered (with their mtimes) and the files that decide what a walk visits (ignore files in and above the tree, git's exclude file and global excludes). A search stats the indexed files and those directories and lists only directories whose mtime changed, which is where files were added, removed or renamed. Results are the same as before: if an ignore rule changed, or a new ignore file or `.git` appeared, the search walks as it used to. A rare literal on django went from 47 ms to 12 ms, kubernetes 78 → 30 ms, Linux 99 → 81 ms (Apple M4 Pro). Indexes built by older versions keep walking until the next `lancet index`.
 
+### Fixes
+
+- **Binary files met in a directory stop where ripgrep stops.** ripgrep reads a file in 64 KiB buffers and stops at the first buffer holding a NUL, after printing the matches before it and a `WARNING: stopped searching binary file after match` line. lancet used to drop such a file entirely when the NUL came after the first 8 KiB, or print every match in it. It now prints the same lines, warning, `--json` `binary_offset` and `--stats` byte count, with context options and `-U` too. (For a file whose NUL comes after a very long line, ripgrep's own output can vary with the files its thread searched before; lancet matches ripgrep searching that file alone.)
+
 ### Library
 
 - **`lancet::cli::run_process_with(main, args)`, `rg_main`, `index_main` and `lancet::VERSION`** let a binary built on the library run one command and link only that command. [lancet-grep](https://github.com/CREE1116/lancet-grep) is built this way: ripgrep on lancet's index in a 3.9 MB binary, sharing the index with lancet.

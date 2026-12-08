@@ -314,6 +314,9 @@ struct Engine {
     replace: Option<Vec<u8>>,
     /// `--crlf`: a line's trailing `\r` is not part of what is matched.
     crlf: bool,
+    /// `-U` with a pattern that can match a line break: ripgrep searches the
+    /// whole file at once rather than line by line.
+    whole_file: bool,
 }
 
 impl Engine {
@@ -414,6 +417,8 @@ impl Engine {
                 word,
                 replace,
                 crlf: o.crlf,
+                whole_file: o.multiline
+                    && regex_syntax::parse(&full).map_or(true, |h| can_match_newline(&h)),
             },
             full,
         ))
@@ -671,10 +676,215 @@ fn search_file(
     explicit: bool,
     buf: &mut Vec<u8>,
 ) -> Option<FileOut> {
+    let mut quit = None;
+    let mut fo = search_file_inner(cx, path, display, explicit, buf, &mut quit)?;
+    let o = cx.o;
+    // ripgrep stops at a NUL in a file it found by walking, keeps what it printed,
+    // and says so after the file's lines.
+    if let Some(nul) = quit {
+        if fo.selected > 0 && !(o.quiet || o.files_with_matches || o.json) {
+            if cx.show_name || o.heading {
+                fo.out.extend_from_slice(fo.display.as_bytes());
+                fo.out.extend_from_slice(b": ");
+            }
+            fo.out.extend_from_slice(
+                format!(
+                    "WARNING: stopped searching binary file after match (found \"\\0\" byte around offset {nul})\n"
+                )
+                .as_bytes(),
+            );
+        }
+    }
+    Some(fo)
+}
+
+/// Where ripgrep's whole-file (`-U`) search stops for a NUL, and the offset it
+/// reports: at once (nothing searched) if the first 64 KiB hold a NUL, else at the
+/// first line it would print that holds one — every line under `every_line`, else
+/// a match's lines and their context — and not at all if no such line holds one.
+/// shortcut: before-context lines printed ahead of the stopping line are dropped,
+/// and `-v` is treated as printing every line; fix if a parity report shows it.
+fn rg_whole_file_quit(
+    data: &[u8],
+    nul: usize,
+    before: usize,
+    after: usize,
+    every_line: bool,
+    re: &Regex,
+) -> Option<(usize, usize)> {
+    if nul < 64 << 10 {
+        return Some((0, nul));
+    }
+    let line_start = |p: usize| memchr::memrchr(b'\n', &data[..p]).map_or(0, |i| i + 1);
+    let line_end = |p: usize| memchr::memchr(b'\n', &data[p..]).map_or(data.len(), |i| p + i + 1);
+    if every_line {
+        return Some((line_start(nul), nul));
+    }
+    for m in re.find_iter(data) {
+        let mut s = line_start(m.start());
+        for _ in 0..before {
+            if s == 0 {
+                break;
+            }
+            s = line_start(s - 1);
+        }
+        let mut e = if m.end() > m.start() && data[m.end() - 1] == b'\n' {
+            m.end()
+        } else {
+            line_end(m.end())
+        };
+        for _ in 0..after {
+            if e < data.len() {
+                e = line_end(e);
+            }
+        }
+        if let Some(i) = memchr::memchr(0, &data[s..e]) {
+            let at = s + i;
+            return Some((line_start(at), at));
+        }
+    }
+    None
+}
+
+/// The pattern can match `\n` (grep-regex `non_matching_bytes` lacks it).
+fn can_match_newline(h: &regex_syntax::hir::Hir) -> bool {
+    use regex_syntax::hir::{Class, HirKind};
+    match h.kind() {
+        HirKind::Literal(l) => l.0.contains(&b'\n'),
+        HirKind::Class(Class::Unicode(c)) => c
+            .ranges()
+            .iter()
+            .any(|r| r.start() <= '\n' && '\n' <= r.end()),
+        HirKind::Class(Class::Bytes(c)) => c
+            .ranges()
+            .iter()
+            .any(|r| r.start() <= b'\n' && b'\n' <= r.end()),
+        HirKind::Repetition(r) => can_match_newline(&r.sub),
+        HirKind::Capture(c) => can_match_newline(&c.sub),
+        HirKind::Concat(v) | HirKind::Alternation(v) => v.iter().any(can_match_newline),
+        HirKind::Empty | HirKind::Look(_) => false,
+    }
+}
+
+/// How many bytes of `data` ripgrep searches before it stops at the NUL at `nul`
+/// in a file found by walking: it reads 64 KiB buffers (tripled while one line
+/// doesn't fit), searches each one's complete lines, carries the rest over, and
+/// quits without searching the buffer whose new bytes hold the NUL
+/// (grep-searcher `LineBuffer::fill`, `ReadByLine::fill`). With context it also
+/// carries over the last `before + 1` lines, or from the end of the last line it
+/// printed if that is later (`Core::roll`); `selected` says which lines match.
+/// shortcut: `-m` together with context isn't modelled; do it if a parity
+/// report shows a difference.
+fn rg_quit_prefix(
+    data: &[u8],
+    nul: usize,
+    before: usize,
+    after: usize,
+    selected: &mut dyn FnMut(&[u8]) -> bool,
+) -> usize {
+    let mut cap: usize = 64 << 10;
+    // `start..searched`: the last buffer's complete lines; `end`: bytes read.
+    let (mut start, mut end, mut searched) = (0usize, 0usize, 0usize);
+    let mut after_left = 0usize;
+    loop {
+        let prev = searched;
+        loop {
+            let free = cap - (end - start);
+            if free == 0 {
+                cap *= 3;
+                continue;
+            }
+            let read = free.min(data.len() - end);
+            if read == 0 {
+                return data.len();
+            }
+            if nul < end + read {
+                return searched;
+            }
+            let new_end = end + read;
+            let last = memchr::memrchr(b'\n', &data[end..new_end]).map(|i| end + i + 1);
+            end = new_end;
+            if let Some(l) = last {
+                searched = l;
+                break;
+            }
+        }
+        if before == 0 && after == 0 {
+            start = searched;
+            continue;
+        }
+        // The end of the last line printed (a match or its after context).
+        let mut visited = start;
+        let mut ls = prev;
+        while ls < searched {
+            let le = memchr::memchr(b'\n', &data[ls..searched]).map_or(searched, |i| ls + i + 1);
+            if selected(&data[ls..le - 1]) {
+                visited = le;
+                after_left = after;
+            } else if after_left > 0 {
+                visited = le;
+                after_left -= 1;
+            }
+            ls = le;
+        }
+        start = (start + preceding_lines(&data[start..searched], before)).max(visited);
+    }
+}
+
+/// Where the line `count` lines before the last line of `buf` starts
+/// (grep-searcher `lines::preceding`).
+fn preceding_lines(buf: &[u8], mut count: usize) -> usize {
+    let mut pos = buf.len();
+    if pos == 0 {
+        return 0;
+    }
+    if buf[pos - 1] == b'\n' {
+        pos -= 1;
+    }
+    loop {
+        match memchr::memrchr(b'\n', &buf[..pos]) {
+            None => return 0,
+            Some(i) if count == 0 => return i + 1,
+            Some(0) => return 0,
+            Some(i) => {
+                count -= 1;
+                pos = i;
+            }
+        }
+    }
+}
+
+fn search_file_inner(
+    cx: &Ctx<'_>,
+    path: &Path,
+    display: &str,
+    explicit: bool,
+    buf: &mut Vec<u8>,
+    quit: &mut Option<usize>,
+) -> Option<FileOut> {
     if cx.stop.is_some_and(|s| s.load(Ordering::Relaxed)) {
         return None;
     }
     let o = cx.o;
+    // `--passthru` prints every line, so ripgrep carries no context over.
+    let (ctx_before, ctx_after) = if o.passthru {
+        (0, 0)
+    } else {
+        (o.before, o.after)
+    };
+    // Where ripgrep stops for the NUL at `n`, and the offset it reports.
+    let quit_prefix = |d: &[u8], n: usize| {
+        if cx.eng.whole_file {
+            let every_line = o.passthru || o.invert;
+            return rg_whole_file_quit(d, n, ctx_before, ctx_after, every_line, &cx.eng.buf_re);
+        }
+        let mut t = Vec::new();
+        let lim = rg_quit_prefix(d, n, ctx_before, ctx_after, &mut |l| {
+            cx.eng.spans(l, &mut t);
+            t.is_empty() == o.invert
+        });
+        Some((lim, n))
+    };
     let gz = o.search_zip
         && path.extension().is_some_and(|e| e == "gz")
         && !path.to_string_lossy().ends_with(".tar.gz");
@@ -711,26 +921,32 @@ fn search_file(
                     raw
                 }
             } else {
-                // Fast 8 KiB NUL sniff rejects real binaries immediately; for larger
-                // files, defer the tail NUL scan until after `buf_re.is_match` when
-                // non-matching files produce no output, avoiding a 2nd full-file pass.
-                if content::is_binary(&raw) {
-                    return None;
-                }
-                if raw.len() > 8192 {
-                    if !o.invert
-                        && !o.passthru
-                        && !o.files_without_match
-                        && !o.include_zero
-                        && !o.stats
-                        && !o.json
-                    {
-                        defer_late_nul = true;
-                    } else if memchr::memchr(0, &raw[8192..]).is_some() {
-                        return None;
+                // A NUL makes ripgrep stop (`rg_quit_prefix`). For files that produce
+                // no output without a match, the NUL scan past the first 8 KiB waits
+                // until the prefilter has found one, avoiding a 2nd full-file pass.
+                let simple = !o.invert
+                    && !o.passthru
+                    && !o.files_without_match
+                    && !o.include_zero
+                    && !o.stats
+                    && !o.json;
+                let nul = if content::is_binary(&raw) || !simple || raw.len() <= 8192 {
+                    memchr::memchr(0, &raw)
+                } else {
+                    defer_late_nul = true;
+                    None
+                };
+                match nul.and_then(|n| quit_prefix(&raw, n)) {
+                    Some((lim, at)) => {
+                        // Counts and `--files-without-match` leave such a file out.
+                        if o.count || o.count_matches || o.files_without_match || lim == 0 {
+                            return None;
+                        }
+                        *quit = Some(at);
+                        content::SliceContent::from_owned(raw[..lim].to_vec())
                     }
+                    None => raw,
                 }
-                raw
             }
         } else {
             raw
@@ -767,9 +983,22 @@ fn search_file(
         }
         return Some(fo);
     }
-    if defer_late_nul && memchr::memchr(0, &data[8192..]).is_some() {
-        return None;
-    }
+    let late_nul = if defer_late_nul {
+        memchr::memchr(0, &data[8192..]).map(|i| 8192 + i)
+    } else {
+        None
+    };
+    let data: &[u8] = match late_nul.and_then(|n| quit_prefix(data, n)) {
+        Some((lim, at)) => {
+            if o.count || o.count_matches || lim == 0 || cx.eng.buf_re.find(&data[..lim]).is_none()
+            {
+                return None;
+            }
+            *quit = Some(at);
+            &data[..lim]
+        }
+        None => data,
+    };
 
     let display = match &o.path_separator {
         Some(sep) => display.replace('/', sep),
@@ -925,7 +1154,7 @@ fn search_file(
             &lines,
             &sel,
             matches_total,
-            binary_offset,
+            binary_offset.or(*quit),
         );
         return Some(fo);
     }
@@ -1915,6 +2144,24 @@ impl Write for CountingWriter<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn binary_quit_helpers_follow_ripgrep() {
+        // grep-searcher `lines::preceding` doc examples.
+        assert_eq!(preceding_lines(b"abc\nxyz\n", 0), 4);
+        assert_eq!(preceding_lines(b"abc\nxyz\n", 1), 0);
+        assert_eq!(preceding_lines(b"", 3), 0);
+        let nl = |p: &str| can_match_newline(&regex_syntax::parse(p).unwrap());
+        assert!(nl(r"a\nb") && nl(r"\s") && nl("[^a]") && nl("(?s)."));
+        assert!(!nl("needle") && !nl(".") && !nl(r"\w+$"));
+        // A NUL in the first buffer: nothing searched; later: the lines before
+        // the buffer that read it.
+        let mut none = |_: &[u8]| false;
+        assert_eq!(rg_quit_prefix(b"a\n\0", 2, 0, 0, &mut none), 0);
+        let mut data = b"x\n".repeat(40_000);
+        data.push(0);
+        assert_eq!(rg_quit_prefix(&data, 80_000, 0, 0, &mut none), 65_536);
+    }
 
     #[test]
     fn smart_case_ignores_escapes() {

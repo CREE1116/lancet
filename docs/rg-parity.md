@@ -6,7 +6,8 @@ Every flag of ripgrep 16.0's `--help` is listed below: **supported**, **accepted
 
 ## Verification
 
-- **Fixture parity (`bench/rg_parity.py`, run in CI):** 167 cases — every supported flag below plus Unicode case folding, CRLF, missing final newline, UTF-8/UTF-16 BOMs, latin1, NUL-separated data, binary files named and in directories, `.gz`, hidden / ignored / `.ignore` / `.rgignore` / `.git/info/exclude` / `--ignore-file` rules, missing paths — compare stdout and exit code with `ripgrep 16.0` byte for byte, `--json` events included (`--stats` timing lines and JSON elapsed times excluded).
+- **Fixture parity (`bench/rg_parity.py`, run in CI):** 173 cases — every supported flag below plus Unicode case folding, CRLF, missing final newline, UTF-8/UTF-16 BOMs, latin1, NUL-separated data, binary files named and in directories, `.gz`, hidden / ignored / `.ignore` / `.rgignore` / `.git/info/exclude` / `--ignore-file` rules, missing paths — compare stdout and exit code with `ripgrep 16.0` byte for byte, `--json` events included (`--stats` timing lines and JSON elapsed times excluded).
+- **Binary files in directories:** ripgrep stops at the first 64 KiB read buffer holding a NUL. Its buffer grows for long lines and is reused by the next file on the same thread, so for a file whose NUL comes after a long line, how much ripgrep prints can depend on the files that thread searched before (`-j1` and the default thread count can differ). lancet prints what ripgrep prints for the file searched on a fresh buffer, as when it is searched alone.
 - **Real trees:** Linux v6.12, LLVM, rust, kubernetes, VS Code, Django, CPython and Spring queries match `ripgrep 15.2` byte for byte with and without `.lancet` (see [`bench/results/SUITE.md`](../bench/results/SUITE.md)).
 
 ---
@@ -52,7 +53,7 @@ Every flag of ripgrep 16.0's `--help` is listed below: **supported**, **accepted
 | `--color WHEN` | Supported | `auto` (default): color on a terminal only; `NO_COLOR` / `TERM=dumb` respected |
 | `--colors SPEC` | Accepted, no effect | lancet's colors are fixed |
 | `--hyperlink-format`, `--hostname-bin` | Accepted, no effect | No hyperlinks are printed |
-| `--stats` | Supported | "bytes searched" for **binary** files counts the whole decoded file; ripgrep counts only what it read before stopping |
+| `--stats` | Supported | |
 | `--sort` / `--sortr` (`path`, `modified`, `accessed`, `created`, `none`), `--sort-files` | Supported | Paths keep the order given on the command line and are sorted within each, as `rg --sort path` does |
 | `--line-buffered`, `--block-buffered` | Accepted, no effect | Output is written per file |
 
