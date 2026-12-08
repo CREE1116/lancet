@@ -88,7 +88,15 @@ const RUNNERS: &[(&str, Runner)] = &[
 
 /// Entry point for the `lancet` binary.
 pub fn run_process() -> ExitCode {
-    let args: Vec<OsString> = std::env::args_os().collect();
+    run_process_with(dispatch, std::env::args_os().collect())
+}
+
+/// Run one command's `main` (e.g. [`rg_main`]) over `args` on the process's
+/// stdio. Binaries that link only the commands they name stay small.
+pub fn run_process_with(
+    main: fn(&[OsString], &mut CliIo<'_>) -> u8,
+    args: Vec<OsString>,
+) -> ExitCode {
     let stdout = io::stdout();
     let is_tty = stdout.is_terminal();
     let mut out = io::BufWriter::new(stdout.lock());
@@ -100,11 +108,16 @@ pub fn run_process() -> ExitCode {
         stdin: None,
         is_tty,
     };
-    let code = dispatch(&args, &mut cli_io);
+    let code = main(&args, &mut cli_io);
     let _ = out.flush();
     let _ = err.flush();
     ExitCode::from(code)
 }
+
+/// `index` alone: argv is `[PROGRAM, index args...]`.
+pub use index::main as index_main;
+/// `rg` alone: argv is `[PROGRAM, ripgrep args...]`.
+pub use rg::main as rg_main;
 
 /// Dispatch a full argv (`["lancet", "<cmd>", ...]`) against `cli_io`, returning
 /// the exit code without calling `std::process::exit`.

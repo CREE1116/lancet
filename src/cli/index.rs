@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(crate) fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
+pub fn main(args: &[OsString], cli_io: &mut CliIo<'_>) -> u8 {
     let cli = match parse_cli::<IndexCli>(args, cli_io) {
         Ok(c) => c,
         Err(code) => return code,

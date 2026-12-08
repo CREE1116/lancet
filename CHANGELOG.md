@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Library
+
+- **`lancet::cli::run_process_with(main, args)`, `rg_main`, `index_main` and `lancet::VERSION`** let a binary built on the library run one command and link only that command. [lancet-grep](https://github.com/CREE1116/lancet-grep) is built this way: ripgrep on lancet's index in a 3.9 MB binary, sharing the index with lancet.
+- The library builds without warnings with `--no-default-features` (with or without `adapters`).
+
 ## 0.2.14 — 2026-12-07
 
 ### Agents

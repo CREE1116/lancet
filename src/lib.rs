@@ -7,6 +7,9 @@
 //! - commands: [`rg`], [`fd`], [`read_cmd`], [`outline`], [`refs`], [`ast_grep`],
 //!   [`edit_cmd`], [`patch`], [`rename`]; every write goes through [`change`].
 
+/// This lancet's version (for binaries built on the library).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod adapters;
 pub mod ast_grep;
 pub mod change;
