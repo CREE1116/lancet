@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.17 — 2026-12-09
 
 ### Index
 
