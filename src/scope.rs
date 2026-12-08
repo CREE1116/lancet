@@ -274,10 +274,12 @@ pub(crate) fn cmp_path_components(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
     let n = a.len().min(b.len());
     for i in 0..n {
         if a[i] != b[i] {
-            if a[i] == b'/' {
+            // `\\` separates too on Windows, where `lancet rg` shows paths with it.
+            let sep = |c: u8| c == b'/' || (cfg!(windows) && c == b'\\');
+            if sep(a[i]) {
                 return std::cmp::Ordering::Less;
             }
-            if b[i] == b'/' {
+            if sep(b[i]) {
                 return std::cmp::Ordering::Greater;
             }
             return a[i].cmp(&b[i]);

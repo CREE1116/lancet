@@ -39,7 +39,16 @@ fn rg_probe(root: &Path, pat: &str, mode: IndexMode, f: RgMod) -> String {
     f(&mut o);
     let mut out = Vec::new();
     let _ = rg_run(&o, &mut out);
-    String::from_utf8_lossy(&out).into_owned()
+    slashes(String::from_utf8_lossy(&out).into_owned())
+}
+
+/// `lancet rg` shows ripgrep's `\\` paths on Windows; tests compare with `/`.
+fn slashes(s: String) -> String {
+    if cfg!(windows) {
+        s.replace('\\', "/")
+    } else {
+        s
+    }
 }
 
 fn plain(_: &mut RgOptions) {}
@@ -3872,7 +3881,7 @@ fn indexed_search_sees_every_change_without_walking() {
         plain.insert(1, "--no-index");
         let (_, walked, _) = lancet_in(d, &plain, "");
         assert_eq!(indexed, walked, "after: {step}");
-        indexed
+        slashes(indexed)
     };
     check("nothing");
     fs::write(d.join("src/keep.txt"), "needle now\n").unwrap();
