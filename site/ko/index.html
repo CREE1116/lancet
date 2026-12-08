@@ -127,7 +127,7 @@
     <div class="stats">
       <div class="stat"><b>0 / 800</b><span>유실된 업데이트</span><p>에이전트 4개가 같은 파일을 읽고-고치고-다시 씁니다. 잠금이나 버전 확인 없이 하면 600개가 사라졌고, 같은 흐름에 lancet의 <code>--rev</code> 확인을 넣으면 0개입니다. 진 쪽은 <code>conflict</code>를 받고 다시 시도합니다.</p></div>
       <div class="stat"><b>299 / 299</b><span>호환성 케이스</span><p><code>lancet rg</code>와 <code>lancet fd</code>는 ripgrep, fd와 똑같이 출력합니다(167 + 132개, CI에서 확인). 모델이 이미 아는 플래그가 그대로 통합니다.</p></div>
-      <div class="stat"><b><!--b:rare_auto_head-->2배<!--/b--></b><span>ripgrep보다 빠름</span><p>Linux와 LLVM 기준이고, 낡은 결과는 없습니다. 인덱스 뒤에 바뀐 파일은 그 자리에서 다시 읽습니다. 같은 검색을 <code>--trust-index</code>로 하면 <!--b:rare_trust_head-->12~49배<!--/b-->.</p></div>
+      <div class="stat"><b><!--b:rare_auto_head-->4~5배<!--/b--></b><span>ripgrep보다 빠름</span><p>Linux와 LLVM 기준이고, 낡은 결과는 없습니다. 인덱스 뒤에 바뀐 파일은 그 자리에서 다시 읽습니다. 같은 검색을 <code>--trust-index</code>로 하면 <!--b:rare_trust_head-->13~49배<!--/b-->.</p></div>
       <div class="stat"><b>40 / 40</b><span>정확한 줄 읽기</span><p><code>.docx</code>를 <code>rga</code>로 검색하고 그 줄을 <code>pandoc</code>으로 읽으면 40번 중 0번 맞았습니다. 두 도구가 텍스트를 다르게 뽑기 때문입니다. lancet은 검색과 읽기가 같은 추출 결과를 씁니다.</p></div>
     </div>
     <h3 class="sub-h">도구를 이어 붙이면 이음새에서 터집니다</h3>

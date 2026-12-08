@@ -394,14 +394,14 @@
   /* benchmark chart: rows rewritten by bench/publish.py from the latest release benchmark */
   const data = [
   /*b:site_rows*/
-    ['Linux v6.12', 'C', 86680, '7.3 s · 172 MB', [1.4, 2.4], [3, 179], '6.0×'],
-    ['LLVM 19.1', 'C++', 146319, '6.9 s · 151 MB', [1.9, 2.3], [9, 287], '2.3×'],
-    ['rust 1.83', 'Rust', 49964, '3.3 s · 33 MB', [0.9, 2.0], [1, 85], '2.0×'],
-    ['kubernetes 1.31', 'Go', 26232, '2.3 s · 40 MB', [1.5, 2.2], [4, 67], '2.2×'],
-    ['VS Code 1.95', 'TypeScript', 7708, '0.8 s · 18 MB', [1.2, 2.4], [2, 27], '3.6×'],
-    ['Django 5.1', 'Python', 6815, '0.5 s · 8 MB', [1.6, 2.3], [4, 29], '1.7×'],
-    ['CPython 3.13', 'C / Python', 4882, '0.7 s · 14 MB', [1.0, 2.0], [2, 15], '2.4×'],
-    ['Spring 6.1', 'Java', 10163, '0.9 s · 16 MB', [1.5, 2.0], [4, 29], '5.2×'],
+    ['Linux v6.12', 'C', 86680, '7.8 s · 172 MB', [1.9, 5.0], [3, 184], '5.9×'],
+    ['LLVM 19.1', 'C++', 146319, '7.6 s · 152 MB', [3.9, 4.8], [9, 285], '2.1×'],
+    ['rust 1.83', 'Rust', 49964, '3.3 s · 33 MB', [1.2, 4.2], [1, 86], '2.1×'],
+    ['kubernetes 1.31', 'Go', 26232, '2.5 s · 40 MB', [2.3, 4.9], [4, 69], '2.2×'],
+    ['VS Code 1.95', 'TypeScript', 7708, '0.8 s · 18 MB', [1.7, 5.2], [2, 28], '3.6×'],
+    ['Django 5.1', 'Python', 6815, '0.5 s · 8 MB', [2.4, 5.5], [3, 30], '1.7×'],
+    ['CPython 3.13', 'C / Python', 4882, '0.7 s · 14 MB', [1.4, 5.3], [2, 16], '2.3×'],
+    ['Spring 6.1', 'Java', 10163, '0.9 s · 16 MB', [2.4, 4.2], [4, 30], '5.4×'],
   /*/b*/
   ];
   $('#bench-rows').innerHTML = data.map(d => `<tr><td>${d[0]} <span style="color:var(--text-3)">(${d[1]})</span></td><td class="num">${fmt(d[2])}</td><td class="num">${d[3]}</td><td class="num">${d[4][0].toFixed(1)}–${d[4][1].toFixed(1)}×</td><td class="num">${d[5][0]}–${d[5][1]}×</td><td class="num">${d[6]}</td></tr>`).join('');
