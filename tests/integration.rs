@@ -1453,6 +1453,30 @@ fn freshness_catches_preserved_mtime_and_racy_files() {
 }
 
 #[test]
+fn a_fresh_checkout_does_not_stay_racy() {
+    // Many files written just before indexing (a clone): sync waits out the window
+    // and re-reads them, so later queries can trust the index.
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    for i in 0..300 {
+        fs::write(root.join(format!("f{i}.txt")), format!("token_{i}\n")).unwrap();
+    }
+    let idx_dir = index::default_dir(root);
+    index::sync(root, &idx_dir, &WalkOpts::default()).unwrap();
+    let ix = Index::open(&idx_dir).unwrap().unwrap();
+    // On a loaded machine the earliest files may fall outside the window: then fewer
+    // than the re-sync threshold (256) were racy, and those may stay racy.
+    let racy = (0..300)
+        .filter(|i| {
+            let (si, id) = ix.lookup_live(format!("f{i}.txt").as_bytes()).unwrap();
+            ix.segs[si].doc_meta(id).flags & index::FLAG_RACY != 0
+        })
+        .count();
+    assert!(racy < 256, "{racy} docs still racy");
+    assert!(rg_probe(root, "token_299", IndexMode::Auto, plain).contains("f299.txt:1:token_299"));
+}
+
+#[test]
 fn concurrent_edits_with_same_rev_have_exactly_one_winner() {
     use lancet::edit_cmd::{edit_file, EditOptions, Op, Target};
     use std::sync::{Arc, Barrier};

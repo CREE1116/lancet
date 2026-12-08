@@ -791,10 +791,55 @@ fn uninstall(agents: &[Agent], cli_io: &mut CliIo<'_>) -> anyhow::Result<()> {
                     name(a),
                     skill.display()
                 );
+            } else if linked_lancet_skill(&skill) {
+                // The link only, never the checkout it points into.
+                fs::remove_file(&skill).or_else(|_| fs::remove_dir(&skill))?;
+                let _ = writeln!(
+                    cli_io.out,
+                    "{}: skill link removed from {}",
+                    name(a),
+                    skill.display()
+                );
+            }
+        }
+        if a == Agent::Antigravity {
+            if let Some(dir) = files_dir(a).filter(|d| plugin_is_spent(d)) {
+                fs::remove_dir_all(&dir)?;
+                let _ = writeln!(
+                    cli_io.out,
+                    "{}: plugin removed from {}",
+                    name(a),
+                    dir.display()
+                );
             }
         }
     }
     Ok(())
+}
+
+/// A lancet skill linked in by hand (a symlink to a checkout's `skills/lancet`).
+fn linked_lancet_skill(skill: &Path) -> bool {
+    fs::symlink_metadata(skill).is_ok_and(|m| m.file_type().is_symlink())
+        && fs::read_to_string(skill.join("SKILL.md"))
+            .is_ok_and(|s| s.replace("\r\n", "\n").starts_with("---\nname: lancet\n"))
+}
+
+/// Antigravity's plugin directory with its hook and skill gone, holding nothing
+/// but what lancet put there.
+fn plugin_is_spent(dir: &Path) -> bool {
+    let ours = read_json(&dir.join("plugin.json")).is_ok_and(|m| m["name"] == "lancet");
+    let no_hooks = read_json(&dir.join("hooks.json"))
+        .map_or(true, |h| h.as_object().is_some_and(|o| o.is_empty()));
+    let skills_empty = fs::read_dir(dir.join("skills")).map_or(true, |mut d| d.next().is_none());
+    let only_ours = fs::read_dir(dir).is_ok_and(|d| {
+        d.flatten().all(|e| {
+            matches!(
+                e.file_name().to_str(),
+                Some("plugin.json" | "hooks.json" | "assets" | "skills")
+            )
+        })
+    });
+    ours && no_hooks && skills_empty && only_ours
 }
 
 fn mode_name(m: Mode) -> &'static str {
@@ -999,6 +1044,34 @@ mod tests {
             fs::read_to_string(skill.join("SKILL.md")).unwrap(),
             "mine\n"
         );
+    }
+
+    #[test]
+    fn uninstall_removes_a_skill_link_and_a_spent_plugin_only() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let checkout = dir.path().join("checkout");
+        fs::create_dir_all(&checkout).unwrap();
+        fs::write(checkout.join("SKILL.md"), SKILL[0].1).unwrap();
+        #[cfg(unix)]
+        {
+            let link = dir.path().join("link");
+            std::os::unix::fs::symlink(&checkout, &link).unwrap();
+            assert!(linked_lancet_skill(&link));
+        }
+        assert!(
+            !linked_lancet_skill(&checkout),
+            "a real directory is not a link"
+        );
+
+        let plugin = dir.path().join("plugin");
+        sync_plugin(&plugin).unwrap();
+        fs::write(plugin.join("hooks.json"), "{}").unwrap();
+        assert!(plugin_is_spent(&plugin));
+        fs::write(plugin.join("notes.txt"), "mine").unwrap();
+        assert!(!plugin_is_spent(&plugin), "a file lancet didn't write");
+        fs::remove_file(plugin.join("notes.txt")).unwrap();
+        fs::write(plugin.join("hooks.json"), r#"{"other": {}}"#).unwrap();
+        assert!(!plugin_is_spent(&plugin), "someone else's hooks");
     }
 
     #[test]

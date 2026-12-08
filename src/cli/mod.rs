@@ -114,6 +114,8 @@ pub fn run_process_with(
     ExitCode::from(code)
 }
 
+/// `fd` alone: argv is `[PROGRAM, fd args...]`.
+pub use fd::main as fd_main;
 /// `index` alone: argv is `[PROGRAM, index args...]`.
 pub use index::main as index_main;
 /// `rg` alone: argv is `[PROGRAM, ripgrep args...]`.
