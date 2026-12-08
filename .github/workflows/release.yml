@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: macos-15-intel
             ext: ""
             archive: tgz
           - target: x86_64-unknown-linux-gnu
@@ -95,8 +95,8 @@ jobs:
           cp README.md LICENSE-MIT LICENSE-APACHE dist/
           tar -czf "artifacts/lancet-${TAG}-${{ matrix.target }}.tar.gz" -C dist .
 
-      # macOS arm64 runners are often out of capacity: the x86_64 job (itself on
-      # an arm64 runner) builds the Apple Silicon binary too.
+      # macOS arm64 runners are often out of capacity (0.2.16 and 0.2.17 never got
+      # one): the x86_64 job runs on an Intel runner and builds Apple Silicon too.
       - name: Build and package aarch64-apple-darwin
         if: matrix.target == 'x86_64-apple-darwin'
         shell: bash

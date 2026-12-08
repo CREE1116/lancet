@@ -1,6 +1,16 @@
 # Changelog
 
+## 0.2.18 — 2026-12-09
+
+Republishes 0.2.17, whose macOS build never got a runner.
+
+### Release
+
+- **macOS binaries are built on an Intel runner** (both architectures), off the scarce arm64 pool.
+
 ## 0.2.17 — 2026-12-09
+
+Tagged but never published; everything here ships in 0.2.18.
 
 ### Index
 
