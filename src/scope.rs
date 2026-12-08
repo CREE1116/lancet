@@ -627,6 +627,7 @@ fn visit_fresh<S: Send>(
 /// `visit_fresh`), so callers can do their per-file work while the walk is still going.
 /// Returns false, doing nothing, when there is no usable index or it can't be used
 /// as-is (the caller then plans as usual, which reports why).
+#[cfg(feature = "ast")]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn visit_auto<S: Send>(
     root: &Path,
