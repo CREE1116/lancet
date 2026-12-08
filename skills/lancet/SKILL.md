@@ -1,20 +1,19 @@
 ---
 name: lancet
-description: Use the `lancet` CLI instead of the built-in Read, Grep, Glob, Edit and Write tools (and instead of rg/grep/fd/cat/sed/ast-grep) for reading, searching and changing files — it takes the same arguments (old_string/new_string/replace_all, offset/limit, globs, ripgrep flags, Codex patches) and adds symbol reads, PDF/Office/HWP reads, references, AST rewrites, safe local renames, and edits to several files at once that never overwrite another agent's change.
+description: Use the `lancet` CLI instead of the built-in Read, Grep and Glob tools (and instead of rg/grep/fd/cat/ast-grep) for finding and reading files — ripgrep's and fd's flags and output on an always-fresh index, plus symbol reads, PDF/Office/HWP reads, outlines, references and AST search. Keep your own Edit/Write/apply_patch for ordinary changes; lancet adds scope-checked renames and all-or-nothing edits across several files.
 ---
 
 # Lancet (CLI)
 
-One binary for find → read → change, used **instead of** the built-in file tools. All commands share one coordinate system: `src/x.rs:42` from `rg` is line 42 in `read`, `edit` and `rename`, and paths can be fed straight back in. Results are fresh by default; on big repos (≳ 5k files) run `lancet index .` once for speed. Edits are all-or-nothing and, with `--rev`, never overwrite a change another agent made since you read the file.
+One binary for finding and reading, used **instead of** the built-in Read, Grep and Glob. All commands share one coordinate system: `src/x.rs:42` from `rg` is line 42 in `read`, and paths can be fed straight back in. Results are fresh by default; on big repos (≳ 5k files) run `lancet index .` once for speed.
+
+**Change files with your own Edit / Write / apply_patch tool.** It costs fewer tokens than a shell command and keeps your harness's diff view and checks. Reach for lancet's writing commands only where they do something your tool can't (below).
 
 | Instead of | Run |
 |---|---|
 | **Read** (first 2000 lines unless you give a range) | `lancet read src/x.rs --offset 120 --limit 60` · `lancet read src/x.rs:120-180 src/y.rs:10-40` · `--symbol handle_request` · `report.pdf --page 3` (PDF, Office, HWP too; `--ocr` for scans) |
 | **Grep** | `lancet rg -w spin_lock src` (ripgrep's flags and output) |
 | **Glob** | fd's syntax: `lancet fd -e ts` · `lancet fd -g '*.test.ts' src` (the pattern is a regex unless `-g`; paths come after it: `lancet fd . src docs`) |
-| **Edit** | `lancet edit src/x.rs --old-string 'retries = 3' --new-string 'retries = 5' --apply` (`--replace-all`) |
-| **Write** | `lancet write docs/new.md --with-file - --apply <<'EOF' … EOF` |
-| apply_patch | `lancet patch - --apply` (unified diff or Codex `*** Begin Patch`) |
 | Rename a local | `lancet rename src/x.rs:42 count total --apply` (locals and parameters only; all 17 programming languages; checks scopes) |
 | Rename a function / type used across files | `lancet refs NAME src --rename-to NEW` (preview), then the same with `--apply`: every definition and use `refs` shows, all files or none; it refuses a taken name and uses inside macros it can't resolve |
 | Definitions + uses | `lancet refs SearchOptions src` (code only; skips other types' `.name` and same-named locals) |
@@ -28,38 +27,23 @@ Images: the CLI prints only what the file is (type, size); open the image with y
 1. **Orient:** `lancet outline FILE` (declarations with line ranges, no bodies) instead of opening a long file; `lancet fd --tree -d 2 .` for a new repo.
 2. **Locate:** `lancet rg` for text, `lancet refs NAME` for a symbol's definition and uses.
 3. **Read only what you need:** `lancet read FILE --symbol NAME` for one function or type (doc comments included), or `--offset/--limit` for a range. Note the `rev` on line 1 if you will edit by lines.
-4. **Change in one call:** `lancet edit … --apply` (below). The printed diff is the result.
+4. **Change** with your own edit tool. Renames and edits that must land in several files together: below.
 
 **Too much output?** Narrow it instead of paging: `--no-tests` on `ast`/`refs` (test files and in-file tests), `--path '!tests/**'` (`-g '!tests/**'` on `rg`), `--limit N` (`refs`, `ast`), `rg -m N`, `outline --budget-tokens 800`. `--symbol Class.method` reads one method when the name is shared.
 
-## Editing
+## When lancet's writing commands are worth it
 
-- **Edit straight from what you saw.** An `rg` hit or a `read` already shows the text: pass it as `--old-string`. It must occur exactly once (the error lists where it does: add context, or `--replace-all`), so it can't hit the wrong place.
-- **Code with quotes, `$`, backticks or several lines: don't put it in `--old-string`.** Send it on stdin through a quoted heredoc (`<<'EOF'`), which the shell passes byte for byte:
-  ```bash
-  lancet edit src/x.rs --lines 40:52 --rev REV --with-file - --apply <<'EOF'
-      let s = "it's $HOME `cmd`\n";
-  EOF
-  lancet patch - --apply <<'EOF'
-  *** Begin Patch
-  *** Update File: src/x.rs
-  @@
-  -    let t = 'c';
-  +    let t = r#"say "hi""#;
-  *** End Patch
-  EOF
-  ```
-  `--lines` uses the numbers `read` printed (`--rev` refuses if the file changed); a patch anchors on its context lines and can change several files at once.
-- **The printed diff is the check.** `--apply` prints exactly what changed; you don't need to re-read or re-grep. Leave out `--apply` to preview. For a large change, `-q` prints just the summary and the new rev.
-- **Several files in one call:** `lancet edit --edits - --apply` with a JSON array on stdin. Everything is checked first; if anything fails, nothing is written.
+- **Renames:** `lancet rename` (a local, scope-checked) and `lancet refs NAME --rename-to NEW` (across files) find every use for you; one call instead of an edit per use.
+- **Several files, all or nothing:** `lancet edit --edits - --apply` with a JSON array on stdin. Everything is checked first; if anything fails, nothing is written.
   ```json
   [{"path": "src/a.rs", "old_string": "old_call(", "new_string": "new_call(", "replace_all": true},
-   {"path": "src/b.rs", "lines": "40", "insert_after": "    log::info!(\"done\");"},
    {"path": "src/c.rs", "content": "pub fn c() {}\n"}]
   ```
-- **`--rev`** (from `# PATH rev REV`, the first line `read` prints): the write is refused if the file changed since. Use it with `--lines`/`--symbol` edits (the line numbers come from that read), `write` over an existing file, and whenever other agents edit the same files; `--old-string` edits are anchored by their text and don't need it.
-- `--symbol NAME` spans include doc comments and attributes: keep them in the replacement.
-- Edits that add syntax errors are refused: fix the replacement.
+  `lancet patch - --apply` takes a unified diff or Codex `*** Begin Patch` across files the same way.
+- **Other agents editing the same files:** `--rev` (from `# PATH rev REV`, the first line `lancet read` prints) refuses the write if the file changed since you read it. `lancet write FILE --rev REV --with-file - --apply` does the same for a whole file.
+- **AST rewrites:** `lancet ast PATTERN --rewrite NEW --apply`.
+
+Edits that add syntax errors are refused. Leave out `--apply` to preview. Details: [references/edit-patch-rename.md](references/edit-patch-rename.md).
 
 ## When a command refuses
 

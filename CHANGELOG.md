@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **The skill no longer sends edits through lancet.** It asks for lancet instead of the built-in Read, Grep and Glob, and leaves ordinary changes to the agent's own Edit / Write / apply_patch. Over two weeks of Claude Code sessions, an edit through `lancet edit` took about 3.7 times the tokens of the built-in Edit (a longer shell command, and a diff in the result). `rename`, `refs --rename-to`, multi-file `--edits`, `patch` and `--rev` are still suggested where they do what the agent's tool can't.
+
 ## 0.2.15 — 2026-12-09
 
 ### Faster
