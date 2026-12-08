@@ -1517,7 +1517,7 @@ mod imp {
             found: Vec::new(),
             shared: &shared,
         };
-        let parse = |w: &mut Worker, ent: &ignore::DirEntry, rel: &str| {
+        let parse = |w: &mut Worker, path: &std::path::Path, rel: &str| {
             // Shown as `plan` shows it (Shown::Clean).
             let rel = if implicit {
                 rel.to_string()
@@ -1525,7 +1525,7 @@ mod imp {
                 crate::walk::display_path(root, rel)
             };
             let t = Target {
-                path: ent.path().to_path_buf(),
+                path: path.to_path_buf(),
                 rel,
             };
             if let Some(r) = process_file(
@@ -1558,7 +1558,7 @@ mod imp {
             let considered = AtomicUsize::new(0);
             crate::walk::visit_files(root, &opts.walk, filter, init, |w, ent, rel, _| {
                 considered.fetch_add(1, Ordering::Relaxed);
-                parse(w, ent, rel);
+                parse(w, ent.path(), rel);
                 ignore::WalkState::Continue
             });
             stats.files_considered = considered.into_inner();

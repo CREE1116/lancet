@@ -455,9 +455,9 @@ fn plan_targets_with_req(
                     out: Vec::new(),
                     shared: &shared,
                 },
-                |w, ent, rel| {
+                |w, path, rel| {
                     w.out.push(Target {
-                        path: ent.path().to_path_buf(),
+                        path: path.to_path_buf(),
                         rel: rel.to_string(),
                     })
                 },
@@ -520,8 +520,11 @@ fn visit_fresh<S: Send>(
     rel_prefix: &str,
     walk_opts: &WalkOpts,
     init: impl Fn() -> S + Sync,
-    on: impl Fn(&mut S, &ignore::DirEntry, &str) + Sync,
+    on: impl Fn(&mut S, &Path, &str) + Sync,
 ) -> FreshCounts {
+    if let Some(c) = visit_fresh_by_stat(ix, ok, filter, root, rel_prefix, walk_opts, &init, &on) {
+        return c;
+    }
     use std::sync::Mutex;
     struct Worker<'a, S> {
         user: S,
@@ -615,12 +618,190 @@ fn visit_fresh<S: Send>(
                 }
             };
             if keep {
-                on(&mut w.user, ent, rel);
+                on(&mut w.user, ent.path(), rel);
             }
             ignore::WalkState::Continue
         },
     );
     shared.into_inner().unwrap()
+}
+
+/// Auto mode without walking, when the index recorded its walk (`index::dirs`):
+/// stat every indexed file and every directory the indexing walk entered, and list
+/// only the directories whose mtime changed (new, deleted or renamed entries). Gives
+/// the files `visit_fresh`'s walk would, or `None` when it can't be sure to: the
+/// rules deciding what the walk visits changed, the index was synced with other
+/// rules, or the walk follows links or stops at a depth.
+#[allow(clippy::too_many_arguments)]
+fn visit_fresh_by_stat<S: Send>(
+    ix: &Index,
+    ok: &(dyn Fn(usize, u32) -> bool + Sync),
+    filter: &FileFilter,
+    root: &Path,
+    rel_prefix: &str,
+    walk_opts: &WalkOpts,
+    init: &(impl Fn() -> S + Sync),
+    on: &(impl Fn(&mut S, &Path, &str) + Sync),
+) -> Option<FreshCounts> {
+    use rayon::prelude::*;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
+    if walk_opts.follow || walk_opts.max_depth.is_some() || !trust_covers(ix, walk_opts, filter) {
+        return None;
+    }
+    let st = crate::index::dirs::load(&ix.dir, ix.manifest.dirs_gen)?;
+    if !root.is_dir() || !st.has_dir(rel_prefix) || !st.rules_unchanged() {
+        return None;
+    }
+    let pre = if rel_prefix.is_empty() {
+        String::new()
+    } else {
+        format!("{rel_prefix}/")
+    };
+    let local = |full: &str| -> Option<String> {
+        if full == rel_prefix {
+            Some(String::new())
+        } else {
+            full.strip_prefix(pre.as_str()).map(str::to_string)
+        }
+    };
+    let index_rel = |local: &str| -> String {
+        if rel_prefix.is_empty() {
+            local.to_string()
+        } else {
+            format!("{rel_prefix}/{local}")
+        }
+    };
+
+    // Directories first: one that is no longer a real directory (now a link, say)
+    // could make files below it reachable that the walk would not enter.
+    let not_dir = AtomicBool::new(false);
+    let changed: Vec<String> = st
+        .dirs
+        .par_iter()
+        .filter_map(|(drel, rec)| {
+            let l = local(drel)?;
+            let m = std::fs::symlink_metadata(root.join(&l)).ok();
+            if m.as_ref().is_some_and(|m| !m.is_dir()) {
+                not_dir.store(true, Relaxed);
+            }
+            st.dir_changed(*rec, m.as_ref().map(crate::walk::mtime_ns))
+                .then_some(l)
+        })
+        .collect();
+    if not_dir.load(Relaxed) || changed.iter().any(|d| st.new_rules_in(&root.join(d))) {
+        return None;
+    }
+
+    let considered = AtomicUsize::new(0);
+    let cands = AtomicUsize::new(0);
+    let stale = AtomicUsize::new(0);
+    let docs: Vec<(usize, u32)> = ix
+        .segs
+        .iter()
+        .enumerate()
+        .flat_map(|(si, seg)| (0..seg.ndocs() as u32).map(move |id| (si, id)))
+        .filter(|&(si, id)| !ix.is_dead(si, id))
+        .collect();
+    docs.par_iter().for_each_init(init, |user, &(si, id)| {
+        let seg = &ix.segs[si];
+        let Some(rel) = local(&seg.doc_rel(id)) else {
+            return;
+        };
+        if rel.is_empty() || !filter.accepts(&rel) {
+            return;
+        }
+        let path = root.join(&rel);
+        // Gone, or no longer a regular file: the walk wouldn't list it either.
+        let Ok(m) = std::fs::symlink_metadata(&path) else {
+            return;
+        };
+        if !m.is_file() || walk_opts.max_filesize.is_some_and(|max| m.len() > max) {
+            return;
+        }
+        considered.fetch_add(1, Relaxed);
+        let meta = seg.doc_meta(id);
+        let (ctime, ino) = crate::walk::change_stamp(&m);
+        let keep = if meta.matches_stat(crate::walk::mtime_ns(&m), m.len(), ctime, ino) {
+            let k = meta.flags & FLAG_BINARY == 0
+                && (meta.flags & (FLAG_ERROR | FLAG_OVERSIZE) != 0 || ok(si, id));
+            cands.fetch_add(k as usize, Relaxed);
+            k
+        } else {
+            stale.fetch_add(1, Relaxed);
+            true
+        };
+        if keep {
+            on(user, &path, &rel);
+        }
+    });
+
+    // New files: entries of changed directories the index doesn't hold, and
+    // everything under directories the indexing walk never entered.
+    let found: std::sync::Mutex<Vec<(std::path::PathBuf, String)>> = Default::default();
+    let new_dirs: std::sync::Mutex<Vec<String>> = Default::default();
+    let take = |base: &str, path: &Path, rel: &str| {
+        let l = if base.is_empty() {
+            rel.to_string()
+        } else {
+            format!("{base}/{rel}")
+        };
+        if ix.lookup_live(index_rel(&l).as_bytes()).is_none() && filter.accepts(&l) {
+            found.lock().unwrap().push((path.to_path_buf(), l));
+        }
+    };
+    let shallow = WalkOpts {
+        max_depth: Some(1),
+        ..walk_opts.clone()
+    };
+    changed.par_iter().for_each(|d| {
+        crate::walk::visit_files_and_dirs(
+            &root.join(d),
+            &shallow,
+            &FileFilter::all(),
+            || (),
+            |_, ent, rel, _| {
+                take(d, ent.path(), rel);
+                ignore::WalkState::Continue
+            },
+            |_, _, rel| {
+                if rel.is_empty() {
+                    return;
+                }
+                let l = if d.is_empty() {
+                    rel.to_string()
+                } else {
+                    format!("{d}/{rel}")
+                };
+                if !st.has_dir(&index_rel(&l)) {
+                    new_dirs.lock().unwrap().push(l);
+                }
+            },
+        );
+    });
+    new_dirs.into_inner().unwrap().par_iter().for_each(|d| {
+        crate::walk::visit_files(
+            &root.join(d),
+            walk_opts,
+            &FileFilter::all(),
+            || (),
+            |_, ent, rel, _| {
+                take(d, ent.path(), rel);
+                ignore::WalkState::Continue
+            },
+        );
+    });
+    let found = found.into_inner().unwrap();
+    if !found.is_empty() {
+        let mut user = init();
+        for (path, rel) in &found {
+            on(&mut user, path, rel);
+        }
+    }
+    Some(FreshCounts {
+        considered: considered.into_inner() + found.len(),
+        cands: cands.into_inner(),
+        stale: stale.into_inner() + found.len(),
+    })
 }
 
 /// Auto mode for one directory root with `on` called on the walker's threads (see
@@ -637,7 +818,7 @@ pub(crate) fn visit_auto<S: Send>(
     filter: &FileFilter,
     stats: &mut Stats,
     init: impl Fn() -> S + Sync,
-    on: impl Fn(&mut S, &ignore::DirEntry, &str) + Sync,
+    on: impl Fn(&mut S, &Path, &str) + Sync,
 ) -> bool {
     // The same conditions under which `plan` turns the index off.
     if !walk_opts.ignore.is_default() || walk_opts.one_file_system || !root.is_dir() {

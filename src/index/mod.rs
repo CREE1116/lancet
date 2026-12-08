@@ -5,10 +5,11 @@
 //! - `manifest.json`: format version, segment list, sorted tombstones.
 //! - `seg-NNNNNN.wseg`: immutable zero-copy segment (`LANCET05`, mmap'd at query time).
 
+pub mod dirs;
 pub mod req;
 pub mod segment;
 
-use crate::walk::{walk, FileEntry, FileFilter, WalkOpts};
+use crate::walk::{FileEntry, WalkOpts};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -76,6 +77,9 @@ pub struct Manifest {
     /// The walk the indexed files came from (absent in older indexes: the default).
     #[serde(default)]
     pub scope: IndexScope,
+    /// Generation of the `dirs.txt` written with this manifest (0: none).
+    #[serde(default)]
+    pub dirs_gen: u64,
 }
 
 /// Which files an index holds: the walk rules it was last synced with.
@@ -320,7 +324,8 @@ pub fn sync_with_ocr(root: &Path, dir: &Path, wopts: &WalkOpts, ocr: bool) -> Re
     };
     let had_existing = existing.is_some();
 
-    let entries = walk(root, wopts, &FileFilter::all(), true);
+    let rec = crate::walk::walk_recorded(root, wopts);
+    let entries = rec.files;
     let racy_cutoff = sync_start_ns.saturating_sub(segment::racy_window_ns(&entries));
     let mut rep = SyncReport {
         files: entries.len(),
@@ -372,6 +377,7 @@ pub fn sync_with_ocr(root: &Path, dir: &Path, wopts: &WalkOpts, ocr: bool) -> Re
                 next_seg: 1,
                 segments: vec![],
                 scope: IndexScope::default(),
+                dirs_gen: 0,
             },
             Vec::new(),
             vec![false; entries.len()],
@@ -450,6 +456,16 @@ pub fn sync_with_ocr(root: &Path, dir: &Path, wopts: &WalkOpts, ocr: bool) -> Re
         no_ignore: wopts.no_ignore,
         ocr,
     };
+    // A new generation every sync: `dirs.txt` only counts with the manifest it was written for.
+    manifest.dirs_gen = sync_start_ns ^ ((std::process::id() as u64) << 32) | 1;
+    let watched = dirs::watched_paths(root, &rec.ignore_files);
+    dirs::write(
+        dir,
+        manifest.dirs_gen,
+        racy_cutoff,
+        &rec.dirs,
+        watched.as_deref(),
+    )?;
     write_manifest(dir, &manifest)?;
     rep.elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     Ok(rep)

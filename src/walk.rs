@@ -410,16 +410,43 @@ pub fn visit_files<S: Send, Init, Visit>(
     Init: Fn() -> S + Sync,
     Visit: Fn(&mut S, &ignore::DirEntry, &str, bool) -> WalkState + Sync,
 {
+    visit_files_and_dirs(root, opts, filter, init, visit, |_, _, _| {});
+}
+
+/// [`visit_files`], also calling `on_dir(state, entry, rel)` for every directory
+/// the walk enters (`rel` is `""` for `root` itself).
+pub fn visit_files_and_dirs<S: Send, Init, Visit, OnDir>(
+    root: &Path,
+    opts: &WalkOpts,
+    filter: &FileFilter,
+    init: Init,
+    visit: Visit,
+    on_dir: OnDir,
+) where
+    Init: Fn() -> S + Sync,
+    Visit: Fn(&mut S, &ignore::DirEntry, &str, bool) -> WalkState + Sync,
+    OnDir: Fn(&mut S, &ignore::DirEntry, &str) + Sync,
+{
     let mut b = builder(root, opts);
     filter.apply_to(&mut b);
     let init = &init;
     let visit = &visit;
+    let on_dir = &on_dir;
     b.build_parallel().run(|| {
         let mut state = init();
         Box::new(move |res| {
             let Ok(ent) = res else {
                 return WalkState::Continue;
             };
+            if ent.file_type().is_some_and(|t| t.is_dir()) {
+                let rel = if ent.depth() == 0 {
+                    std::borrow::Cow::Borrowed("")
+                } else {
+                    rel_path_cow(root, ent.path())
+                };
+                on_dir(&mut state, &ent, rel.as_ref());
+                return WalkState::Continue;
+            }
             let is_sym = ent.file_type().is_some_and(|t| t.is_symlink());
             let is_file = ent.file_type().is_some_and(|t| t.is_file())
                 || (opts.follow
@@ -482,6 +509,79 @@ pub fn walk_unsorted(
         },
     );
     out.into_inner().unwrap()
+}
+
+/// What the index records about one walk: its files (sorted, with metadata), the
+/// directories it entered with their mtimes, and the ignore files found in them.
+pub struct WalkRecord {
+    pub files: Vec<FileEntry>,
+    pub dirs: Vec<(String, u64)>,
+    pub ignore_files: Vec<PathBuf>,
+}
+
+pub fn walk_recorded(root: &Path, opts: &WalkOpts) -> WalkRecord {
+    struct Sink<'a> {
+        out: &'a Mutex<WalkRecord>,
+        rec: WalkRecord,
+    }
+    impl Drop for Sink<'_> {
+        fn drop(&mut self) {
+            if let Ok(mut o) = self.out.lock() {
+                o.files.append(&mut self.rec.files);
+                o.dirs.append(&mut self.rec.dirs);
+                o.ignore_files.append(&mut self.rec.ignore_files);
+            }
+        }
+    }
+    let empty = || WalkRecord {
+        files: Vec::new(),
+        dirs: Vec::new(),
+        ignore_files: Vec::new(),
+    };
+    let out = Mutex::new(empty());
+    visit_files_and_dirs(
+        root,
+        opts,
+        &FileFilter::all(),
+        || Sink {
+            out: &out,
+            rec: empty(),
+        },
+        |g, ent, rel, is_sym| {
+            let meta = if opts.follow && is_sym {
+                std::fs::metadata(ent.path())
+            } else {
+                ent.metadata().map_err(std::io::Error::other)
+            };
+            if let Ok(m) = meta {
+                let (ctime, ino) = change_stamp(&m);
+                g.rec.files.push(FileEntry {
+                    path: ent.path().to_path_buf(),
+                    rel: rel.to_string(),
+                    size: m.len(),
+                    mtime_ns: mtime_ns(&m),
+                    ctime_ns: ctime,
+                    ino,
+                });
+            }
+            WalkState::Continue
+        },
+        |g, ent, rel| {
+            let Ok(m) = std::fs::metadata(ent.path()) else {
+                return;
+            };
+            g.rec.dirs.push((rel.to_string(), mtime_ns(&m)));
+            for name in crate::index::dirs::RULE_NAMES {
+                let p = ent.path().join(name);
+                if p.exists() {
+                    g.rec.ignore_files.push(p);
+                }
+            }
+        },
+    );
+    let mut rec = out.into_inner().unwrap();
+    rec.files.sort_unstable_by(|a, b| a.rel.cmp(&b.rel));
+    rec
 }
 
 pub fn walk(root: &Path, opts: &WalkOpts, filter: &FileFilter, need_meta: bool) -> Vec<FileEntry> {
