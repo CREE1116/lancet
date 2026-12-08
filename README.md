@@ -20,7 +20,7 @@
 > **Only need fast search?** lancet is one tool for finding, reading *and* changing files. Hooked into Claude Code, Codex or Antigravity, it handles edits too, and an edit through the shell can cost more tokens than the agent's own edit tool. If you want only the speed, use a single-purpose tool built on the same engine and the same index:
 >
 > - [**lancet-grep**](https://github.com/CREE1116/lancet-grep): ripgrep, byte for byte, on an always-fresh index
-> - lancet-fd and lancet-cat: coming next
+> - lancet-fd: coming next
 
 <p align="center">
   <img src="docs/assets/bench-suite.svg" width="100%" alt="Rare-literal search time across 8 codebases and 7 languages: lancet in always-fresh auto mode and with --trust-index against ripgrep, with output byte-identical to ripgrep.">
