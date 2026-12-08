@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **`lancet rg` on Windows shows paths as ripgrep does**: walked paths use `\` (`src\a.rs`), joined onto the path as typed; `--path-separator` replaces both separators. Other commands still print `/`.
+
 ## 0.2.15 — 2026-12-09
 
 ### Faster

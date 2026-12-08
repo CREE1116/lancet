@@ -111,6 +111,25 @@ pub struct Summary {
 /// `bench/results/baseline-step1.md`. That no longer holds when the index can't
 /// narrow anything: `rg` (`run_direct_scan`) and `ast` (`parse_while_walking`) then
 /// search on the walker's threads instead.
+/// ripgrep shows a walked path with the platform's separator: `src\\a.rs` on Windows.
+fn native_rel(rel: String) -> String {
+    if cfg!(windows) {
+        rel.replace('/', "\\")
+    } else {
+        rel
+    }
+}
+
+/// The root as typed, then the walked path (ripgrep joins them with `PathBuf::join`).
+fn as_given(root: &Path, base: &str, rel: &str) -> String {
+    if !cfg!(windows) {
+        return format!("{base}/{rel}");
+    }
+    let raw = root.to_string_lossy();
+    let sep = if raw.ends_with(['/', '\\']) { "" } else { "\\" };
+    format!("{raw}{sep}{}", rel.replace('/', "\\"))
+}
+
 pub fn plan(
     r: &Request,
     req: &Req,
@@ -219,8 +238,9 @@ pub fn plan(
         let base = base.trim_end_matches('/');
         files.extend(targets.into_iter().map(|t| {
             let shown = match (implicit, r.shown) {
+                (true, Shown::AsGiven) => native_rel(t.rel),
                 (true, _) => t.rel,
-                (false, Shown::AsGiven) => format!("{base}/{}", t.rel),
+                (false, Shown::AsGiven) => as_given(root, base, &t.rel),
                 (false, Shown::Clean) => crate::walk::display_path(root, &t.rel),
             };
             Candidate::new(t.path, shown, false)
