@@ -34,7 +34,7 @@ pub const FLAG_RACY: u8 = 8;
 const RACY_WINDOW_COARSE_NS: u64 = 2_000_000_000;
 /// Racy window when timestamps carry sub-second digits (APFS, ext4, NTFS): kernels
 /// stamp files from a coarse clock that ticks every few ms, so 100 ms is ample.
-const RACY_WINDOW_FINE_NS: u64 = 100_000_000;
+pub(crate) const RACY_WINDOW_FINE_NS: u64 = 100_000_000;
 
 /// How close to the sync start a file's mtime/ctime must be to count as racy,
 /// estimated from the timestamps themselves: if any sampled file has a non-zero

@@ -302,8 +302,33 @@ pub fn sync(root: &Path, dir: &Path, wopts: &WalkOpts) -> Result<SyncReport> {
     sync_with_ocr(root, dir, wopts, false)
 }
 
+/// Racy docs are re-read by every query; past this many (a fresh clone or checkout
+/// just before indexing), sync waits out the short racy window and syncs them again.
+const RESYNC_RACY_MIN: usize = 256;
+
 /// Create or incrementally update the index for `root` in `dir`, optionally running OCR.
 pub fn sync_with_ocr(root: &Path, dir: &Path, wopts: &WalkOpts, ocr: bool) -> Result<SyncReport> {
+    let t0 = Instant::now();
+    let (mut rep, racy, window_ns) = sync_pass(root, dir, wopts, ocr)?;
+    if racy >= RESYNC_RACY_MIN && window_ns <= segment::RACY_WINDOW_FINE_NS {
+        // A later pass starts past their stamps, so it can trust what it re-reads.
+        std::thread::sleep(std::time::Duration::from_nanos(window_ns));
+        let (again, _, _) = sync_pass(root, dir, wopts, ocr)?;
+        rep.segments = again.segments;
+        rep.compacted += again.compacted;
+        rep.bytes_indexed += again.bytes_indexed;
+    }
+    rep.elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    Ok(rep)
+}
+
+/// One sync; also returns how many files it stamped racy and the racy window used.
+fn sync_pass(
+    root: &Path,
+    dir: &Path,
+    wopts: &WalkOpts,
+    ocr: bool,
+) -> Result<(SyncReport, usize, u64)> {
     let t0 = Instant::now();
     // Taken before the walk: anything stamped later than this minus the timestamp
     // granularity may still change within the same tick, so it is marked racy.
@@ -319,14 +344,21 @@ pub fn sync_with_ocr(root: &Path, dir: &Path, wopts: &WalkOpts, ocr: bool) -> Re
     // The index is a cache: an old format (or a damaged one) is rebuilt, not an error.
     let existing = match Index::open(dir) {
         Ok(ix) => ix,
-        Err(_) if dir.join(MANIFEST).exists() => return rebuild_with_ocr(root, dir, wopts, ocr),
+        Err(_) if dir.join(MANIFEST).exists() => {
+            return rebuild_with_ocr(root, dir, wopts, ocr).map(|r| (r, 0, 0))
+        }
         Err(e) => return Err(e),
     };
     let had_existing = existing.is_some();
 
     let rec = crate::walk::walk_recorded(root, wopts);
     let entries = rec.files;
-    let racy_cutoff = sync_start_ns.saturating_sub(segment::racy_window_ns(&entries));
+    let window_ns = segment::racy_window_ns(&entries);
+    let racy_cutoff = sync_start_ns.saturating_sub(window_ns);
+    let racy = entries
+        .iter()
+        .filter(|e| e.mtime_ns.max(e.ctime_ns) >= racy_cutoff)
+        .count();
     let mut rep = SyncReport {
         files: entries.len(),
         ..SyncReport::default()
@@ -468,7 +500,7 @@ pub fn sync_with_ocr(root: &Path, dir: &Path, wopts: &WalkOpts, ocr: bool) -> Re
     )?;
     write_manifest(dir, &manifest)?;
     rep.elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
-    Ok(rep)
+    Ok((rep, racy, window_ns))
 }
 
 /// Explicitly compact all fragmented/tombstoned segments in `dir` into minimal clean segment(s).

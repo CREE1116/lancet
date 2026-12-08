@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Index
+
+- **Indexing right after a clone or checkout no longer leaves the index slow**: files written in the last 100 ms before a sync are "racy" and re-read by every query; when hundreds are (django: ~1,300 after `git clone`), sync waits out the window and re-reads them once. Search on a just-cloned django: 110 ms → 10 ms; the index takes ~170 ms longer. Freshness is unchanged: nothing is trusted that wasn't re-read after its stamp.
+
 ### Agents
 
 - **`lancet agents uninstall` leaves nothing behind**: it also removes a lancet skill linked in by hand (the link only, never the checkout it points to) and Antigravity's lancet plugin directory once its hook and skill are gone (only if it holds nothing lancet didn't write).
