@@ -39,7 +39,16 @@ fn rg_probe(root: &Path, pat: &str, mode: IndexMode, f: RgMod) -> String {
     f(&mut o);
     let mut out = Vec::new();
     let _ = rg_run(&o, &mut out);
-    String::from_utf8_lossy(&out).into_owned()
+    slashes(String::from_utf8_lossy(&out).into_owned())
+}
+
+/// `lancet rg` shows ripgrep's `\\` paths on Windows; tests compare with `/`.
+fn slashes(s: String) -> String {
+    if cfg!(windows) {
+        s.replace('\\', "/")
+    } else {
+        s
+    }
 }
 
 fn plain(_: &mut RgOptions) {}
@@ -1784,9 +1793,17 @@ fn rg_mode_matches_ripgrep_semantics_and_is_index_independent() {
         f(&mut o);
         let mut out = Vec::new();
         let any = run(&o, &mut out).unwrap();
-        // lancet prints `/`-separated paths on every platform.
-        let base = format!("{}/", root.display()).replace('\\', "/");
-        (any, String::from_utf8(out).unwrap().replace(&base, ""))
+        // Paths as ripgrep shows them: `\\`-separated on Windows; compared with `/`.
+        let base = format!("{}{}", root.display(), std::path::MAIN_SEPARATOR);
+        let out = String::from_utf8(out).unwrap().replace(&base, "");
+        (
+            any,
+            if cfg!(windows) {
+                out.replace('\\', "/")
+            } else {
+                out
+            },
+        )
     };
 
     // Component-wise path order (`a/b.txt` before `a.txt`), path:line:text.
@@ -2385,9 +2402,17 @@ fn rg_passthru_and_type_add_match_ripgrep() {
         f(&mut o);
         let mut out = Vec::new();
         let any = run(&o, &mut out).unwrap();
-        // lancet prints `/`-separated paths on every platform.
-        let base = format!("{}/", root.display()).replace('\\', "/");
-        (any, String::from_utf8(out).unwrap().replace(&base, ""))
+        // Paths as ripgrep shows them: `\\`-separated on Windows; compared with `/`.
+        let base = format!("{}{}", root.display(), std::path::MAIN_SEPARATOR);
+        let out = String::from_utf8(out).unwrap().replace(&base, "");
+        (
+            any,
+            if cfg!(windows) {
+                out.replace('\\', "/")
+            } else {
+                out
+            },
+        )
     };
     let passthru = |o: &mut RgOptions| {
         (o.passthru, o.before, o.after) = (true, usize::MAX / 4, usize::MAX / 4);
@@ -3856,7 +3881,7 @@ fn indexed_search_sees_every_change_without_walking() {
         plain.insert(1, "--no-index");
         let (_, walked, _) = lancet_in(d, &plain, "");
         assert_eq!(indexed, walked, "after: {step}");
-        indexed
+        slashes(indexed)
     };
     check("nothing");
     fs::write(d.join("src/keep.txt"), "needle now\n").unwrap();

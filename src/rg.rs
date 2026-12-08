@@ -964,7 +964,7 @@ fn search_file_inner(
             return None;
         }
         let display = match &o.path_separator {
-            Some(sep) => display.replace('/', sep),
+            Some(sep) => with_separator(display, sep),
             None => display.to_string(),
         };
         let mut fo = FileOut {
@@ -1001,7 +1001,7 @@ fn search_file_inner(
     };
 
     let display = match &o.path_separator {
-        Some(sep) => display.replace('/', sep),
+        Some(sep) => with_separator(display, sep),
         None => display.to_string(),
     };
     let mut fo = FileOut {
@@ -1694,6 +1694,15 @@ fn report_missing(o: &RgOptions, missing: &[String]) {
     }
 }
 
+/// `--path-separator`: replaces the separator paths are shown with (`\\` too on Windows).
+fn with_separator(shown: &str, sep: &str) -> String {
+    if cfg!(windows) {
+        shown.replace(['/', '\\'], sep)
+    } else {
+        shown.replace('/', sep)
+    }
+}
+
 /// `lancet rg --files`: the files that would be searched.
 /// `Err("")` means errors were already reported on stderr (exit 2).
 pub fn list_files(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
@@ -1701,7 +1710,7 @@ pub fn list_files(o: &RgOptions, w: &mut dyn Write) -> Result<bool, String> {
     report_missing(o, &missing);
     for c in &ts {
         let d: Cow<'_, str> = match &o.path_separator {
-            Some(sep) => Cow::Owned(c.shown.replace('/', sep)),
+            Some(sep) => Cow::Owned(with_separator(&c.shown, sep)),
             None => Cow::Borrowed(&c.shown),
         };
         let _ = w.write_all(d.as_bytes());
@@ -2060,7 +2069,11 @@ fn run_direct_scan(o: &RgOptions, eng: &Engine, w: &mut dyn Write) -> Result<boo
                 if stop.load(Ordering::Relaxed) {
                     return ignore::WalkState::Quit;
                 }
-                let shown: &str = if implicit {
+                let native;
+                let shown: &str = if cfg!(windows) {
+                    native = crate::scope::shown_as_given(root, implicit, rel);
+                    &native
+                } else if implicit {
                     rel
                 } else {
                     wk.shown_buf.truncate(wk.shown_base);

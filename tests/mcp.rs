@@ -165,6 +165,12 @@ fn mcp_runs_cli_commands_with_cli_output_and_exit_codes() {
     // Same output as the CLI, paths relative to --root.
     let (text, err) = m.run(&["rg", "-w", "old", "src"], None);
     assert!(!err);
+    // `rg` shows ripgrep's paths: `src\\a.rs` on Windows.
+    let text = if cfg!(windows) {
+        text.replace('\\', "/")
+    } else {
+        text
+    };
     assert_eq!(
         text,
         "src/a.rs:2:    let n = old(1);\nsrc/b.rs:1:fn b() { old(2); old(3); }\n"
