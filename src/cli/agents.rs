@@ -1052,11 +1052,12 @@ mod tests {
         let checkout = dir.path().join("checkout");
         fs::create_dir_all(&checkout).unwrap();
         fs::write(checkout.join("SKILL.md"), SKILL[0].1).unwrap();
-        let link = dir.path().join("link");
         #[cfg(unix)]
-        std::os::unix::fs::symlink(&checkout, &link).unwrap();
-        #[cfg(unix)]
-        assert!(linked_lancet_skill(&link));
+        {
+            let link = dir.path().join("link");
+            std::os::unix::fs::symlink(&checkout, &link).unwrap();
+            assert!(linked_lancet_skill(&link));
+        }
         assert!(
             !linked_lancet_skill(&checkout),
             "a real directory is not a link"
