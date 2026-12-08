@@ -1784,9 +1784,17 @@ fn rg_mode_matches_ripgrep_semantics_and_is_index_independent() {
         f(&mut o);
         let mut out = Vec::new();
         let any = run(&o, &mut out).unwrap();
-        // lancet prints `/`-separated paths on every platform.
-        let base = format!("{}/", root.display()).replace('\\', "/");
-        (any, String::from_utf8(out).unwrap().replace(&base, ""))
+        // Paths as ripgrep shows them: `\\`-separated on Windows; compared with `/`.
+        let base = format!("{}{}", root.display(), std::path::MAIN_SEPARATOR);
+        let out = String::from_utf8(out).unwrap().replace(&base, "");
+        (
+            any,
+            if cfg!(windows) {
+                out.replace('\\', "/")
+            } else {
+                out
+            },
+        )
     };
 
     // Component-wise path order (`a/b.txt` before `a.txt`), path:line:text.
@@ -2385,9 +2393,17 @@ fn rg_passthru_and_type_add_match_ripgrep() {
         f(&mut o);
         let mut out = Vec::new();
         let any = run(&o, &mut out).unwrap();
-        // lancet prints `/`-separated paths on every platform.
-        let base = format!("{}/", root.display()).replace('\\', "/");
-        (any, String::from_utf8(out).unwrap().replace(&base, ""))
+        // Paths as ripgrep shows them: `\\`-separated on Windows; compared with `/`.
+        let base = format!("{}{}", root.display(), std::path::MAIN_SEPARATOR);
+        let out = String::from_utf8(out).unwrap().replace(&base, "");
+        (
+            any,
+            if cfg!(windows) {
+                out.replace('\\', "/")
+            } else {
+                out
+            },
+        )
     };
     let passthru = |o: &mut RgOptions| {
         (o.passthru, o.before, o.after) = (true, usize::MAX / 4, usize::MAX / 4);

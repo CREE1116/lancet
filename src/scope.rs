@@ -111,6 +111,15 @@ pub struct Summary {
 /// `bench/results/baseline-step1.md`. That no longer holds when the index can't
 /// narrow anything: `rg` (`run_direct_scan`) and `ast` (`parse_while_walking`) then
 /// search on the walker's threads instead.
+/// How `lancet rg` shows `rel` found under `root` (`implicit`: no path was given).
+pub(crate) fn shown_as_given(root: &Path, implicit: bool, rel: &str) -> String {
+    if implicit {
+        return native_rel(rel.to_string());
+    }
+    let base = root.to_string_lossy().replace('\\', "/");
+    as_given(root, base.trim_end_matches('/'), rel)
+}
+
 /// ripgrep shows a walked path with the platform's separator: `src\\a.rs` on Windows.
 fn native_rel(rel: String) -> String {
     if cfg!(windows) {

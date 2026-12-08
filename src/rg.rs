@@ -2069,7 +2069,11 @@ fn run_direct_scan(o: &RgOptions, eng: &Engine, w: &mut dyn Write) -> Result<boo
                 if stop.load(Ordering::Relaxed) {
                     return ignore::WalkState::Quit;
                 }
-                let shown: &str = if implicit {
+                let native;
+                let shown: &str = if cfg!(windows) {
+                    native = crate::scope::shown_as_given(root, implicit, rel);
+                    &native
+                } else if implicit {
                     rel
                 } else {
                     wk.shown_buf.truncate(wk.shown_base);
