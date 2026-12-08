@@ -16,6 +16,11 @@
 
 </div>
 
+> **빠른 검색만 필요하다면?** lancet은 파일을 찾고, 읽고, *고치는* 일까지 하는 하나의 도구입니다. Claude Code, Codex, Antigravity에 붙이면 편집도 lancet이 맡는데, 셸을 거치는 편집은 에이전트의 자체 편집 도구보다 토큰을 더 쓸 수 있습니다. 속도만 원한다면 같은 엔진과 같은 인덱스를 쓰는 단일 도구를 쓰세요.
+>
+> - [**lancet-grep**](https://github.com/CREE1116/lancet-grep): ripgrep과 바이트 단위로 같은 출력을 항상 최신인 인덱스로
+> - lancet-fd, lancet-cat: 준비 중
+
 <p align="center">
   <img src="docs/assets/bench-suite.ko.svg" width="100%" alt="8개 코드베이스·7개 언어에서 항상 최신인 auto 모드와 --trust-index로 한 lancet의 희귀 리터럴 검색 시간을 ripgrep과 비교한 차트. 출력은 ripgrep과 바이트 단위로 같습니다.">
 </p>
