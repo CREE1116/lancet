@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Agents
+
+- **`lancet agents uninstall` leaves nothing behind**: it also removes a lancet skill linked in by hand (the link only, never the checkout it points to) and Antigravity's lancet plugin directory once its hook and skill are gone (only if it holds nothing lancet didn't write).
+
+### Library
+
+- **`lancet::cli::fd_main`** runs `fd` alone, as `rg_main` does for `rg`. lancet-fd is built on it.
+
 ## 0.2.16 — 2026-12-09
 
 ### Fixes
