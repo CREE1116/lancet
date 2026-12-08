@@ -3825,3 +3825,57 @@ fn refs_rename_to_renames_across_files_and_refuses_unsafe_cases() {
         "{lib}"
     );
 }
+
+/// Auto freshness without walking (`index::dirs`): after each change, an indexed
+/// search lists exactly what a search without the index does.
+#[test]
+fn indexed_search_sees_every_change_without_walking() {
+    let dir = TempDir::new().unwrap();
+    let d = dir.path();
+    let w = |p: &str, s: &str| {
+        let p = d.join(p);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, s).unwrap();
+    };
+    w("a.txt", "needle\n");
+    w("src/b.txt", "needle\n");
+    w("src/keep.txt", "other\n");
+    w("sub/hide_me.txt", "needle\n");
+    w("sub/deep/c.txt", "needle\n");
+    w("ignored/x.txt", "needle\n");
+    w(".ignore", "ignored/\n");
+    // Older than the racy window, so unchanged directories really are skipped.
+    std::thread::sleep(Duration::from_millis(300));
+    let (code, _, err) = lancet_in(d, &["index", "."], "");
+    assert_eq!(code, 0, "{err}");
+    assert!(d.join(".lancet/dirs.txt").exists());
+    let check = |step: &str| {
+        let args = ["rg", "--sort", "path", "-l", "needle", "."];
+        let (_, indexed, _) = lancet_in(d, &args, "");
+        let mut plain = args.to_vec();
+        plain.insert(1, "--no-index");
+        let (_, walked, _) = lancet_in(d, &plain, "");
+        assert_eq!(indexed, walked, "after: {step}");
+        indexed
+    };
+    check("nothing");
+    fs::write(d.join("src/keep.txt"), "needle now\n").unwrap();
+    assert!(check("edit in place").contains("src/keep.txt"));
+    w("src/new.txt", "needle\n");
+    assert!(check("new file").contains("src/new.txt"));
+    w("brand/new/dir/n.txt", "needle\n");
+    assert!(check("new directories").contains("brand/new/dir/n.txt"));
+    fs::remove_file(d.join("a.txt")).unwrap();
+    assert!(!check("deleted file").contains("./a.txt"));
+    fs::rename(d.join("src/b.txt"), d.join("src/b2.txt")).unwrap();
+    let out = check("renamed file");
+    assert!(out.contains("src/b2.txt") && !out.contains("src/b.txt"));
+    w("sub/.ignore", "hide_me.txt\n");
+    assert!(!check("new ignore file hides an indexed file").contains("hide_me"));
+    w(".hidden.txt", "needle\n");
+    assert!(!check("hidden file").contains(".hidden"));
+    w(".ignore", "nothing\n");
+    assert!(check("ignore rules changed").contains("ignored/x.txt"));
+    fs::remove_dir_all(d.join("sub/deep")).unwrap();
+    assert!(!check("deleted directory").contains("deep"));
+}
