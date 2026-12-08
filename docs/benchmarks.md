@@ -10,18 +10,18 @@
 
 | Corpus | Files | Index build · size (lancet / zoekt) | Text with a literal: auto / trust vs rg | AST with a literal vs ast-grep | No literal: regex vs rg / AST vs ast-grep |
 |---|---:|---|---|---|---|
-| Linux v6.12 (C) | 86,680 | 8.0 s · 172 MB / 166 s · 2.8 GB | 2.0–5.1× / 3–186× | 6.1× | 0.74× / 1.09× |
-| LLVM 19.1 (C++) | 146,319 | 7.7 s · 152 MB / 113 s · 3.6 GB | 3.8–4.7× / 9–292× | 2.1× | 0.72× / 0.83× |
-| rust 1.83 (Rust) | 49,964 | 3.3 s · 33 MB / 11 s · 327 MB | 1.2–4.1× / 1–79× | 2.2× | 0.92× / 1.46× |
-| kubernetes 1.31 (Go) | 26,232 | 2.4 s · 40 MB / 9.4 s · 537 MB | 2.3–4.9× / 3–68× | 2.2× | 0.92× / 1.22× |
-| VS Code 1.95 (TS) | 7,708 | 0.9 s · 18 MB / 5.3 s · 245 MB | 1.3–4.9× / 2–26× | 3.6× | 0.90× / 1.20× |
-| Django 5.1 (Python) | 6,815 | 0.5 s · 8 MB / 2.5 s · 95 MB | 2.5–5.5× / 4–28× | 1.8× | 1.26× / 1.34× |
-| CPython 3.13 (C/Python) | 4,882 | 0.7 s · 14 MB / 8.2 s · 227 MB | 1.3–4.4× / 2–13× | 2.4× | 0.75× / 1.27× |
-| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB / 4.1 s · 146 MB | 2.4–4.2× / 4–29× | 5.4× | 1.21× / 1.27× |
+| Linux v6.12 (C) | 86,680 | 8.0 s · 172 MB / 137 s · 2.8 GB | 2.5–5.9× / 4–194× | 5.8× | 0.94× / 1.06× |
+| LLVM 19.1 (C++) | 146,319 | 7.3 s · 152 MB / 97 s · 3.6 GB | 4.0–5.2× / 13–282× | 2.1× | 0.94× / 0.84× |
+| rust 1.83 (Rust) | 49,964 | 3.6 s · 33 MB / 8.9 s · 327 MB | 1.2–4.2× / 1–82× | 2.0× | 1.01× / 1.38× |
+| kubernetes 1.31 (Go) | 26,232 | 2.6 s · 40 MB / 8.1 s · 537 MB | 2.3–5.2× / 4–65× | 2.1× | 1.12× / 1.16× |
+| VS Code 1.95 (TS) | 7,708 | 1.0 s · 18 MB / 4.9 s · 245 MB | 1.6–5.0× / 2–25× | 3.3× | 1.12× / 1.17× |
+| Django 5.1 (Python) | 6,815 | 0.5 s · 8 MB / 2.3 s · 95 MB | 2.1–5.0× / 3–24× | 1.6× | 1.26× / 1.27× |
+| CPython 3.13 (C/Python) | 4,882 | 0.7 s · 14 MB / 7.3 s · 227 MB | 1.6–5.5× / 2–17× | 2.3× | 0.93× / 1.26× |
+| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB / 3.8 s · 146 MB | 2.2–4.3× / 4–27× | 5.2× | 1.20× / 1.23× |
 
 <!--/b-->
 
-**No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow anything, so lancet does what the baseline does: regexes run at ripgrep's speed (<!--b:noliteral_regex-->0.72–1.26×<!--/b-->), and literal-free AST patterns parse every file at about ast-grep's speed (<!--b:noliteral_ast-->0.8–1.5×<!--/b-->; on LLVM lancet parses 13,121 more `.h` headers and finds 6,820 more matches).
+**No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow anything, so lancet does what the baseline does: regexes run at ripgrep's speed (<!--b:noliteral_regex-->0.93–1.26×<!--/b-->), and literal-free AST patterns parse every file at about ast-grep's speed (<!--b:noliteral_ast-->0.8–1.4×<!--/b-->; on LLVM lancet parses 13,121 more `.h` headers and finds 6,820 more matches).
 
 > **Indexed and agent search tools** (`tgrep`, `grix`, `aft`, `tensor-grep`, `probe`; measured with lancet 0.1.x and not re-run since, [`bench/results/COMPETITORS.md`](../bench/results/COMPETITORS.md)): a resident daemon or a trust-only index answers from what it indexed, so the like-for-like comparison is with `--trust-index`. In that run lancet kept **20/20 immediate (0 ms) post-edit freshness** without a daemon (`aft`'s watcher and `tgrep` serverless: 0/20 at 0 ms), a **1/3–1/7 smaller index** than `aft` / `tgrep` on Linux, **~1/3 of `grix`'s peak build RAM**, **20/20 `rg` match-count parity**, and led literal AST search on all 4 corpora (`1.7 s` vs `10.7 s` `ast-grep` / `43.0 s` `aft` on Linux). `grix --no-auto-index` was faster on Linux rare literal then (`11.5 ms` vs `43.6 ms`; lancet `--trust-index` now takes 8.0 ms), resident `tgrep serve` on regex with literal (Rust, LLVM) and resident `aft` on Rust rare literal, each against lancet's auto mode.
 

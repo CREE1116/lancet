@@ -1,182 +1,182 @@
-# Benchmark suite — 20261208-2101
+# Benchmark suite — 20261208-2210
 
 Machine: x86_64 Linux-7.0.0-1020-azure-x86_64-with-glibc2.43. Warm cache, median of 5 runs (hyperfine -N).
 
-Tools: lancet `lancet 0.2.16`, ripgrep `ripgrep 16.0.0 (rev 669cb4c755)`, ugrep `ugrep 7.5.0 x86_64-pc-linux-gnu +avx2; -P:pcre2jit; -z:zlib,bzip2,lzma,lz4,zstd,brotli,7z,tar/pax/cpio/zip`, git `git version 2.56.1`, fd `fd 10.5.2`, ast-grep `ast-grep 0.51.3`, zoekt `latest (go install)`, hyperfine `hyperfine 1.19.0`
+Tools: lancet `lancet 0.2.17`, ripgrep `ripgrep 16.0.0 (rev 669cb4c755)`, ugrep `ugrep 7.5.0 x86_64-pc-linux-gnu +avx2; -P:pcre2jit; -z:zlib,bzip2,lzma,lz4,zstd,brotli,7z,tar/pax/cpio/zip`, git `git version 2.56.1`, fd `fd 10.5.2`, ast-grep `ast-grep 0.51.3`, zoekt `latest (go install)`, hyperfine `hyperfine 1.19.0`
 
 ## linux @ v6.12 — 86,680 files, 1,408.3 MiB
 
-Index: lancet 7.99 s, 323 MiB peak, 172.2 MiB on disk, no-op sync 227.48 ms · zoekt 166.48 s, 1050 MiB peak, 2907.9 MiB
+Index: lancet 7.99 s, 326 MiB peak, 172.2 MiB on disk, no-op sync 176.81 ms · zoekt 136.66 s, 1316 MiB peak, 2907.9 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 38 | 350 | 90 | 29 | 558 | 953 | 410 | 83 | ✓ |
-| common identifier | 44,830 | 381 | 192 | 134 | 577 | 938 | 460 | 232 | ✓ |
-| ignore case | 26,191 | 406 | 183 | 135 | 597 | 939 | — | — | ✓ |
-| word | 11,362 | 367 | 183 | 126 | 563 | 1005 | — | — | ✓ |
-| regex with literal | 18,377 | 377 | 103 | 54 | 560 | 995 | — | — | ✓ |
-| regex, no literal | 9,487 | 592 | 804 | 580 | 801 | 17612 | — | — | ✓ |
-| no hit | 0 | 356 | 70 | 2 | 554 | 971 | 408 | 79 | ✓ |
-| count -c | 7,023 | 375 | 186 | 126 | 567 | — | — | — | ✓ |
+| rare literal | 38 | 289 | 65 | 17 | 286 | 728 | 326 | 70 | ✓ |
+| common identifier | 44,830 | 306 | 121 | 75 | 307 | 734 | 377 | 170 | ✓ |
+| ignore case | 26,191 | 342 | 129 | 85 | 340 | 740 | — | — | ✓ |
+| word | 11,362 | 299 | 113 | 68 | 297 | 749 | — | — | ✓ |
+| regex with literal | 18,377 | 305 | 77 | 30 | 299 | 741 | — | — | ✓ |
+| regex, no literal | 9,487 | 504 | 535 | 508 | 535 | 14059 | — | — | ✓ |
+| no hit | 0 | 288 | 49 | 1 | 283 | 741 | 334 | 64 | ✓ |
+| count -c | 7,023 | 295 | 115 | 68 | 296 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `kmalloc($SZ, $FLAGS)` | 4913 / 4913 | 8480 | 8469 | 8874 | 51876 |
-| `if ($C) { $$$B }` | 473077 / 592024 | 54647 | 54464 | 54843 | 59371 |
+| `kmalloc($SZ, $FLAGS)` | 4913 / 4913 | 8410 | 8302 | 8594 | 48969 |
+| `if ($C) { $$$B }` | 473077 / 592024 | 52067 | 51829 | 51949 | 55072 |
 
-File discovery `-e c`: lancet fd 98 ms, lancet fd --trust-index 29 ms, fd 112 ms
+File discovery `-e c`: lancet fd 87 ms, lancet fd --trust-index 27 ms, fd 95 ms
 
 ## llvm @ llvmorg-19.1.0 — 146,319 files, 1,575.7 MiB
 
-Index: lancet 7.65 s, 264 MiB peak, 152.0 MiB on disk, no-op sync 444.55 ms · zoekt 113.2 s, 2204 MiB peak, 3704.9 MiB
+Index: lancet 7.33 s, 261 MiB peak, 152.0 MiB on disk, no-op sync 348.65 ms · zoekt 96.8 s, 1811 MiB peak, 3704.9 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 348 | 594 | 131 | 13 | 851 | 1232 | 1507 | 90 | ✓ (other tools: zoekt 341 lines) |
-| common identifier | 12,703 | 597 | 152 | 67 | 867 | 1241 | 1511 | 129 | ✓ (other tools: zoekt 12,056 lines) |
-| ignore case | 29,547 | 624 | 159 | 63 | 894 | 1230 | — | — | ✓ |
-| word | 12,473 | 606 | 154 | 68 | 869 | 1257 | — | — | ✓ |
-| regex with literal | 923 | 593 | 146 | 37 | 848 | 1482 | — | — | ✓ |
-| regex, no literal | 2,991 | 749 | 1037 | 702 | 1042 | 11190 | — | — | ✓ (other tools: ugrep 2,989 lines) |
-| no hit | 0 | 589 | 125 | 2 | 849 | 1254 | 1530 | 90 | ✓ |
-| count -c | 1,903 | 589 | 153 | 64 | 862 | — | — | — | ✓ |
+| rare literal | 348 | 452 | 91 | 6 | 451 | 855 | 1262 | 77 | ✓ (other tools: zoekt 341 lines) |
+| common identifier | 12,703 | 452 | 112 | 31 | 457 | 830 | 1285 | 112 | ✓ (other tools: zoekt 12,056 lines) |
+| ignore case | 29,547 | 486 | 118 | 38 | 500 | 888 | — | — | ✓ |
+| word | 12,473 | 456 | 114 | 33 | 461 | 869 | — | — | ✓ |
+| regex with literal | 923 | 457 | 103 | 21 | 455 | 1089 | — | — | ✓ |
+| regex, no literal | 2,991 | 596 | 632 | 569 | 633 | 8591 | — | — | ✓ (other tools: ugrep 2,989 lines) |
+| no hit | 0 | 446 | 86 | 2 | 448 | 814 | 1270 | 75 | ✓ |
+| count -c | 1,903 | 448 | 111 | 29 | 456 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `dyn_cast<$T>($X)` | 23816 / 23104 | 9008 | 8267 | 8609 | 19304 |
-| `if ($C) { $$$B }` | 148502 / 185918 | 25610 | 25078 | 25307 | 21236 |
+| `dyn_cast<$T>($X)` | 23816 / 23104 | 8581 | 7862 | 8124 | 18382 |
+| `if ($C) { $$$B }` | 148502 / 185918 | 23606 | 23415 | 23664 | 19913 |
 
-File discovery `-e cpp`: lancet fd 177 ms, lancet fd --trust-index 46 ms, fd 219 ms
+File discovery `-e cpp`: lancet fd 159 ms, lancet fd --trust-index 42 ms, fd 170 ms
 
 ## rust @ 1.83.0 — 49,964 files, 127.4 MiB
 
-Index: lancet 3.31 s, 213 MiB peak, 33.2 MiB on disk, no-op sync 133.75 ms · zoekt 10.57 s, 792 MiB peak, 326.8 MiB
+Index: lancet 3.58 s, 213 MiB peak, 33.2 MiB on disk, no-op sync 104.72 ms · zoekt 8.91 s, 792 MiB peak, 326.8 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 187 | 171 | 43 | 3 | 191 | 462 | 178 | 47 | ✓ |
-| common identifier | 20,208 | 184 | 62 | 32 | 199 | 428 | 198 | 112 | ✓ (other tools: git grep 20,141, zoekt 20,185 lines) |
-| ignore case | 4,314 | 181 | 49 | 10 | 196 | 471 | — | — | ✓ |
-| word | 13,955 | 187 | 63 | 32 | 199 | 482 | — | — | ✓ |
-| regex with literal | 74,623 | 216 | 182 | 147 | 228 | 522 | — | — | ✓ |
-| regex, no literal | 339 | 194 | 211 | 183 | 214 | 521 | — | — | ✓ |
-| no hit | 0 | 173 | 42 | 2 | 187 | 478 | 178 | 49 | ✓ |
-| count -c | 3,560 | 192 | 60 | 29 | 196 | — | — | — | ✓ |
+| rare literal | 187 | 124 | 30 | 2 | 118 | 360 | 144 | 41 | ✓ |
+| common identifier | 20,208 | 132 | 46 | 20 | 126 | 305 | 161 | 93 | ✓ (other tools: git grep 20,141, zoekt 20,185 lines) |
+| ignore case | 4,314 | 129 | 35 | 7 | 123 | 313 | — | — | ✓ |
+| word | 13,955 | 133 | 47 | 19 | 125 | 326 | — | — | ✓ |
+| regex with literal | 74,623 | 155 | 134 | 111 | 159 | 428 | — | — | ✓ |
+| regex, no literal | 339 | 147 | 145 | 134 | 144 | 371 | — | — | ✓ |
+| no hit | 0 | 124 | 30 | 2 | 120 | 311 | 147 | 41 | ✓ |
+| count -c | 3,560 | 133 | 44 | 16 | 122 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `$X.unwrap()` | 9546 / 9547 | 2347 | 2347 | 2471 | 5086 |
-| `if $C { $$$B }` | 31680 / 54363 | 3645 | 3623 | 3669 | 5326 |
+| `$X.unwrap()` | 9546 / 9547 | 2307 | 2281 | 2390 | 4690 |
+| `if $C { $$$B }` | 31680 / 54363 | 3533 | 3464 | 3535 | 4886 |
 
-File discovery `-e rs`: lancet fd 60 ms, lancet fd --trust-index 21 ms, fd 72 ms
+File discovery `-e rs`: lancet fd 56 ms, lancet fd --trust-index 19 ms, fd 57 ms
 
 ## kubernetes @ v1.31.0 — 26,232 files, 220.0 MiB
 
-Index: lancet 2.43 s, 210 MiB peak, 39.9 MiB on disk, no-op sync 98.74 ms · zoekt 9.41 s, 1154 MiB peak, 537.0 MiB
+Index: lancet 2.56 s, 210 MiB peak, 39.9 MiB on disk, no-op sync 75.26 ms · zoekt 8.09 s, 1086 MiB peak, 537.0 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 17 | 140 | 29 | 3 | 153 | 299 | 173 | 50 | ✓ |
-| common identifier | 23,778 | 158 | 57 | 38 | 166 | 291 | 194 | 142 | ✓ (other tools: ugrep 23,769 lines) |
-| ignore case | 4,562 | 150 | 52 | 26 | 164 | 293 | — | — | ✗ auto,trust,no-index (other tools: rg 4,573 lines) |
-| word | 23,776 | 159 | 69 | 46 | 171 | 287 | — | — | ✓ (other tools: ugrep 23,767 lines) |
-| regex with literal | 5,140 | 152 | 45 | 20 | 165 | 398 | — | — | ✓ |
-| regex, no literal | 226 | 167 | 181 | 151 | 182 | 848 | — | — | ✓ |
-| no hit | 0 | 140 | 29 | 2 | 153 | 293 | 177 | 48 | ✓ |
-| count -c | 3,233 | 158 | 54 | 33 | 160 | — | — | — | ✓ |
+| rare literal | 17 | 100 | 20 | 2 | 88 | 196 | 177 | 45 | ✓ |
+| common identifier | 23,778 | 113 | 41 | 23 | 98 | 203 | 190 | 119 | ✓ (other tools: ugrep 23,769 lines) |
+| ignore case | 4,562 | 111 | 36 | 19 | 98 | 193 | — | — | ✗ auto,trust,no-index (other tools: rg 4,573 lines) |
+| word | 23,776 | 112 | 48 | 30 | 104 | 193 | — | — | ✓ (other tools: ugrep 23,767 lines) |
+| regex with literal | 5,140 | 110 | 34 | 16 | 99 | 310 | — | — | ✓ |
+| regex, no literal | 226 | 130 | 116 | 102 | 117 | 684 | — | — | ✓ |
+| no hit | 0 | 102 | 20 | 2 | 88 | 200 | 179 | 40 | ✓ |
+| count -c | 3,233 | 112 | 36 | 18 | 92 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `fmt.Errorf($A, $B)` | 11936 / 11936 | 4077 | 3897 | 4026 | 9125 |
-| `if $C { $$$B }` | 220028 / 232579 | 8040 | 7973 | 8019 | 9768 |
+| `fmt.Errorf($A, $B)` | 11936 / 11936 | 3960 | 3867 | 3939 | 8326 |
+| `if $C { $$$B }` | 220028 / 232579 | 7781 | 7737 | 7778 | 9031 |
 
-File discovery `-e go`: lancet fd 49 ms, lancet fd --trust-index 13 ms, fd 74 ms
+File discovery `-e go`: lancet fd 42 ms, lancet fd --trust-index 11 ms, fd 53 ms
 
 ## vscode @ 1.95.0 — 7,708 files, 113.9 MiB
 
-Index: lancet 0.87 s, 131 MiB peak, 18.2 MiB on disk, no-op sync 33.76 ms · zoekt 5.29 s, 516 MiB peak, 244.8 MiB
+Index: lancet 0.98 s, 130 MiB peak, 18.2 MiB on disk, no-op sync 27.88 ms · zoekt 4.94 s, 522 MiB peak, 244.8 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 93 | 53 | 18 | 9 | 61 | 77 | 51 | 44 | ✓ |
-| common identifier | 7,543 | 58 | 22 | 14 | 65 | 74 | 59 | 137 | ✓ (other tools: git grep 7,544, zoekt 7,544 lines) |
-| ignore case | 21,208 | 70 | 52 | 42 | 98 | 74 | — | — | ✓ |
-| word | 7,425 | 63 | 33 | 28 | 75 | 75 | — | — | ✓ |
-| regex with literal | 39 | 57 | 17 | 9 | 64 | 264 | — | — | ✓ |
-| regex, no literal | 106 | 70 | 77 | 65 | 78 | 145 | — | — | ✓ |
-| no hit | 0 | 53 | 11 | 2 | 62 | 85 | 50 | 44 | ✓ |
-| count -c | 1,195 | 63 | 20 | 12 | 63 | — | — | — | ✓ |
+| rare literal | 93 | 40 | 12 | 5 | 34 | 55 | 43 | 41 | ✓ |
+| common identifier | 7,543 | 43 | 15 | 9 | 38 | 51 | 48 | 123 | ✓ (other tools: git grep 7,544, zoekt 7,544 lines) |
+| ignore case | 21,208 | 49 | 31 | 26 | 49 | 51 | — | — | ✓ |
+| word | 7,425 | 47 | 26 | 20 | 47 | 55 | — | — | ✓ |
+| regex with literal | 39 | 43 | 12 | 7 | 36 | 268 | — | — | ✓ |
+| regex, no literal | 106 | 55 | 49 | 42 | 49 | 122 | — | — | ✓ |
+| no hit | 0 | 39 | 8 | 2 | 33 | 51 | 42 | 39 | ✓ |
+| count -c | 1,195 | 44 | 13 | 8 | 35 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `this._register($X)` | 7366 / 7366 | 1008 | 980 | 1811 | 3630 |
-| `if ($C) { $$$B }` | 51456 / 63042 | 3416 | 3329 | 3331 | 4087 |
+| `this._register($X)` | 7366 / 7366 | 1025 | 984 | 1754 | 3367 |
+| `if ($C) { $$$B }` | 51456 / 63042 | 3220 | 3279 | 3300 | 3752 |
 
-File discovery `-e ts`: lancet fd 19 ms, lancet fd --trust-index 5 ms, fd 31 ms
+File discovery `-e ts`: lancet fd 16 ms, lancet fd --trust-index 4 ms, fd 21 ms
 
 ## django @ 5.1 — 6,815 files, 41.9 MiB
 
-Index: lancet 0.54 s, 89 MiB peak, 8.4 MiB on disk, no-op sync 37.1 ms · zoekt 2.53 s, 277 MiB peak, 94.6 MiB
+Index: lancet 0.54 s, 89 MiB peak, 8.4 MiB on disk, no-op sync 27.86 ms · zoekt 2.26 s, 275 MiB peak, 94.6 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 63 | 55 | 10 | 3 | 43 | 94 | 40 | 40 | ✓ |
-| common identifier | 16,981 | 59 | 23 | 13 | 59 | 87 | 50 | 138 | ✓ |
-| ignore case | 4,365 | 59 | 15 | 8 | 46 | 87 | — | — | ✓ |
-| word | 16,981 | 64 | 25 | 17 | 51 | 89 | — | — | ✓ |
-| regex with literal | 13,336 | 65 | 26 | 18 | 55 | 247 | — | — | ✓ |
-| regex, no literal | 54 | 69 | 55 | 34 | 53 | 152 | — | — | ✓ |
-| no hit | 0 | 55 | 10 | 2 | 43 | 92 | 40 | 41 | ✓ |
-| count -c | 685 | 61 | 17 | 8 | 45 | — | — | — | ✓ |
+| rare literal | 63 | 37 | 8 | 2 | 27 | 59 | 33 | 34 | ✓ |
+| common identifier | 16,981 | 41 | 13 | 7 | 31 | 59 | 39 | 121 | ✓ |
+| ignore case | 4,365 | 40 | 12 | 6 | 31 | 56 | — | — | ✓ |
+| word | 16,981 | 45 | 21 | 15 | 40 | 58 | — | — | ✓ |
+| regex with literal | 13,336 | 45 | 21 | 15 | 37 | 228 | — | — | ✓ |
+| regex, no literal | 54 | 48 | 38 | 27 | 38 | 128 | — | — | ✓ |
+| no hit | 0 | 36 | 7 | 2 | 27 | 60 | 32 | 37 | ✓ |
+| count -c | 685 | 39 | 11 | 5 | 28 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `self.assertEqual($A, $B)` | 16797 / 16797 | 588 | 586 | 611 | 1046 |
+| `self.assertEqual($A, $B)` | 16797 / 16797 | 601 | 586 | 598 | 977 |
 | `if $C:
-    $$$B` | 10012 / 10012 | 788 | 776 | 794 | 1060 |
+    $$$B` | 10012 / 10012 | 786 | 775 | 788 | 995 |
 
-File discovery `-e py`: lancet fd 21 ms, lancet fd --trust-index 4 ms, fd 40 ms
+File discovery `-e py`: lancet fd 16 ms, lancet fd --trust-index 4 ms, fd 25 ms
 
 ## cpython @ v3.13.0 — 4,882 files, 101.2 MiB
 
-Index: lancet 0.68 s, 130 MiB peak, 13.9 MiB on disk, no-op sync 17.08 ms · zoekt 8.25 s, 517 MiB peak, 226.8 MiB
+Index: lancet 0.74 s, 131 MiB peak, 13.9 MiB on disk, no-op sync 14.94 ms · zoekt 7.3 s, 493 MiB peak, 226.8 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 9 | 28 | 9 | 5 | 45 | 51 | 36 | 43 | ✓ (other tools: zoekt 7 lines) |
-| common identifier | 7,675 | 30 | 14 | 10 | 47 | 55 | 40 | 76 | ✓ (other tools: zoekt 7,670 lines) |
-| ignore case | 51,824 | 41 | 31 | 27 | 61 | 55 | — | — | ✓ |
-| word | 7,572 | 32 | 14 | 10 | 47 | 55 | — | — | ✓ |
-| regex with literal | 2,933 | 37 | 17 | 17 | 64 | 259 | — | — | ✓ |
-| regex, no literal | 561 | 56 | 75 | 65 | 74 | 723 | — | — | ✓ |
-| no hit | 0 | 28 | 6 | 2 | 46 | 58 | 35 | 44 | ✓ |
-| count -c | 332 | 30 | 13 | 9 | 46 | — | — | — | ✓ |
+| rare literal | 9 | 24 | 6 | 3 | 23 | 42 | 31 | 36 | ✓ (other tools: zoekt 7 lines) |
+| common identifier | 7,675 | 26 | 8 | 5 | 25 | 42 | 34 | 57 | ✓ (other tools: zoekt 7,670 lines) |
+| ignore case | 51,824 | 37 | 23 | 20 | 39 | 41 | — | — | ✓ |
+| word | 7,572 | 25 | 9 | 6 | 26 | 45 | — | — | ✓ |
+| regex with literal | 2,933 | 31 | 14 | 11 | 32 | 267 | — | — | ✓ |
+| regex, no literal | 561 | 50 | 54 | 49 | 54 | 749 | — | — | ✓ |
+| no hit | 0 | 24 | 4 | 1 | 25 | 47 | 31 | 36 | ✓ |
+| count -c | 332 | 24 | 7 | 5 | 24 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `Py_DECREF($X);` | 7220 / 7220 | 860 | 863 | 857 | 2049 |
-| `if ($C) { $$$B }` | 37344 / 43124 | 1718 | 1670 | 1667 | 2180 |
+| `Py_DECREF($X);` | 7220 / 7220 | 837 | 843 | 851 | 1896 |
+| `if ($C) { $$$B }` | 37344 / 43124 | 1596 | 1676 | 1595 | 2016 |
 
-File discovery `-e c`: lancet fd 11 ms, lancet fd --trust-index 3 ms, fd 12 ms
+File discovery `-e c`: lancet fd 11 ms, lancet fd --trust-index 3 ms, fd 11 ms
 
 ## spring-framework @ v6.1.14 — 10,163 files, 52.9 MiB
 
-Index: lancet 0.94 s, 157 MiB peak, 15.9 MiB on disk, no-op sync 42.19 ms · zoekt 4.12 s, 343 MiB peak, 146.3 MiB
+Index: lancet 0.93 s, 157 MiB peak, 15.9 MiB on disk, no-op sync 32.89 ms · zoekt 3.8 s, 348 MiB peak, 146.3 MiB
 
 | query | lines | rg | lancet rg | lancet rg --trust-index | lancet rg --no-index | ugrep | git grep | zoekt | = rg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| rare literal | 54 | 57 | 14 | 3 | 51 | 119 | 44 | 41 | ✓ |
-| common identifier | 2,600 | 60 | 19 | 9 | 54 | 110 | 48 | 58 | ✓ |
-| ignore case | 7,436 | 66 | 22 | 11 | 61 | 112 | — | — | ✓ |
-| word | 2,600 | 63 | 26 | 15 | 56 | 106 | — | — | ✓ |
-| regex with literal | 62 | 62 | 19 | 9 | 54 | 136 | — | — | ✓ |
-| regex, no literal | 54 | 69 | 57 | 48 | 57 | 147 | — | — | ✓ |
-| no hit | 0 | 57 | 14 | 2 | 52 | 114 | 45 | 40 | ✓ |
-| count -c | 1,024 | 66 | 19 | 8 | 54 | — | — | — | ✓ |
+| rare literal | 54 | 39 | 10 | 2 | 34 | 87 | 38 | 36 | ✓ |
+| common identifier | 2,600 | 42 | 14 | 6 | 35 | 74 | 41 | 54 | ✓ |
+| ignore case | 7,436 | 46 | 17 | 9 | 42 | 74 | — | — | ✓ |
+| word | 2,600 | 42 | 19 | 11 | 40 | 80 | — | — | ✓ |
+| regex with literal | 62 | 44 | 15 | 7 | 38 | 102 | — | — | ✓ |
+| regex, no literal | 54 | 50 | 42 | 36 | 42 | 99 | — | — | ✓ |
+| no hit | 0 | 40 | 9 | 1 | 34 | 78 | 38 | 37 | ✓ |
+| count -c | 1,024 | 44 | 13 | 6 | 35 | — | — | — | ✓ |
 
 | AST | lancet / ast-grep matches | lancet ast | --trust-index | --no-index | ast-grep |
 |---|---|---:|---:|---:|---:|
-| `Assert.notNull($A, $B)` | 2596 / 2596 | 354 | 338 | 383 | 1906 |
-| `if ($C) { $$$B }` | 18670 / 24480 | 1734 | 1734 | 1730 | 2197 |
+| `Assert.notNull($A, $B)` | 2596 / 2596 | 339 | 323 | 355 | 1780 |
+| `if ($C) { $$$B }` | 18670 / 24480 | 1650 | 1613 | 1642 | 2029 |
 
-File discovery `-e java`: lancet fd 24 ms, lancet fd --trust-index 7 ms, fd 35 ms
+File discovery `-e java`: lancet fd 20 ms, lancet fd --trust-index 6 ms, fd 24 ms

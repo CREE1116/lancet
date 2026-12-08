@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 742" width="920" height="742" role="img" aria-labelledby="title desc">
 <title id="title">Full workload profile: where the index wins and where it ties</title>
-<desc id="desc">Literal anchors deliver 4–292× speedups; literal-free regex &amp; AST fall back to full scan / full parse.</desc>
+<desc id="desc">Literal anchors deliver 4–282× speedups; literal-free regex &amp; AST fall back to full scan / full parse.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
@@ -46,7 +46,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 </defs>
 <rect class="panel" x="0.5" y="0.5" width="919" height="741" rx="12"/>
 <text x="28.0" y="36.0" class="ink" font-size="17.5" text-anchor="start" font-weight="700">Full workload profile: where the index wins and where it ties</text>
-<text x="28.0" y="58.0" class="ink2" font-size="12.5" text-anchor="start">Literal anchors deliver 4–292× speedups; literal-free regex &amp; AST fall back to full scan / full parse.</text>
+<text x="28.0" y="58.0" class="ink2" font-size="12.5" text-anchor="start">Literal anchors deliver 4–282× speedups; literal-free regex &amp; AST fall back to full scan / full parse.</text>
 <rect class="card" x="28.0" y="76.0" width="864.0" height="320.0" rx="9"/>
 <text x="44.0" y="101.0" class="ink" font-size="13.5" text-anchor="start" font-weight="700">LLVM 19.1 (146,319 files) · Speedup vs ripgrep across all 8 text query types</text>
 <rect class="auto" x="44.0" y="112.0" width="11" height="11" rx="2.5"/>
@@ -66,99 +66,97 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <line class="grid" x1="708.0" y1="138.0" x2="708.0" y2="366.0" stroke-width="1"/>
 <text x="708.0" y="380.0" class="mut num" font-size="10.5" text-anchor="middle">1000×</text>
 <text x="44.0" y="159.0" class="ink" font-size="12" text-anchor="start" font-weight="550">No hit (zero matches)</text>
-<rect class="auto" x="260.9" y="146.0" width="100.5" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="156.5" width="367.4" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="159.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.7× · trust 292×</text>
+<rect class="auto" x="260.9" y="146.0" width="106.8" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="156.5" width="365.2" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="159.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 5.2× · trust 282×</text>
 <text x="44.0" y="187.0" class="ink" font-size="12" text-anchor="start" font-weight="550">Rare literal</text>
-<rect class="auto" x="260.9" y="174.0" width="98.1" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="184.5" width="247.2" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="187.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.5× · trust 46×</text>
+<rect class="auto" x="260.9" y="174.0" width="103.8" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="184.5" width="275.2" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="187.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 5.0× · trust 70×</text>
 <text x="44.0" y="215.0" class="ink" font-size="12" text-anchor="start" font-weight="550">Regex with literal</text>
-<rect class="auto" x="260.9" y="202.0" width="90.7" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="212.5" width="178.8" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="215.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.1× · trust 16×</text>
+<rect class="auto" x="260.9" y="202.0" width="96.1" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="212.5" width="197.9" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="215.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.4× · trust 21×</text>
 <text x="44.0" y="243.0" class="ink" font-size="12" text-anchor="start" font-weight="550">Ignore case (-i)</text>
-<rect class="auto" x="260.9" y="230.0" width="88.5" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="240.5" width="148.0" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="243.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.9× · trust 9.8×</text>
+<rect class="auto" x="260.9" y="230.0" width="91.5" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="240.5" width="165.0" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="243.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.1× · trust 13×</text>
 <text x="44.0" y="271.0" class="ink" font-size="12" text-anchor="start" font-weight="550">Word boundary (-w)</text>
-<rect class="auto" x="260.9" y="258.0" width="88.5" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="268.5" width="141.5" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="271.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.9× · trust 8.9×</text>
+<rect class="auto" x="260.9" y="258.0" width="89.7" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="268.5" width="170.3" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="271.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.0× · trust 14×</text>
 <text x="44.0" y="299.0" class="ink" font-size="12" text-anchor="start" font-weight="550">Line count (-c)</text>
-<rect class="auto" x="260.9" y="286.0" width="87.2" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="296.5" width="143.5" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="299.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.8× · trust 9.2×</text>
+<rect class="auto" x="260.9" y="286.0" width="90.4" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="296.5" width="177.4" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="299.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.0× · trust 16×</text>
 <text x="44.0" y="327.0" class="ink" font-size="12" text-anchor="start" font-weight="550">Common identifier</text>
-<rect class="auto" x="260.9" y="314.0" width="88.4" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="324.5" width="141.4" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="327.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.9× · trust 8.9×</text>
+<rect class="auto" x="260.9" y="314.0" width="90.2" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="324.5" width="172.5" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="327.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.0× · trust 14×</text>
 <rect class="hlwarn" x="38" y="338.0" width="844" height="26.0" rx="5"/>
 <text x="44.0" y="355.0" class="cwarn" font-size="12" text-anchor="start" font-weight="700">Regex, no literal</text>
-<rect class="warn" x="239.8" y="342.0" width="21.1" height="8.5" rx="2"/>
-<rect class="warn" x="260.9" y="352.5" width="4.2" height="8.5" rx="2" opacity="0.65"/>
-<text x="876.0" y="355.0" class="cwarn num" font-size="11.5" text-anchor="end" font-weight="650">auto 0.72× (1.04 s) · trust 1.07×</text>
+<rect class="warn" x="257.1" y="342.0" width="3.8" height="8.5" rx="2"/>
+<rect class="warn" x="260.9" y="352.5" width="3.1" height="8.5" rx="2" opacity="0.65"/>
+<text x="876.0" y="355.0" class="cwarn num" font-size="11.5" text-anchor="end" font-weight="650">auto 0.94× (632 ms) · trust 1.05×</text>
 <rect class="card" x="28.0" y="412.0" width="864.0" height="294.0" rx="9"/>
 <text x="44.0" y="437.0" class="ink" font-size="13.5" text-anchor="start" font-weight="700">All 8 codebases · Structural AST search speedup vs ast-grep (log scale)</text>
 <rect class="auto" x="44.0" y="448.0" width="11" height="11" rx="2.5"/>
 <text x="60.0" y="457.5" class="ink2" font-size="11.5" text-anchor="start">AST with literal (index + memmem prefilter)</text>
 <rect class="warn" x="343.9" y="448.0" width="11" height="11" rx="2.5"/>
 <text x="359.9" y="457.5" class="ink2" font-size="11.5" text-anchor="start">Literal-free AST (if ($C) { $$$B } — full parse)</text>
-<line class="grid" x1="310.8" y1="474.0" x2="310.8" y2="678.0" stroke-width="1"/>
-<text x="310.8" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">0.5×</text>
-<line class="axis" x1="418.8" y1="474.0" x2="418.8" y2="678.0" stroke-width="1.2" stroke-dasharray="4 3"/>
-<text x="418.8" y="692.0" class="ink2 num" font-size="10.5" text-anchor="middle" font-weight="650">1× (ast-grep)</text>
-<line class="grid" x1="526.8" y1="474.0" x2="526.8" y2="678.0" stroke-width="1"/>
-<text x="526.8" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">2×</text>
-<line class="grid" x1="590.0" y1="474.0" x2="590.0" y2="678.0" stroke-width="1"/>
-<text x="590.0" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">3×</text>
-<line class="grid" x1="634.8" y1="474.0" x2="634.8" y2="678.0" stroke-width="1"/>
-<text x="634.8" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">4×</text>
-<line class="grid" x1="669.6" y1="474.0" x2="669.6" y2="678.0" stroke-width="1"/>
-<text x="669.6" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">5×</text>
-<line class="grid" x1="698.0" y1="474.0" x2="698.0" y2="678.0" stroke-width="1"/>
-<text x="698.0" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">6×</text>
+<line class="grid" x1="312.8" y1="474.0" x2="312.8" y2="678.0" stroke-width="1"/>
+<text x="312.8" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">0.5×</text>
+<line class="axis" x1="426.9" y1="474.0" x2="426.9" y2="678.0" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="426.9" y="692.0" class="ink2 num" font-size="10.5" text-anchor="middle" font-weight="650">1× (ast-grep)</text>
+<line class="grid" x1="541.1" y1="474.0" x2="541.1" y2="678.0" stroke-width="1"/>
+<text x="541.1" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">2×</text>
+<line class="grid" x1="607.8" y1="474.0" x2="607.8" y2="678.0" stroke-width="1"/>
+<text x="607.8" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">3×</text>
+<line class="grid" x1="655.2" y1="474.0" x2="655.2" y2="678.0" stroke-width="1"/>
+<text x="655.2" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">4×</text>
+<line class="grid" x1="692.0" y1="474.0" x2="692.0" y2="678.0" stroke-width="1"/>
+<text x="692.0" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">5×</text>
 <line class="grid" x1="722.0" y1="474.0" x2="722.0" y2="678.0" stroke-width="1"/>
-<text x="722.0" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">7×</text>
+<text x="722.0" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">6×</text>
 <text x="44.0" y="492.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">Linux v6.12</text>
 <text x="140.0" y="492.0" class="mut mono" font-size="10" text-anchor="start">kmalloc($SZ, $FLAGS)</text>
-<rect class="auto" x="418.8" y="481.0" width="282.2" height="8.5" rx="2"/>
-<rect class="warn" x="418.8" y="491.0" width="12.9" height="8.5" rx="2"/>
-<text x="876.0" y="493.0" class="ink2 num" font-size="11" text-anchor="end">6.12× lit · 1.09× no-lit</text>
+<rect class="auto" x="426.9" y="481.0" width="290.1" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="491.0" width="9.2" height="8.5" rx="2"/>
+<text x="876.0" y="493.0" class="ink2 num" font-size="11" text-anchor="end">5.82× lit · 1.06× no-lit</text>
 <text x="44.0" y="517.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">Spring 6.1</text>
 <text x="140.0" y="517.0" class="mut mono" font-size="10" text-anchor="start">Assert.notNull($A, $B)</text>
-<rect class="auto" x="418.8" y="506.0" width="262.2" height="8.5" rx="2"/>
-<rect class="warn" x="418.8" y="516.0" width="36.9" height="8.5" rx="2"/>
-<text x="876.0" y="518.0" class="ink2 num" font-size="11" text-anchor="end">5.38× lit · 1.27× no-lit</text>
+<rect class="auto" x="426.9" y="506.0" width="272.9" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="516.0" width="34.1" height="8.5" rx="2"/>
+<text x="876.0" y="518.0" class="ink2 num" font-size="11" text-anchor="end">5.24× lit · 1.23× no-lit</text>
 <text x="44.0" y="542.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">VS Code 1.95</text>
 <text x="140.0" y="542.0" class="mut mono" font-size="10" text-anchor="start">this._register($X)</text>
-<rect class="auto" x="418.8" y="531.0" width="199.7" height="8.5" rx="2"/>
-<rect class="warn" x="418.8" y="541.0" width="27.9" height="8.5" rx="2"/>
-<text x="876.0" y="543.0" class="ink2 num" font-size="11" text-anchor="end">3.60× lit · 1.20× no-lit</text>
+<rect class="auto" x="426.9" y="531.0" width="195.8" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="541.0" width="25.2" height="8.5" rx="2"/>
+<text x="876.0" y="543.0" class="ink2 num" font-size="11" text-anchor="end">3.28× lit · 1.17× no-lit</text>
 <text x="44.0" y="567.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">CPython 3.13</text>
 <text x="140.0" y="567.0" class="mut mono" font-size="10" text-anchor="start">Py_DECREF($X);</text>
-<rect class="auto" x="418.8" y="556.0" width="135.2" height="8.5" rx="2"/>
-<rect class="warn" x="418.8" y="566.0" width="37.1" height="8.5" rx="2"/>
-<text x="876.0" y="568.0" class="ink2 num" font-size="11" text-anchor="end">2.38× lit · 1.27× no-lit</text>
-<text x="44.0" y="592.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">kubernetes 1.31</text>
-<text x="140.0" y="592.0" class="mut mono" font-size="10" text-anchor="start">fmt.Errorf($A, $B)</text>
-<rect class="auto" x="418.8" y="581.0" width="125.6" height="8.5" rx="2"/>
-<rect class="warn" x="418.8" y="591.0" width="30.3" height="8.5" rx="2"/>
-<text x="876.0" y="593.0" class="ink2 num" font-size="11" text-anchor="end">2.24× lit · 1.22× no-lit</text>
-<text x="44.0" y="617.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">rust 1.83</text>
-<text x="140.0" y="617.0" class="mut mono" font-size="10" text-anchor="start">$X.unwrap()</text>
-<rect class="auto" x="418.8" y="606.0" width="120.5" height="8.5" rx="2"/>
-<rect class="warn" x="418.8" y="616.0" width="59.1" height="8.5" rx="2"/>
-<text x="876.0" y="618.0" class="ink2 num" font-size="11" text-anchor="end">2.17× lit · 1.46× no-lit</text>
-<text x="44.0" y="642.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">LLVM 19.1</text>
-<text x="140.0" y="642.0" class="mut mono" font-size="10" text-anchor="start">dyn_cast&lt;$T&gt;($X)</text>
-<rect class="auto" x="418.8" y="631.0" width="118.8" height="8.5" rx="2"/>
-<rect class="warn" x="389.6" y="641.0" width="29.2" height="8.5" rx="2"/>
-<text x="876.0" y="643.0" class="ink2 num" font-size="11" text-anchor="end">2.14× lit · 0.83× no-lit</text>
+<rect class="auto" x="426.9" y="556.0" width="134.8" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="566.0" width="38.5" height="8.5" rx="2"/>
+<text x="876.0" y="568.0" class="ink2 num" font-size="11" text-anchor="end">2.27× lit · 1.26× no-lit</text>
+<text x="44.0" y="592.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">LLVM 19.1</text>
+<text x="140.0" y="592.0" class="mut mono" font-size="10" text-anchor="start">dyn_cast&lt;$T&gt;($X)</text>
+<rect class="auto" x="426.9" y="581.0" width="125.5" height="8.5" rx="2"/>
+<rect class="warn" x="398.9" y="591.0" width="28.0" height="8.5" rx="2"/>
+<text x="876.0" y="593.0" class="ink2 num" font-size="11" text-anchor="end">2.14× lit · 0.84× no-lit</text>
+<text x="44.0" y="617.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">kubernetes 1.31</text>
+<text x="140.0" y="617.0" class="mut mono" font-size="10" text-anchor="start">fmt.Errorf($A, $B)</text>
+<rect class="auto" x="426.9" y="606.0" width="122.4" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="616.0" width="24.5" height="8.5" rx="2"/>
+<text x="876.0" y="618.0" class="ink2 num" font-size="11" text-anchor="end">2.10× lit · 1.16× no-lit</text>
+<text x="44.0" y="642.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">rust 1.83</text>
+<text x="140.0" y="642.0" class="mut mono" font-size="10" text-anchor="start">$X.unwrap()</text>
+<rect class="auto" x="426.9" y="631.0" width="116.8" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="641.0" width="53.4" height="8.5" rx="2"/>
+<text x="876.0" y="643.0" class="ink2 num" font-size="11" text-anchor="end">2.03× lit · 1.38× no-lit</text>
 <text x="44.0" y="667.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">Django 5.1</text>
 <text x="140.0" y="667.0" class="mut mono" font-size="10" text-anchor="start">self.assertEqual($A, $B)</text>
-<rect class="auto" x="418.8" y="656.0" width="89.8" height="8.5" rx="2"/>
-<rect class="warn" x="418.8" y="666.0" width="46.1" height="8.5" rx="2"/>
-<text x="876.0" y="668.0" class="ink2 num" font-size="11" text-anchor="end">1.78× lit · 1.34× no-lit</text>
+<rect class="auto" x="426.9" y="656.0" width="79.9" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="666.0" width="38.9" height="8.5" rx="2"/>
+<text x="876.0" y="668.0" class="ink2 num" font-size="11" text-anchor="end">1.62× lit · 1.27× no-lit</text>
 <text x="28.0" y="728.0" class="mut" font-size="11.5" text-anchor="start">Right of the 1× dashed line = lancet is faster; left = baseline is faster · Data: bench/results/suite-linux.json</text>
 </svg>
