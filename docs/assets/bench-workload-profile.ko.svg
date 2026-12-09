@@ -66,38 +66,38 @@ text{font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothi
 <line class="grid" x1="708.0" y1="138.0" x2="708.0" y2="366.0" stroke-width="1"/>
 <text x="708.0" y="380.0" class="mut num" font-size="10.5" text-anchor="middle">1000×</text>
 <text x="44.0" y="159.0" class="ink" font-size="12" text-anchor="start" font-weight="550">없는 단어 (no hit)</text>
-<rect class="auto" x="260.9" y="146.0" width="101.7" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="156.5" width="360.8" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="159.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.8배 · trust 263배</text>
+<rect class="auto" x="260.9" y="146.0" width="109.9" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="156.5" width="364.1" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="159.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 5.5배 · trust 277배</text>
 <text x="44.0" y="187.0" class="ink" font-size="12" text-anchor="start" font-weight="550">희귀 리터럴</text>
-<rect class="auto" x="260.9" y="174.0" width="98.4" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="184.5" width="252.2" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="187.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.6배 · trust 49배</text>
+<rect class="auto" x="260.9" y="174.0" width="106.1" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="184.5" width="269.2" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="187.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 5.2배 · trust 64배</text>
 <text x="44.0" y="215.0" class="ink" font-size="12" text-anchor="start" font-weight="550">리터럴 포함 정규식</text>
-<rect class="auto" x="260.9" y="202.0" width="93.7" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="212.5" width="179.8" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="215.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.3배 · trust 16배</text>
+<rect class="auto" x="260.9" y="202.0" width="98.6" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="212.5" width="199.5" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="215.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.6배 · trust 22배</text>
 <text x="44.0" y="243.0" class="ink" font-size="12" text-anchor="start" font-weight="550">대소문자 무시 (-i)</text>
-<rect class="auto" x="260.9" y="230.0" width="78.2" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="240.5" width="130.5" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="243.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.3배 · trust 7.5배</text>
+<rect class="auto" x="260.9" y="230.0" width="94.6" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="240.5" width="166.0" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="243.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.3배 · trust 13배</text>
 <text x="44.0" y="271.0" class="ink" font-size="12" text-anchor="start" font-weight="550">단어 경계 (-w)</text>
-<rect class="auto" x="260.9" y="258.0" width="88.5" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="268.5" width="142.9" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="271.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.9배 · trust 9.1배</text>
+<rect class="auto" x="260.9" y="258.0" width="93.6" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="268.5" width="170.0" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="271.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.2배 · trust 14배</text>
 <text x="44.0" y="299.0" class="ink" font-size="12" text-anchor="start" font-weight="550">매치 수 집계 (-c)</text>
-<rect class="auto" x="260.9" y="286.0" width="88.7" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="296.5" width="144.7" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="299.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.9배 · trust 9.4배</text>
+<rect class="auto" x="260.9" y="286.0" width="93.6" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="296.5" width="177.1" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="299.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.2배 · trust 15배</text>
 <text x="44.0" y="327.0" class="ink" font-size="12" text-anchor="start" font-weight="550">흔한 식별자</text>
-<rect class="auto" x="260.9" y="314.0" width="88.9" height="8.5" rx="2"/>
-<rect class="trust" x="260.9" y="324.5" width="143.2" height="8.5" rx="2" opacity="1"/>
-<text x="876.0" y="327.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 3.9배 · trust 9.1배</text>
+<rect class="auto" x="260.9" y="314.0" width="93.8" height="8.5" rx="2"/>
+<rect class="trust" x="260.9" y="324.5" width="173.0" height="8.5" rx="2" opacity="1"/>
+<text x="876.0" y="327.0" class="ink2 num" font-size="11.5" text-anchor="end" font-weight="550">auto 4.3배 · trust 14배</text>
 <rect class="hlwarn" x="38" y="338.0" width="844" height="26.0" rx="5"/>
 <text x="44.0" y="355.0" class="cwarn" font-size="12" text-anchor="start" font-weight="700">리터럴 없는 정규식</text>
-<rect class="warn" x="239.8" y="342.0" width="21.1" height="8.5" rx="2"/>
-<rect class="warn" x="260.9" y="352.5" width="5.4" height="8.5" rx="2" opacity="0.65"/>
-<text x="876.0" y="355.0" class="cwarn num" font-size="11.5" text-anchor="end" font-weight="650">auto 0.72배 (1.05 s) · trust 1.09배</text>
+<rect class="warn" x="257.7" y="342.0" width="3.2" height="8.5" rx="2"/>
+<rect class="warn" x="260.9" y="352.5" width="5.1" height="8.5" rx="2" opacity="0.65"/>
+<text x="876.0" y="355.0" class="cwarn num" font-size="11.5" text-anchor="end" font-weight="650">auto 0.95배 (668 ms) · trust 1.08배</text>
 <rect class="card" x="28.0" y="412.0" width="864.0" height="294.0" rx="9"/>
 <text x="44.0" y="437.0" class="ink" font-size="13.5" text-anchor="start" font-weight="700">8개 코드베이스 · 구조적 AST 검색 속도 (ast-grep 대비, 로그 스케일)</text>
 <rect class="auto" x="44.0" y="448.0" width="11" height="11" rx="2.5"/>
@@ -120,43 +120,43 @@ text{font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothi
 <text x="722.0" y="692.0" class="mut num" font-size="10.5" text-anchor="middle">6×</text>
 <text x="44.0" y="492.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">Linux v6.12</text>
 <text x="140.0" y="492.0" class="mut mono" font-size="10" text-anchor="start">kmalloc($SZ, $FLAGS)</text>
-<rect class="auto" x="426.9" y="481.0" width="294.7" height="8.5" rx="2"/>
-<rect class="warn" x="426.9" y="491.0" width="11.7" height="8.5" rx="2"/>
-<text x="876.0" y="493.0" class="ink2 num" font-size="11" text-anchor="end">5.98배 리터럴 · 1.07배 없음</text>
+<rect class="auto" x="426.9" y="481.0" width="286.4" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="491.0" width="6.6" height="8.5" rx="2"/>
+<text x="876.0" y="493.0" class="ink2 num" font-size="11" text-anchor="end">5.69배 리터럴 · 1.04배 없음</text>
 <text x="44.0" y="517.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">Spring 6.1</text>
 <text x="140.0" y="517.0" class="mut mono" font-size="10" text-anchor="start">Assert.notNull($A, $B)</text>
-<rect class="auto" x="426.9" y="506.0" width="286.1" height="8.5" rx="2"/>
-<rect class="warn" x="426.9" y="516.0" width="38.5" height="8.5" rx="2"/>
-<text x="876.0" y="518.0" class="ink2 num" font-size="11" text-anchor="end">5.68배 리터럴 · 1.26배 없음</text>
+<rect class="auto" x="426.9" y="506.0" width="268.8" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="516.0" width="31.2" height="8.5" rx="2"/>
+<text x="876.0" y="518.0" class="ink2 num" font-size="11" text-anchor="end">5.11배 리터럴 · 1.21배 없음</text>
 <text x="44.0" y="542.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">VS Code 1.95</text>
 <text x="140.0" y="542.0" class="mut mono" font-size="10" text-anchor="start">this._register($X)</text>
-<rect class="auto" x="426.9" y="531.0" width="214.8" height="8.5" rx="2"/>
-<rect class="warn" x="426.9" y="541.0" width="32.3" height="8.5" rx="2"/>
-<text x="876.0" y="543.0" class="ink2 num" font-size="11" text-anchor="end">3.69배 리터럴 · 1.22배 없음</text>
+<rect class="auto" x="426.9" y="531.0" width="199.0" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="541.0" width="21.0" height="8.5" rx="2"/>
+<text x="876.0" y="543.0" class="ink2 num" font-size="11" text-anchor="end">3.35배 리터럴 · 1.14배 없음</text>
 <text x="44.0" y="567.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">CPython 3.13</text>
 <text x="140.0" y="567.0" class="mut mono" font-size="10" text-anchor="start">Py_DECREF($X);</text>
-<rect class="auto" x="426.9" y="556.0" width="141.3" height="8.5" rx="2"/>
-<rect class="warn" x="426.9" y="566.0" width="36.5" height="8.5" rx="2"/>
-<text x="876.0" y="568.0" class="ink2 num" font-size="11" text-anchor="end">2.36배 리터럴 · 1.25배 없음</text>
-<text x="44.0" y="592.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">kubernetes 1.31</text>
-<text x="140.0" y="592.0" class="mut mono" font-size="10" text-anchor="start">fmt.Errorf($A, $B)</text>
-<rect class="auto" x="426.9" y="581.0" width="132.1" height="8.5" rx="2"/>
-<rect class="warn" x="426.9" y="591.0" width="34.5" height="8.5" rx="2"/>
-<text x="876.0" y="593.0" class="ink2 num" font-size="11" text-anchor="end">2.23배 리터럴 · 1.23배 없음</text>
-<text x="44.0" y="617.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">LLVM 19.1</text>
-<text x="140.0" y="617.0" class="mut mono" font-size="10" text-anchor="start">dyn_cast&lt;$T&gt;($X)</text>
-<rect class="auto" x="426.9" y="606.0" width="128.6" height="8.5" rx="2"/>
-<rect class="warn" x="397.3" y="616.0" width="29.6" height="8.5" rx="2"/>
-<text x="876.0" y="618.0" class="ink2 num" font-size="11" text-anchor="end">2.18배 리터럴 · 0.84배 없음</text>
+<rect class="auto" x="426.9" y="556.0" width="136.9" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="566.0" width="36.2" height="8.5" rx="2"/>
+<text x="876.0" y="568.0" class="ink2 num" font-size="11" text-anchor="end">2.30배 리터럴 · 1.25배 없음</text>
+<text x="44.0" y="592.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">LLVM 19.1</text>
+<text x="140.0" y="592.0" class="mut mono" font-size="10" text-anchor="start">dyn_cast&lt;$T&gt;($X)</text>
+<rect class="auto" x="426.9" y="581.0" width="129.7" height="8.5" rx="2"/>
+<rect class="warn" x="401.1" y="591.0" width="25.8" height="8.5" rx="2"/>
+<text x="876.0" y="593.0" class="ink2 num" font-size="11" text-anchor="end">2.20배 리터럴 · 0.86배 없음</text>
+<text x="44.0" y="617.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">kubernetes 1.31</text>
+<text x="140.0" y="617.0" class="mut mono" font-size="10" text-anchor="start">fmt.Errorf($A, $B)</text>
+<rect class="auto" x="426.9" y="606.0" width="120.2" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="616.0" width="20.5" height="8.5" rx="2"/>
+<text x="876.0" y="618.0" class="ink2 num" font-size="11" text-anchor="end">2.07배 리터럴 · 1.13배 없음</text>
 <text x="44.0" y="642.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">rust 1.83</text>
 <text x="140.0" y="642.0" class="mut mono" font-size="10" text-anchor="start">$X.unwrap()</text>
-<rect class="auto" x="426.9" y="631.0" width="128.1" height="8.5" rx="2"/>
-<rect class="warn" x="426.9" y="641.0" width="62.5" height="8.5" rx="2"/>
-<text x="876.0" y="643.0" class="ink2 num" font-size="11" text-anchor="end">2.18배 리터럴 · 1.46배 없음</text>
+<rect class="auto" x="426.9" y="631.0" width="113.1" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="641.0" width="50.1" height="8.5" rx="2"/>
+<text x="876.0" y="643.0" class="ink2 num" font-size="11" text-anchor="end">1.99배 리터럴 · 1.36배 없음</text>
 <text x="44.0" y="667.0" class="ink" font-size="11.5" text-anchor="start" font-weight="650">Django 5.1</text>
 <text x="140.0" y="667.0" class="mut mono" font-size="10" text-anchor="start">self.assertEqual($A, $B)</text>
-<rect class="auto" x="426.9" y="656.0" width="89.3" height="8.5" rx="2"/>
-<rect class="warn" x="426.9" y="666.0" width="50.8" height="8.5" rx="2"/>
-<text x="876.0" y="668.0" class="ink2 num" font-size="11" text-anchor="end">1.72배 리터럴 · 1.36배 없음</text>
+<rect class="auto" x="426.9" y="656.0" width="84.4" height="8.5" rx="2"/>
+<rect class="warn" x="426.9" y="666.0" width="34.6" height="8.5" rx="2"/>
+<text x="876.0" y="668.0" class="ink2 num" font-size="11" text-anchor="end">1.67배 리터럴 · 1.23배 없음</text>
 <text x="28.0" y="728.0" class="mut" font-size="11.5" text-anchor="start">1× 점선 오른쪽은 lancet이 더 빠름, 왼쪽은 기준 도구가 더 빠름 · 데이터: bench/results/suite-linux.json</text>
 </svg>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 522" width="920" height="522" role="img" aria-labelledby="title desc">
 <title id="title">Index footprint across 8 codebases: lancet vs zoekt</title>
-<desc id="desc">Across all 8 repositories: 3–23× faster build, 9–24× smaller on disk, 2.1–6.7× lower peak RAM</desc>
+<desc id="desc">Across all 8 repositories: 3–19× faster build, 9–24× smaller on disk, 2.2–8.4× lower peak RAM</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
@@ -46,135 +46,135 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 </defs>
 <rect class="panel" x="0.5" y="0.5" width="919" height="521" rx="12"/>
 <text x="28.0" y="36.0" class="ink" font-size="17.5" text-anchor="start" font-weight="700">Index footprint across 8 codebases: lancet vs zoekt</text>
-<text x="28.0" y="58.0" class="ink2" font-size="12.5" text-anchor="start">Across all 8 repositories: 3–23× faster build, 9–24× smaller on disk, 2.1–6.7× lower peak RAM</text>
+<text x="28.0" y="58.0" class="ink2" font-size="12.5" text-anchor="start">Across all 8 repositories: 3–19× faster build, 9–24× smaller on disk, 2.2–8.4× lower peak RAM</text>
 <rect class="base" x="28.0" y="74" width="12" height="12" rx="2.5"/>
 <text x="46.0" y="84.0" class="ink2" font-size="12" text-anchor="start" font-weight="600">zoekt-index</text>
 <rect class="auto" x="142.5" y="74" width="12" height="12" rx="2.5"/>
 <text x="160.5" y="84.0" class="ink2" font-size="12" text-anchor="start" font-weight="600">lancet index</text>
 <text x="194.0" y="106.0" class="ink" font-size="12.5" text-anchor="start" font-weight="700">Build time</text>
-<text x="194.0" y="121.0" class="cblue" font-size="11" text-anchor="start" font-weight="600">3–23× faster</text>
+<text x="194.0" y="121.0" class="cblue" font-size="11" text-anchor="start" font-weight="600">3–19× faster</text>
 <text x="434.0" y="106.0" class="ink" font-size="12.5" text-anchor="start" font-weight="700">Disk size</text>
 <text x="434.0" y="121.0" class="cblue" font-size="11" text-anchor="start" font-weight="600">9–24× smaller</text>
 <text x="674.0" y="106.0" class="ink" font-size="12.5" text-anchor="start" font-weight="700">Peak RAM</text>
-<text x="674.0" y="121.0" class="cblue" font-size="11" text-anchor="start" font-weight="600">2.1–6.7× less</text>
+<text x="674.0" y="121.0" class="cblue" font-size="11" text-anchor="start" font-weight="600">2.2–8.4× less</text>
 <text x="28.0" y="148.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">LLVM 19.1 (C++)</text>
 <text x="28.0" y="164.0" class="mut" font-size="10.5" text-anchor="start">146,319 files · 1,576 MB</text>
-<rect class="base" x="194.0" y="136" width="95.6" height="11" rx="2.5"/>
-<text x="294.6" y="145.5" class="ink2 num" font-size="10.5" text-anchor="start">111.0 s</text>
-<rect class="auto" x="194.0" y="150" width="6.3" height="11" rx="2.5"/>
-<text x="205.3" y="159.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">7.31 s</text>
+<rect class="base" x="194.0" y="136" width="95.8" height="11" rx="2.5"/>
+<text x="294.8" y="145.5" class="ink2 num" font-size="10.5" text-anchor="start">99.1 s</text>
+<rect class="auto" x="194.0" y="150" width="7.8" height="11" rx="2.5"/>
+<text x="206.8" y="159.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">8.04 s</text>
 <rect class="base" x="434.0" y="136" width="142.0" height="11" rx="2.5"/>
 <text x="581.0" y="145.5" class="ink2 num" font-size="10.5" text-anchor="start">3.62 GiB</text>
 <rect class="auto" x="434.0" y="150" width="5.8" height="11" rx="2.5"/>
 <text x="444.8" y="159.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">152 MiB</text>
 <rect class="base" x="674.0" y="136" width="142.0" height="11" rx="2.5"/>
-<text x="821.0" y="145.5" class="ink2 num" font-size="10.5" text-anchor="start">1772 MB</text>
-<rect class="auto" x="674.0" y="150" width="21.1" height="11" rx="2.5"/>
-<text x="700.1" y="159.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">263 MB</text>
+<text x="821.0" y="145.5" class="ink2 num" font-size="10.5" text-anchor="start">2206 MB</text>
+<rect class="auto" x="674.0" y="150" width="17.0" height="11" rx="2.5"/>
+<text x="696.0" y="159.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">264 MB</text>
 <line class="grid" x1="28" y1="173" x2="892" y2="173" stroke-width="0.7"/>
 <text x="28.0" y="192.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">Linux v6.12 (C)</text>
 <text x="28.0" y="208.0" class="mut" font-size="10.5" text-anchor="start">86,680 files · 1,408 MB</text>
 <rect class="base" x="194.0" y="180" width="142.0" height="11" rx="2.5"/>
-<text x="341.0" y="189.5" class="ink2 num" font-size="10.5" text-anchor="start">165.0 s</text>
-<rect class="auto" x="194.0" y="194" width="6.1" height="11" rx="2.5"/>
-<text x="205.1" y="203.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">7.12 s</text>
+<text x="341.0" y="189.5" class="ink2 num" font-size="10.5" text-anchor="start">146.9 s</text>
+<rect class="auto" x="194.0" y="194" width="7.7" height="11" rx="2.5"/>
+<text x="206.7" y="203.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">7.92 s</text>
 <rect class="base" x="434.0" y="180" width="111.5" height="11" rx="2.5"/>
 <text x="550.5" y="189.5" class="ink2 num" font-size="10.5" text-anchor="start">2.84 GiB</text>
 <rect class="auto" x="434.0" y="194" width="6.6" height="11" rx="2.5"/>
 <text x="445.6" y="203.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">172 MiB</text>
-<rect class="base" x="674.0" y="180" width="96.1" height="11" rx="2.5"/>
-<text x="775.1" y="189.5" class="ink2 num" font-size="10.5" text-anchor="start">1199 MB</text>
-<rect class="auto" x="674.0" y="194" width="26.0" height="11" rx="2.5"/>
-<text x="705.0" y="203.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">325 MB</text>
+<rect class="base" x="674.0" y="180" width="87.9" height="11" rx="2.5"/>
+<text x="766.9" y="189.5" class="ink2 num" font-size="10.5" text-anchor="start">1365 MB</text>
+<rect class="auto" x="674.0" y="194" width="20.8" height="11" rx="2.5"/>
+<text x="699.8" y="203.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">323 MB</text>
 <line class="grid" x1="28" y1="217" x2="892" y2="217" stroke-width="0.7"/>
 <text x="28.0" y="236.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">rust 1.83 (Rust)</text>
 <text x="28.0" y="252.0" class="mut" font-size="10.5" text-anchor="start">49,964 files · 127 MB</text>
-<rect class="base" x="194.0" y="224" width="8.7" height="11" rx="2.5"/>
-<text x="207.7" y="233.5" class="ink2 num" font-size="10.5" text-anchor="start">10.2 s</text>
-<rect class="auto" x="194.0" y="238" width="3.0" height="11" rx="2.5"/>
-<text x="202.0" y="247.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">3.36 s</text>
+<rect class="base" x="194.0" y="224" width="9.2" height="11" rx="2.5"/>
+<text x="208.2" y="233.5" class="ink2 num" font-size="10.5" text-anchor="start">9.56 s</text>
+<rect class="auto" x="194.0" y="238" width="3.1" height="11" rx="2.5"/>
+<text x="202.1" y="247.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">3.16 s</text>
 <rect class="base" x="434.0" y="224" width="12.5" height="11" rx="2.5"/>
 <text x="451.5" y="233.5" class="ink2 num" font-size="10.5" text-anchor="start">327 MiB</text>
 <rect class="auto" x="434.0" y="238" width="3.0" height="11" rx="2.5"/>
 <text x="442.0" y="247.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">33.2 MiB</text>
-<rect class="base" x="674.0" y="224" width="63.1" height="11" rx="2.5"/>
-<text x="742.1" y="233.5" class="ink2 num" font-size="10.5" text-anchor="start">787 MB</text>
-<rect class="auto" x="674.0" y="238" width="17.1" height="11" rx="2.5"/>
-<text x="696.1" y="247.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">214 MB</text>
+<rect class="base" x="674.0" y="224" width="47.5" height="11" rx="2.5"/>
+<text x="726.5" y="233.5" class="ink2 num" font-size="10.5" text-anchor="start">738 MB</text>
+<rect class="auto" x="674.0" y="238" width="13.8" height="11" rx="2.5"/>
+<text x="692.8" y="247.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">214 MB</text>
 <line class="grid" x1="28" y1="261" x2="892" y2="261" stroke-width="0.7"/>
 <text x="28.0" y="280.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">kubernetes 1.31 (Go)</text>
 <text x="28.0" y="296.0" class="mut" font-size="10.5" text-anchor="start">26,232 files · 220 MB</text>
-<rect class="base" x="194.0" y="268" width="7.8" height="11" rx="2.5"/>
-<text x="206.8" y="277.5" class="ink2 num" font-size="10.5" text-anchor="start">9.01 s</text>
+<rect class="base" x="194.0" y="268" width="8.1" height="11" rx="2.5"/>
+<text x="207.1" y="277.5" class="ink2 num" font-size="10.5" text-anchor="start">8.42 s</text>
 <rect class="auto" x="194.0" y="282" width="3.0" height="11" rx="2.5"/>
-<text x="202.0" y="291.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">2.43 s</text>
+<text x="202.0" y="291.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">2.27 s</text>
 <rect class="base" x="434.0" y="268" width="20.6" height="11" rx="2.5"/>
 <text x="459.6" y="277.5" class="ink2 num" font-size="10.5" text-anchor="start">537 MiB</text>
 <rect class="auto" x="434.0" y="282" width="3.0" height="11" rx="2.5"/>
 <text x="442.0" y="291.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">39.9 MiB</text>
-<rect class="base" x="674.0" y="268" width="92.0" height="11" rx="2.5"/>
-<text x="771.0" y="277.5" class="ink2 num" font-size="10.5" text-anchor="start">1148 MB</text>
-<rect class="auto" x="674.0" y="282" width="16.9" height="11" rx="2.5"/>
-<text x="695.9" y="291.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">211 MB</text>
+<rect class="base" x="674.0" y="268" width="66.4" height="11" rx="2.5"/>
+<text x="745.4" y="277.5" class="ink2 num" font-size="10.5" text-anchor="start">1031 MB</text>
+<rect class="auto" x="674.0" y="282" width="13.6" height="11" rx="2.5"/>
+<text x="692.6" y="291.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">211 MB</text>
 <line class="grid" x1="28" y1="305" x2="892" y2="305" stroke-width="0.7"/>
 <text x="28.0" y="324.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">Spring 6.1 (Java)</text>
 <text x="28.0" y="340.0" class="mut" font-size="10.5" text-anchor="start">10,163 files · 53 MB</text>
-<rect class="base" x="194.0" y="312" width="3.6" height="11" rx="2.5"/>
-<text x="202.6" y="321.5" class="ink2 num" font-size="10.5" text-anchor="start">4.16 s</text>
+<rect class="base" x="194.0" y="312" width="3.9" height="11" rx="2.5"/>
+<text x="202.9" y="321.5" class="ink2 num" font-size="10.5" text-anchor="start">4.01 s</text>
 <rect class="auto" x="194.0" y="326" width="3.0" height="11" rx="2.5"/>
-<text x="202.0" y="335.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.94 s</text>
+<text x="202.0" y="335.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.87 s</text>
 <rect class="base" x="434.0" y="312" width="5.6" height="11" rx="2.5"/>
 <text x="444.6" y="321.5" class="ink2 num" font-size="10.5" text-anchor="start">146 MiB</text>
 <rect class="auto" x="434.0" y="326" width="3.0" height="11" rx="2.5"/>
 <text x="442.0" y="335.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">15.9 MiB</text>
-<rect class="base" x="674.0" y="312" width="26.5" height="11" rx="2.5"/>
-<text x="705.5" y="321.5" class="ink2 num" font-size="10.5" text-anchor="start">331 MB</text>
-<rect class="auto" x="674.0" y="326" width="12.7" height="11" rx="2.5"/>
-<text x="691.7" y="335.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">158 MB</text>
+<rect class="base" x="674.0" y="312" width="22.3" height="11" rx="2.5"/>
+<text x="701.3" y="321.5" class="ink2 num" font-size="10.5" text-anchor="start">346 MB</text>
+<rect class="auto" x="674.0" y="326" width="10.2" height="11" rx="2.5"/>
+<text x="689.2" y="335.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">158 MB</text>
 <line class="grid" x1="28" y1="349" x2="892" y2="349" stroke-width="0.7"/>
 <text x="28.0" y="368.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">VS Code 1.95 (TS)</text>
 <text x="28.0" y="384.0" class="mut" font-size="10.5" text-anchor="start">7,708 files · 114 MB</text>
-<rect class="base" x="194.0" y="356" width="4.5" height="11" rx="2.5"/>
-<text x="203.5" y="365.5" class="ink2 num" font-size="10.5" text-anchor="start">5.25 s</text>
+<rect class="base" x="194.0" y="356" width="4.9" height="11" rx="2.5"/>
+<text x="203.9" y="365.5" class="ink2 num" font-size="10.5" text-anchor="start">5.03 s</text>
 <rect class="auto" x="194.0" y="370" width="3.0" height="11" rx="2.5"/>
-<text x="202.0" y="379.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.88 s</text>
+<text x="202.0" y="379.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.83 s</text>
 <rect class="base" x="434.0" y="356" width="9.4" height="11" rx="2.5"/>
 <text x="448.4" y="365.5" class="ink2 num" font-size="10.5" text-anchor="start">245 MiB</text>
 <rect class="auto" x="434.0" y="370" width="3.0" height="11" rx="2.5"/>
 <text x="442.0" y="379.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">18.2 MiB</text>
-<rect class="base" x="674.0" y="356" width="45.2" height="11" rx="2.5"/>
-<text x="724.2" y="365.5" class="ink2 num" font-size="10.5" text-anchor="start">564 MB</text>
-<rect class="auto" x="674.0" y="370" width="10.5" height="11" rx="2.5"/>
-<text x="689.5" y="379.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">131 MB</text>
+<rect class="base" x="674.0" y="356" width="33.3" height="11" rx="2.5"/>
+<text x="712.3" y="365.5" class="ink2 num" font-size="10.5" text-anchor="start">517 MB</text>
+<rect class="auto" x="674.0" y="370" width="8.4" height="11" rx="2.5"/>
+<text x="687.4" y="379.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">130 MB</text>
 <line class="grid" x1="28" y1="393" x2="892" y2="393" stroke-width="0.7"/>
 <text x="28.0" y="412.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">Django 5.1 (Python)</text>
 <text x="28.0" y="428.0" class="mut" font-size="10.5" text-anchor="start">6,815 files · 42 MB</text>
 <rect class="base" x="194.0" y="400" width="3.0" height="11" rx="2.5"/>
-<text x="202.0" y="409.5" class="ink2 num" font-size="10.5" text-anchor="start">2.54 s</text>
+<text x="202.0" y="409.5" class="ink2 num" font-size="10.5" text-anchor="start">2.35 s</text>
 <rect class="auto" x="194.0" y="414" width="3.0" height="11" rx="2.5"/>
-<text x="202.0" y="423.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.55 s</text>
+<text x="202.0" y="423.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.49 s</text>
 <rect class="base" x="434.0" y="400" width="3.6" height="11" rx="2.5"/>
 <text x="442.6" y="409.5" class="ink2 num" font-size="10.5" text-anchor="start">94.6 MiB</text>
 <rect class="auto" x="434.0" y="414" width="3.0" height="11" rx="2.5"/>
 <text x="442.0" y="423.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">8.4 MiB</text>
-<rect class="base" x="674.0" y="400" width="22.7" height="11" rx="2.5"/>
-<text x="701.7" y="409.5" class="ink2 num" font-size="10.5" text-anchor="start">283 MB</text>
-<rect class="auto" x="674.0" y="414" width="7.1" height="11" rx="2.5"/>
-<text x="686.1" y="423.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">89 MB</text>
+<rect class="base" x="674.0" y="400" width="18.2" height="11" rx="2.5"/>
+<text x="697.2" y="409.5" class="ink2 num" font-size="10.5" text-anchor="start">283 MB</text>
+<rect class="auto" x="674.0" y="414" width="5.8" height="11" rx="2.5"/>
+<text x="684.8" y="423.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">90 MB</text>
 <line class="grid" x1="28" y1="437" x2="892" y2="437" stroke-width="0.7"/>
 <text x="28.0" y="456.0" class="ink" font-size="12.5" text-anchor="start" font-weight="650">CPython 3.13 (C/Py)</text>
 <text x="28.0" y="472.0" class="mut" font-size="10.5" text-anchor="start">4,882 files · 101 MB</text>
-<rect class="base" x="194.0" y="444" width="6.9" height="11" rx="2.5"/>
-<text x="205.9" y="453.5" class="ink2 num" font-size="10.5" text-anchor="start">7.98 s</text>
+<rect class="base" x="194.0" y="444" width="7.7" height="11" rx="2.5"/>
+<text x="206.7" y="453.5" class="ink2 num" font-size="10.5" text-anchor="start">7.92 s</text>
 <rect class="auto" x="194.0" y="458" width="3.0" height="11" rx="2.5"/>
-<text x="202.0" y="467.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.68 s</text>
+<text x="202.0" y="467.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">0.66 s</text>
 <rect class="base" x="434.0" y="444" width="8.7" height="11" rx="2.5"/>
 <text x="447.7" y="453.5" class="ink2 num" font-size="10.5" text-anchor="start">227 MiB</text>
 <rect class="auto" x="434.0" y="458" width="3.0" height="11" rx="2.5"/>
 <text x="442.0" y="467.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">13.9 MiB</text>
-<rect class="base" x="674.0" y="444" width="39.3" height="11" rx="2.5"/>
-<text x="718.3" y="453.5" class="ink2 num" font-size="10.5" text-anchor="start">490 MB</text>
-<rect class="auto" x="674.0" y="458" width="10.5" height="11" rx="2.5"/>
-<text x="689.5" y="467.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">131 MB</text>
+<rect class="base" x="674.0" y="444" width="31.8" height="11" rx="2.5"/>
+<text x="710.8" y="453.5" class="ink2 num" font-size="10.5" text-anchor="start">494 MB</text>
+<rect class="auto" x="674.0" y="458" width="8.4" height="11" rx="2.5"/>
+<text x="687.4" y="467.5" class="cblue num" font-size="10.5" text-anchor="start" font-weight="650">130 MB</text>
 <text x="28.0" y="508.0" class="mut" font-size="11" text-anchor="start">Comparison: lancet LANCET05 document-level trigram index vs zoekt-index (positional · 2 MB file cap) · Data: suite-linux.json</text>
 </svg>
