@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Speed
+
+- **On Apple Silicon, lancet runs on the performance cores only** (unless `-j` says otherwise). Work is split evenly, so the efficiency cores finished last and every query waited for them. M4 Pro (8 + 4 cores), Linux tree: a rare literal 88 → 59 ms, `return` 627 → 490 ms; kubernetes 32 → 24 ms, django 13 → 9 ms. Intel Macs and Linux are unchanged.
+
 ## 0.2.18 — 2026-12-09
 
 Republishes 0.2.17, whose macOS build never got a runner.

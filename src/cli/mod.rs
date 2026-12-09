@@ -163,11 +163,38 @@ pub(crate) fn parse_cli<T: Parser>(args: &[OsString], cli_io: &mut CliIo<'_>) ->
 }
 
 pub(crate) fn init_threads(n: Option<usize>) {
-    if let Some(n) = n {
+    if let Some(n) = n.or_else(performance_cores) {
         let _ = rayon::ThreadPoolBuilder::new()
             .num_threads(n)
             .build_global();
     }
+}
+
+/// On Apple Silicon, the performance cores only. Work is split evenly, so the
+/// efficiency cores finish last and every query waits for them: on an M4 Pro (8 + 4),
+/// 8 threads beat 12 on every query measured (Linux tree: stat-bound 90 → 57 ms,
+/// `return` 623 → 490 ms, `[A-Z]{4}[0-9]{2}` 1063 → 910 ms).
+fn performance_cores() -> Option<usize> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut n: libc::c_int = 0;
+        let mut len = std::mem::size_of::<libc::c_int>();
+        // SAFETY: the name is NUL-terminated; `n` and `len` describe a valid c_int buffer.
+        let r = unsafe {
+            libc::sysctlbyname(
+                c"hw.perflevel0.logicalcpu".as_ptr(),
+                (&mut n as *mut libc::c_int).cast(),
+                &mut len,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        let all = std::thread::available_parallelism().map_or(0, |a| a.get());
+        // Not on Intel Macs (no perf levels) or when perf cores are all there is.
+        (r == 0 && n > 0 && (n as usize) < all).then_some(n as usize)
+    }
+    #[cfg(not(target_os = "macos"))]
+    None
 }
 
 /// 0 done, 1 nothing found, 2 refused or invalid (as grep and ripgrep).
