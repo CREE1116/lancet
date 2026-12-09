@@ -6,7 +6,7 @@ lede: "auto 모드는 같은 '항상 최신' 보장을 주는 스캔 도구와, 
 keywords: "벤치마크 suite competitors zoekt tgrep grix aft tensor-grep probe linux llvm rust 최신성"
 source: "https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.md"
 ---
-<!--b:date-->2026-12-08<!--/b-->, <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b-->에서 웜 캐시, `hyperfine -N` 5회 중앙값(AST는 3회)으로 쟀습니다. 릴리스마다 [`bench.yml`](https://github.com/CREE1116/lancet/blob/main/.github/workflows/bench.yml)이 벤치를 다시 돌려 이 숫자들을 바꿉니다. 공유 러너는 잡음이 커서 절대 시간보다 배율을 보세요. `auto`, `--trust-index`, `--no-index`의 모든 텍스트 출력을 **`ripgrep 16.0.0`과 바이트 단위로 대조**했습니다.
+<!--b:date-->2026-12-09<!--/b-->, <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b-->에서 웜 캐시, `hyperfine -N` 5회 중앙값(AST는 3회)으로 쟀습니다. 릴리스마다 [`bench.yml`](https://github.com/CREE1116/lancet/blob/main/.github/workflows/bench.yml)이 벤치를 다시 돌려 이 숫자들을 바꿉니다. 공유 러너는 잡음이 커서 절대 시간보다 배율을 보세요. `auto`, `--trust-index`, `--no-index`의 모든 텍스트 출력을 **`ripgrep 16.0.0`과 바이트 단위로 대조**했습니다.
 
 **같은 보장끼리 비교합니다.** 기본값인 `auto`는 인덱스 뒤에 바뀐 파일을 모두 다시 읽어서 결과가 항상 전체 스캔과 같습니다. 그러니 비교 상대는 ripgrep, git grep, fd, ast-grep입니다. `--trust-index`는 zoekt나 아래의 상주 도구처럼 인덱스만 보고 답합니다. 찾을 리터럴이 없으면 인덱스로 거를 게 없어서, 정규식은 ripgrep과 같은 속도이고 리터럴 없는 AST 패턴은 모든 파일을 파싱해 ast-grep과 비슷한 속도입니다(마지막 열).
 
@@ -20,14 +20,14 @@ source: "https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.
 
 | 코퍼스 | 파일 | lancet 인덱스 (빌드 · 디스크 · 피크) | zoekt 인덱스 (빌드 · 디스크 · 피크) | auto vs rg | trust vs rg | 리터럴 AST vs ast-grep | 리터럴 없음: 정규식 vs rg / AST vs ast-grep |
 | --- | ---: | --- | --- | --- | --- | --- | --- |
-| Linux v6.12 (C) | 86,680 | 8.0 s · 172 MB · 326 MB | 137 s · 2.8 GB · 1.3 GB | 2.5~5.9배 | 4~194배 | 5.8배 | 0.94배 / 1.06배 |
-| LLVM 19.1 (C++) | 146,319 | 7.3 s · 152 MB · 261 MB | 97 s · 3.6 GB · 1.8 GB | 4.0~5.2배 | 13~282배 | 2.1배 | 0.94배 / 0.84배 |
-| rust 1.83 (Rust) | 49,964 | 3.6 s · 33 MB · 213 MB | 8.9 s · 327 MB · 792 MB | 1.2~4.2배 | 1~82배 | 2.0배 | 1.01배 / 1.38배 |
-| kubernetes 1.31 (Go) | 26,232 | 2.6 s · 40 MB · 210 MB | 8.1 s · 537 MB · 1.1 GB | 2.3~5.2배 | 4~65배 | 2.1배 | 1.12배 / 1.16배 |
-| VS Code 1.95 (TS) | 7,708 | 1.0 s · 18 MB · 130 MB | 4.9 s · 245 MB · 522 MB | 1.6~5.0배 | 2~25배 | 3.3배 | 1.12배 / 1.17배 |
-| Django 5.1 (Python) | 6,815 | 0.5 s · 8 MB · 89 MB | 2.3 s · 95 MB · 275 MB | 2.1~5.0배 | 3~24배 | 1.6배 | 1.26배 / 1.27배 |
-| CPython 3.13 (C/Py) | 4,882 | 0.7 s · 14 MB · 131 MB | 7.3 s · 227 MB · 493 MB | 1.6~5.5배 | 2~17배 | 2.3배 | 0.93배 / 1.26배 |
-| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB · 157 MB | 3.8 s · 146 MB · 348 MB | 2.2~4.3배 | 4~27배 | 5.2배 | 1.20배 / 1.23배 |
+| Linux v6.12 (C) | 86,680 | 7.1 s · 172 MB · 325 MB | 165 s · 2.8 GB · 1.2 GB | 2.0~5.0배 | 3~172배 | 6.0배 | 0.73배 / 1.07배 |
+| LLVM 19.1 (C++) | 146,319 | 7.3 s · 152 MB · 263 MB | 111 s · 3.6 GB · 1.7 GB | 3.3~4.8배 | 8~263배 | 2.2배 | 0.72배 / 0.84배 |
+| rust 1.83 (Rust) | 49,964 | 3.4 s · 33 MB · 214 MB | 10 s · 327 MB · 787 MB | 1.2~4.2배 | 1~87배 | 2.2배 | 0.91배 / 1.46배 |
+| kubernetes 1.31 (Go) | 26,232 | 2.4 s · 40 MB · 211 MB | 9.0 s · 537 MB · 1.1 GB | 2.3~5.1배 | 4~67배 | 2.2배 | 0.88배 / 1.23배 |
+| VS Code 1.95 (TS) | 7,708 | 0.9 s · 18 MB · 131 MB | 5.2 s · 245 MB · 564 MB | 1.7~5.5배 | 2~26배 | 3.7배 | 0.91배 / 1.22배 |
+| Django 5.1 (Python) | 6,815 | 0.6 s · 8 MB · 89 MB | 2.5 s · 95 MB · 283 MB | 2.5~5.6배 | 3~28배 | 1.7배 | 1.24배 / 1.36배 |
+| CPython 3.13 (C/Py) | 4,882 | 0.7 s · 14 MB · 131 MB | 8.0 s · 227 MB · 490 MB | 1.3~4.9배 | 1~15배 | 2.4배 | 0.76배 / 1.25배 |
+| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB · 158 MB | 4.2 s · 146 MB · 331 MB | 2.4~4.1배 | 4~29배 | 5.7배 | 1.19배 / 1.26배 |
 
 <!--/b-->
 

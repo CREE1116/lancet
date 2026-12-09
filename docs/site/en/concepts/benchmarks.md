@@ -6,7 +6,7 @@ lede: "Auto mode against the scanners that share its always-fresh guarantee, --t
 keywords: "benchmarks suite competitors zoekt tgrep grix aft tensor-grep probe linux llvm rust freshness"
 source: "https://github.com/CREE1116/lancet/blob/main/bench/results/COMPETITORS.md"
 ---
-Measured <!--b:date-->2026-12-08<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b-->, warm filesystem cache, median of 5 `hyperfine -N` runs (3 for AST). [`bench.yml`](https://github.com/CREE1116/lancet/blob/main/.github/workflows/bench.yml) reruns the suite on every release and rewrites these numbers; shared runners are noisy, so read the ratios rather than the times. Every text output in `auto`, `--trust-index` and `--no-index` was checked **byte for byte against `ripgrep 16.0.0`**.
+Measured <!--b:date-->2026-12-09<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b-->, warm filesystem cache, median of 5 `hyperfine -N` runs (3 for AST). [`bench.yml`](https://github.com/CREE1116/lancet/blob/main/.github/workflows/bench.yml) reruns the suite on every release and rewrites these numbers; shared runners are noisy, so read the ratios rather than the times. Every text output in `auto`, `--trust-index` and `--no-index` was checked **byte for byte against `ripgrep 16.0.0`**.
 
 **Compare like with like.** `auto` (the default) re-reads every file changed since indexing, so its results always equal a full scan: its peers are ripgrep, git grep, fd and ast-grep. `--trust-index` answers from the index alone, like zoekt and the resident tools below. With no literal to look up, the index can't narrow anything: regexes run at ripgrep's speed and literal-free AST patterns parse every file at about ast-grep's speed (last column).
 
@@ -20,14 +20,14 @@ Measured <!--b:date-->2026-12-08<!--/b--> on <!--b:machine-->GitHub Actions ubun
 
 | Corpus | Files | lancet index (build · disk · peak) | zoekt index (build · disk · peak) | auto vs rg | trust vs rg | AST with literal vs ast-grep | No literal: regex vs rg / AST vs ast-grep |
 | --- | ---: | --- | --- | --- | --- | --- | --- |
-| Linux v6.12 (C) | 86,680 | 8.0 s · 172 MB · 326 MB | 137 s · 2.8 GB · 1.3 GB | 2.5–5.9× | 4–194× | 5.8× | 0.94× / 1.06× |
-| LLVM 19.1 (C++) | 146,319 | 7.3 s · 152 MB · 261 MB | 97 s · 3.6 GB · 1.8 GB | 4.0–5.2× | 13–282× | 2.1× | 0.94× / 0.84× |
-| rust 1.83 (Rust) | 49,964 | 3.6 s · 33 MB · 213 MB | 8.9 s · 327 MB · 792 MB | 1.2–4.2× | 1–82× | 2.0× | 1.01× / 1.38× |
-| kubernetes 1.31 (Go) | 26,232 | 2.6 s · 40 MB · 210 MB | 8.1 s · 537 MB · 1.1 GB | 2.3–5.2× | 4–65× | 2.1× | 1.12× / 1.16× |
-| VS Code 1.95 (TS) | 7,708 | 1.0 s · 18 MB · 130 MB | 4.9 s · 245 MB · 522 MB | 1.6–5.0× | 2–25× | 3.3× | 1.12× / 1.17× |
-| Django 5.1 (Python) | 6,815 | 0.5 s · 8 MB · 89 MB | 2.3 s · 95 MB · 275 MB | 2.1–5.0× | 3–24× | 1.6× | 1.26× / 1.27× |
-| CPython 3.13 (C/Py) | 4,882 | 0.7 s · 14 MB · 131 MB | 7.3 s · 227 MB · 493 MB | 1.6–5.5× | 2–17× | 2.3× | 0.93× / 1.26× |
-| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB · 157 MB | 3.8 s · 146 MB · 348 MB | 2.2–4.3× | 4–27× | 5.2× | 1.20× / 1.23× |
+| Linux v6.12 (C) | 86,680 | 7.1 s · 172 MB · 325 MB | 165 s · 2.8 GB · 1.2 GB | 2.0–5.0× | 3–172× | 6.0× | 0.73× / 1.07× |
+| LLVM 19.1 (C++) | 146,319 | 7.3 s · 152 MB · 263 MB | 111 s · 3.6 GB · 1.7 GB | 3.3–4.8× | 8–263× | 2.2× | 0.72× / 0.84× |
+| rust 1.83 (Rust) | 49,964 | 3.4 s · 33 MB · 214 MB | 10 s · 327 MB · 787 MB | 1.2–4.2× | 1–87× | 2.2× | 0.91× / 1.46× |
+| kubernetes 1.31 (Go) | 26,232 | 2.4 s · 40 MB · 211 MB | 9.0 s · 537 MB · 1.1 GB | 2.3–5.1× | 4–67× | 2.2× | 0.88× / 1.23× |
+| VS Code 1.95 (TS) | 7,708 | 0.9 s · 18 MB · 131 MB | 5.2 s · 245 MB · 564 MB | 1.7–5.5× | 2–26× | 3.7× | 0.91× / 1.22× |
+| Django 5.1 (Python) | 6,815 | 0.6 s · 8 MB · 89 MB | 2.5 s · 95 MB · 283 MB | 2.5–5.6× | 3–28× | 1.7× | 1.24× / 1.36× |
+| CPython 3.13 (C/Py) | 4,882 | 0.7 s · 14 MB · 131 MB | 8.0 s · 227 MB · 490 MB | 1.3–4.9× | 1–15× | 2.4× | 0.76× / 1.25× |
+| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB · 158 MB | 4.2 s · 146 MB · 331 MB | 2.4–4.1× | 4–29× | 5.7× | 1.19× / 1.26× |
 
 <!--/b-->
 

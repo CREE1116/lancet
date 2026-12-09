@@ -10,18 +10,18 @@
 
 | Corpus | Files | Index build · size (lancet / zoekt) | Text with a literal: auto / trust vs rg | AST with a literal vs ast-grep | No literal: regex vs rg / AST vs ast-grep |
 |---|---:|---|---|---|---|
-| Linux v6.12 (C) | 86,680 | 8.0 s · 172 MB / 137 s · 2.8 GB | 2.5–5.9× / 4–194× | 5.8× | 0.94× / 1.06× |
-| LLVM 19.1 (C++) | 146,319 | 7.3 s · 152 MB / 97 s · 3.6 GB | 4.0–5.2× / 13–282× | 2.1× | 0.94× / 0.84× |
-| rust 1.83 (Rust) | 49,964 | 3.6 s · 33 MB / 8.9 s · 327 MB | 1.2–4.2× / 1–82× | 2.0× | 1.01× / 1.38× |
-| kubernetes 1.31 (Go) | 26,232 | 2.6 s · 40 MB / 8.1 s · 537 MB | 2.3–5.2× / 4–65× | 2.1× | 1.12× / 1.16× |
-| VS Code 1.95 (TS) | 7,708 | 1.0 s · 18 MB / 4.9 s · 245 MB | 1.6–5.0× / 2–25× | 3.3× | 1.12× / 1.17× |
-| Django 5.1 (Python) | 6,815 | 0.5 s · 8 MB / 2.3 s · 95 MB | 2.1–5.0× / 3–24× | 1.6× | 1.26× / 1.27× |
-| CPython 3.13 (C/Python) | 4,882 | 0.7 s · 14 MB / 7.3 s · 227 MB | 1.6–5.5× / 2–17× | 2.3× | 0.93× / 1.26× |
-| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB / 3.8 s · 146 MB | 2.2–4.3× / 4–27× | 5.2× | 1.20× / 1.23× |
+| Linux v6.12 (C) | 86,680 | 7.1 s · 172 MB / 165 s · 2.8 GB | 2.0–5.0× / 3–172× | 6.0× | 0.73× / 1.07× |
+| LLVM 19.1 (C++) | 146,319 | 7.3 s · 152 MB / 111 s · 3.6 GB | 3.3–4.8× / 8–263× | 2.2× | 0.72× / 0.84× |
+| rust 1.83 (Rust) | 49,964 | 3.4 s · 33 MB / 10 s · 327 MB | 1.2–4.2× / 1–87× | 2.2× | 0.91× / 1.46× |
+| kubernetes 1.31 (Go) | 26,232 | 2.4 s · 40 MB / 9.0 s · 537 MB | 2.3–5.1× / 4–67× | 2.2× | 0.88× / 1.23× |
+| VS Code 1.95 (TS) | 7,708 | 0.9 s · 18 MB / 5.2 s · 245 MB | 1.7–5.5× / 2–26× | 3.7× | 0.91× / 1.22× |
+| Django 5.1 (Python) | 6,815 | 0.6 s · 8 MB / 2.5 s · 95 MB | 2.5–5.6× / 3–28× | 1.7× | 1.24× / 1.36× |
+| CPython 3.13 (C/Python) | 4,882 | 0.7 s · 14 MB / 8.0 s · 227 MB | 1.3–4.9× / 1–15× | 2.4× | 0.76× / 1.25× |
+| Spring 6.1 (Java) | 10,163 | 0.9 s · 16 MB / 4.2 s · 146 MB | 2.4–4.1× / 4–29× | 5.7× | 1.19× / 1.26× |
 
 <!--/b-->
 
-**No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow anything, so lancet does what the baseline does: regexes run at ripgrep's speed (<!--b:noliteral_regex-->0.93–1.26×<!--/b-->), and literal-free AST patterns parse every file at about ast-grep's speed (<!--b:noliteral_ast-->0.8–1.4×<!--/b-->; on LLVM lancet parses 13,121 more `.h` headers and finds 6,820 more matches).
+**No literal to look up** (`\w+\s*=\s*\d{6,}`, `if ($C) { $$$B }`): the index can't narrow anything, so lancet does what the baseline does: regexes run at ripgrep's speed (<!--b:noliteral_regex-->0.72–1.24×<!--/b-->), and literal-free AST patterns parse every file at about ast-grep's speed (<!--b:noliteral_ast-->0.8–1.5×<!--/b-->; on LLVM lancet parses 13,121 more `.h` headers and finds 6,820 more matches).
 
 > **Indexed and agent search tools** (`tgrep`, `grix`, `aft`, `tensor-grep`, `probe`; measured with lancet 0.1.x and not re-run since, [`bench/results/COMPETITORS.md`](../bench/results/COMPETITORS.md)): a resident daemon or a trust-only index answers from what it indexed, so the like-for-like comparison is with `--trust-index`. In that run lancet kept **20/20 immediate (0 ms) post-edit freshness** without a daemon (`aft`'s watcher and `tgrep` serverless: 0/20 at 0 ms), a **1/3–1/7 smaller index** than `aft` / `tgrep` on Linux, **~1/3 of `grix`'s peak build RAM**, **20/20 `rg` match-count parity**, and led literal AST search on all 4 corpora (`1.7 s` vs `10.7 s` `ast-grep` / `43.0 s` `aft` on Linux). `grix --no-auto-index` was faster on Linux rare literal then (`11.5 ms` vs `43.6 ms`; lancet `--trust-index` now takes 8.0 ms), resident `tgrep serve` on regex with literal (Rust, LLVM) and resident `aft` on Rust rare literal, each against lancet's auto mode.
 
@@ -33,7 +33,7 @@
   <img src="assets/bench-workload-profile.svg" width="100%" alt="Full workload profile: all 8 text query types on LLVM 19.1 against ripgrep, and literal and literal-free AST patterns across all 8 codebases against ast-grep.">
 </p>
 
-Measured <!--b:date-->2026-12-08<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b--> (warm cache, median of 5 `hyperfine -N` runs; 3 for AST). [`bench.yml`](../.github/workflows/bench.yml) reruns the suite on every release and [`bench/publish.py`](../bench/publish.py) rewrites these numbers from it; shared runners are noisy, so read the ratios rather than the times.
+Measured <!--b:date-->2026-12-09<!--/b--> on <!--b:machine-->GitHub Actions ubuntu-latest (4 vCPU x86_64)<!--/b--> (warm cache, median of 5 `hyperfine -N` runs; 3 for AST). [`bench.yml`](../.github/workflows/bench.yml) reruns the suite on every release and [`bench/publish.py`](../bench/publish.py) rewrites these numbers from it; shared runners are noisy, so read the ratios rather than the times.
 
 ## 32 agents on one directory
 
