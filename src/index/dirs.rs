@@ -16,7 +16,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const FILE: &str = "dirs.txt";
-const MAGIC: &str = "lancet-dirs 1";
+/// Version 1 has no `S` lines: which non-regular entries the walk saw is unknown.
+const MAGIC_V1: &str = "lancet-dirs 1";
+const MAGIC: &str = "lancet-dirs 2";
 /// Ignore files the shared walker reads in every directory (`.fdignore` for `lancet fd`).
 pub const IGNORE_NAMES: [&str; 4] = [".gitignore", ".ignore", ".rgignore", ".fdignore"];
 /// Entries whose appearance in a directory changes what the walk visits below it.
@@ -32,6 +34,9 @@ pub struct DirState {
     pub cutoff_ns: u64,
     /// Files outside the visited directories' entries whose change would change the walk.
     pub watched: Vec<(PathBuf, Stamp)>,
+    /// Entries the walk saw that are neither regular files nor directories (symlinks
+    /// and the like), root-relative, with fd's kind name. `None`: not recorded.
+    pub specials: Option<Vec<(String, String)>>,
 }
 
 pub fn stamp(p: &Path) -> Stamp {
@@ -105,6 +110,7 @@ pub fn write(
     gen: u64,
     cutoff_ns: u64,
     dirs: &[(String, u64)],
+    specials: &[(String, &str)],
     watched: Option<&[PathBuf]>,
 ) -> Result<()> {
     let path = index_dir.join(FILE);
@@ -128,6 +134,9 @@ pub fn write(
     for (rel, m) in dirs {
         let _ = writeln!(s, "D {m} {rel}");
     }
+    for (rel, kind) in specials {
+        let _ = writeln!(s, "S {kind} {rel}");
+    }
     let tmp = index_dir.join(format!("{FILE}.tmp"));
     fs::write(&tmp, s)?;
     fs::rename(&tmp, &path)?;
@@ -138,7 +147,12 @@ pub fn write(
 pub fn load(index_dir: &Path, gen: u64) -> Option<DirState> {
     let s = fs::read_to_string(index_dir.join(FILE)).ok()?;
     let mut lines = s.lines();
-    if lines.next()? != MAGIC || lines.next()?.parse::<u64>().ok()? != gen {
+    let v1 = match lines.next()? {
+        MAGIC => false,
+        MAGIC_V1 => true,
+        _ => return None,
+    };
+    if lines.next()?.parse::<u64>().ok()? != gen {
         return None;
     }
     let cutoff_ns = lines.next()?.parse().ok()?;
@@ -146,9 +160,15 @@ pub fn load(index_dir: &Path, gen: u64) -> Option<DirState> {
         dirs: Vec::new(),
         cutoff_ns,
         watched: Vec::new(),
+        specials: (!v1).then(Vec::new),
     };
     for line in lines {
-        if let Some(rest) = line.strip_prefix("D ") {
+        if let Some(rest) = line.strip_prefix("S ") {
+            let (kind, rel) = rest.split_once(' ')?;
+            st.specials
+                .as_mut()?
+                .push((rel.to_string(), kind.to_string()));
+        } else if let Some(rest) = line.strip_prefix("D ") {
             let (m, rel) = rest.split_once(' ')?;
             st.dirs.push((rel.to_string(), m.parse().ok()?));
         } else {
@@ -168,6 +188,13 @@ pub fn load(index_dir: &Path, gen: u64) -> Option<DirState> {
 }
 
 impl DirState {
+    /// An ignore file named one of `names` exists among those the walk depends on.
+    pub fn has_rule_file(&self, names: &[&str]) -> bool {
+        self.watched.iter().any(|(p, s)| {
+            s.is_some() && p.file_name().is_some_and(|n| names.iter().any(|w| n == *w))
+        })
+    }
+
     /// Nothing that decides which files the walk visits has changed.
     pub fn rules_unchanged(&self) -> bool {
         self.watched.iter().all(|(p, s)| {
@@ -227,12 +254,17 @@ mod tests {
             42,
             100,
             &dirs,
+            &[("a b/l".to_string(), "symlink")],
             Some(&[watched_file.clone(), missing]),
         )
         .unwrap();
         assert!(load(d.path(), 41).is_none());
         let st = load(d.path(), 42).unwrap();
         assert_eq!(st.dirs, dirs);
+        assert_eq!(
+            st.specials,
+            Some(vec![("a b/l".to_string(), "symlink".to_string())])
+        );
         assert!(st.has_dir("a b/c") && !st.has_dir("a"));
         assert!(st.rules_unchanged());
         fs::write(d.path().join("absent"), "now here").unwrap();

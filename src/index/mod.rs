@@ -496,6 +496,7 @@ fn sync_pass(
         manifest.dirs_gen,
         racy_cutoff,
         &rec.dirs,
+        &rec.specials,
         watched.as_deref(),
     )?;
     write_manifest(dir, &manifest)?;

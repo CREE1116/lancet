@@ -807,6 +807,7 @@ fn visit_fresh_by_stat<S: Send>(
                     new_dirs.lock().unwrap().push(l);
                 }
             },
+            |_, _, _| {},
         );
     });
     new_dirs.into_inner().unwrap().par_iter().for_each(|d| {
