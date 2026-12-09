@@ -3928,3 +3928,72 @@ fn indexed_search_sees_every_change_without_walking() {
     fs::remove_dir_all(d.join("sub/deep")).unwrap();
     assert!(!check("deleted directory").contains("deep"));
 }
+
+#[test]
+fn fd_from_the_index_lists_what_a_walk_lists_after_changes() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join(".git")).unwrap();
+    fs::write(root.join(".gitignore"), "skip/\n").unwrap();
+    for d in ["a/b", "c", "skip", "gone/deep"] {
+        fs::create_dir_all(root.join(d)).unwrap();
+    }
+    for f in [
+        "a/b/x.rs",
+        "a/y.rs",
+        "c/z.txt",
+        "skip/s.rs",
+        "gone/deep/g.rs",
+        "top.rs",
+        "old.rs",
+    ] {
+        fs::write(root.join(f), "x\n").unwrap();
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("top.rs", root.join("link.rs")).unwrap();
+    assert_eq!(lancet_in(root, &["index"], "").0, 0);
+    let fd = |args: &[&str]| {
+        let mut a = vec!["fd", "--json"];
+        a.extend_from_slice(args);
+        let v: serde_json::Value = serde_json::from_str(&lancet_in(root, &a, "").1).unwrap();
+        let mut paths: Vec<String> = v["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                format!(
+                    "{} {}",
+                    e["kind"].as_str().unwrap(),
+                    e["path"].as_str().unwrap()
+                )
+            })
+            .collect();
+        paths.sort();
+        (v["mode"].as_str().unwrap().to_string(), paths)
+    };
+    let check = |label: &str| {
+        for q in [&[][..], &["rs"], &["-t", "d"], &["-d", "1"]] {
+            let (mode, got) = fd(q);
+            let mut scan_args = vec!["--no-index"];
+            scan_args.extend_from_slice(q);
+            let (_, want) = fd(&scan_args);
+            assert_eq!(mode, "index", "{label} {q:?}");
+            assert_eq!(got, want, "{label} {q:?}");
+        }
+    };
+    check("clean");
+    std::thread::sleep(Duration::from_millis(1100)); // a coarse mtime still sees the change
+    fs::write(root.join("new.rs"), "n\n").unwrap();
+    fs::rename(root.join("old.rs"), root.join("renamed.rs")).unwrap();
+    fs::remove_file(root.join("a/y.rs")).unwrap();
+    fs::remove_dir_all(root.join("gone")).unwrap();
+    fs::create_dir_all(root.join("c/fresh/deeper")).unwrap();
+    fs::write(root.join("c/fresh/deeper/f.rs"), "f\n").unwrap();
+    fs::create_dir_all(root.join("empty")).unwrap();
+    check("after changes");
+    // An ignore rule changed: the walk decides, and the result still matches.
+    fs::write(root.join(".gitignore"), "c/\n").unwrap();
+    let (mode, got) = fd(&[]);
+    assert_eq!(mode, "scan");
+    assert!(!got.iter().any(|p| p.contains(" c/")));
+}

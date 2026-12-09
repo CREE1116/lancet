@@ -691,32 +691,6 @@ fn owner_of(_m: &std::fs::Metadata) -> Option<(u32, u32)> {
     None
 }
 
-fn kind_of(ft: &std::fs::FileType) -> &'static str {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::FileTypeExt;
-        if ft.is_socket() {
-            return "socket";
-        }
-        if ft.is_fifo() {
-            return "pipe";
-        }
-        if ft.is_block_device() {
-            return "block";
-        }
-        if ft.is_char_device() {
-            return "char";
-        }
-    }
-    if ft.is_symlink() {
-        "symlink"
-    } else if ft.is_dir() {
-        "dir"
-    } else {
-        "file"
-    }
-}
-
 /// Search one root. Paths in the result are relative to it.
 pub fn find_files(opts: &FdOptions) -> FdResponse {
     let t0 = Instant::now();
@@ -755,6 +729,16 @@ pub fn find_files(opts: &FdOptions) -> FdResponse {
             Ok(None) => warnings
                 .push("no index found; fell back to a full scan (run `lancet index`)".into()),
             Err(e) => warnings.push(format!("index unusable ({e:#}); fell back to a full scan")),
+        }
+    }
+    if opts.index == IndexMode::Auto && fresh_listable(opts) {
+        if let Ok(Some((ix, rel_prefix))) = index::discover(&opts.root, opts.index_dir.as_deref()) {
+            if crate::scope::index_matches_walk(&ix, &opts.walk) {
+                if let Some(e) = collect_fresh(&ix, &opts.root, &rel_prefix, &m, opts) {
+                    mode = "index".into();
+                    entries = Some(e);
+                }
+            }
         }
     }
     let mut entries = entries.unwrap_or_else(|| collect_from_walk(&opts.root, opts, &m));
@@ -883,6 +867,211 @@ fn collect_from_index(
     out
 }
 
+/// The fresh index listing answers this query: every filter depends only on names,
+/// kinds and depth, which the index and the directories' mtimes keep current.
+fn fresh_listable(o: &FdOptions) -> bool {
+    o.types.is_none_or(|t| !t.executable && !t.empty)
+        && o.excludes.is_empty()
+        && o.ignore_contain.is_empty()
+        && o.sizes.is_empty()
+        && o.changed_after_ns.is_none()
+        && o.changed_before_ns.is_none()
+        && o.owner.is_none()
+        && !o.prune
+        && !o.need_meta
+        && !o.walk.follow
+        && !o.walk.one_file_system
+        && o.walk.max_filesize.is_none()
+        && o.walk.ignore.is_default()
+}
+
+/// What fd's walk would list, from the index without walking: the indexed files,
+/// special entries and directories, trusted where their directory's mtime is
+/// unchanged (an entry added, removed or renamed changes it), and a fresh listing
+/// of every directory that changed (walked whole when it is new). `None` when the
+/// index can't vouch for the walk: its rules changed, it predates recording
+/// special entries, or an ignore file only rg or only fd reads is in play.
+fn collect_fresh(
+    ix: &Index,
+    root: &Path,
+    rel_prefix: &str,
+    m: &Matcher,
+    o: &FdOptions,
+) -> Option<Vec<FdEntry>> {
+    use rayon::prelude::*;
+    use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+    let st = index::dirs::load(&ix.dir, ix.manifest.dirs_gen)?;
+    let specials = st.specials.as_ref()?;
+    if !st.has_dir(rel_prefix)
+        || !st.rules_unchanged()
+        || st.has_rule_file(&[".rgignore", ".fdignore"])
+    {
+        return None;
+    }
+    let pre = format!("{rel_prefix}/");
+    let local = |full: &str| -> Option<String> {
+        if rel_prefix.is_empty() {
+            Some(full.to_string())
+        } else if full == rel_prefix {
+            Some(String::new())
+        } else {
+            full.strip_prefix(pre.as_str()).map(str::to_string)
+        }
+    };
+    #[derive(PartialEq)]
+    enum Dir {
+        Same,
+        Changed,
+        Gone,
+    }
+    let not_dir = AtomicBool::new(false);
+    let dirs: HashMap<String, Dir> = st
+        .dirs
+        .par_iter()
+        .filter_map(|(d, rec)| {
+            let l = local(d)?;
+            let meta = std::fs::symlink_metadata(root.join(&l)).ok();
+            let state = match meta {
+                None => Dir::Gone,
+                Some(ref md) if !md.is_dir() => {
+                    not_dir.store(true, Relaxed);
+                    Dir::Gone
+                }
+                Some(ref md) if st.dir_changed(*rec, Some(mtime_ns(md))) => Dir::Changed,
+                Some(_) => Dir::Same,
+            };
+            Some((l, state))
+        })
+        .collect();
+    // A directory replaced by a file or link may hide or expose entries the walk
+    // treats differently: walk instead.
+    if not_dir.load(Relaxed) {
+        return None;
+    }
+    let parent = |rel: &str| rel.rsplit_once('/').map_or("", |(p, _)| p).to_string();
+    let trusted = |rel: &str| dirs.get(&parent(rel)) == Some(&Dir::Same);
+    let depth = |rel: &str| rel.split('/').count();
+
+    let mut raw: Vec<(String, &'static str)> = Vec::new();
+    for (si, seg) in ix.segs.iter().enumerate() {
+        for id in 0..seg.ndocs() as u32 {
+            if ix.is_dead(si, id) {
+                continue;
+            }
+            if let Some(l) = local(&seg.doc_rel(id)).filter(|l| !l.is_empty() && trusted(l)) {
+                raw.push((l, "file"));
+            }
+        }
+    }
+    for (rel, kind) in specials {
+        if let Some(l) = local(rel).filter(|l| !l.is_empty() && trusted(l)) {
+            raw.push((l, crate::walk::kind_name_str(kind)));
+        }
+    }
+    for (l, state) in &dirs {
+        if !l.is_empty() && *state != Dir::Gone && trusted(l) {
+            raw.push((l.clone(), "dir"));
+        }
+    }
+    let changed: Vec<&String> = dirs
+        .iter()
+        .filter(|(_, s)| **s == Dir::Changed)
+        .map(|(l, _)| l)
+        .collect();
+    let listed: Vec<Vec<(String, &'static str)>> = changed
+        .par_iter()
+        .map(|c| {
+            let mut out = walk_kinds(root, c, Some(1), o);
+            let new_dirs: Vec<String> = out
+                .iter()
+                .filter(|(rel, kind)| *kind == "dir" && !dirs.contains_key(rel))
+                .map(|(rel, _)| rel.clone())
+                .collect();
+            for d in new_dirs {
+                out.extend(walk_kinds(root, &d, None, o));
+            }
+            out
+        })
+        .collect();
+    raw.extend(listed.into_iter().flatten());
+
+    let no_meta = || None;
+    Some(
+        raw.par_iter()
+            .filter_map(|(rel, kind)| {
+                let d = depth(rel);
+                if o.max_depth.is_some_and(|max| d > max) {
+                    return None;
+                }
+                let path = root.join(rel);
+                let name = rel.rsplit('/').next().unwrap_or(rel).as_bytes();
+                let c = Candidate {
+                    rel,
+                    name,
+                    path: &path,
+                    kind,
+                    depth: d,
+                    meta: &no_meta,
+                    known: None,
+                };
+                m.accepts(&c)?;
+                Some(FdEntry {
+                    file_type: None, // filled in for --json only
+                    path: rel.clone(),
+                    kind,
+                    size: None,
+                    mtime_ns: None,
+                })
+            })
+            .collect(),
+    )
+}
+
+/// Every entry fd's walk yields below `root/base` (not `base` itself), at most
+/// `depth` levels down: root-relative path and kind.
+fn walk_kinds(
+    root: &Path,
+    base: &str,
+    depth: Option<usize>,
+    o: &FdOptions,
+) -> Vec<(String, &'static str)> {
+    let wroot = if base.is_empty() {
+        root.to_path_buf()
+    } else {
+        root.join(base)
+    };
+    let mut wopts = o.walk.clone();
+    wopts.max_depth = depth;
+    let out = Mutex::new(Vec::new());
+    crate::walk::builder_with(&wroot, &wopts, ".fdignore")
+        .build_parallel()
+        .run(|| {
+            let (out, wroot) = (&out, &wroot);
+            Box::new(move |res| {
+                let Ok(ent) = res else {
+                    return WalkState::Continue;
+                };
+                if ent.depth() == 0 {
+                    return WalkState::Continue;
+                }
+                let Some(ft) = ent.file_type() else {
+                    return WalkState::Continue;
+                };
+                let r = rel_path_cow(wroot, ent.path());
+                let rel = if base.is_empty() {
+                    r.into_owned()
+                } else {
+                    format!("{base}/{r}")
+                };
+                if let Ok(mut v) = out.lock() {
+                    v.push((rel, crate::walk::kind_name(&ft)));
+                }
+                WalkState::Continue
+            })
+        });
+    out.into_inner().unwrap_or_default()
+}
+
 struct Flush<'a> {
     out: &'a Mutex<Vec<FdEntry>>,
     buf: Vec<FdEntry>,
@@ -936,7 +1125,7 @@ fn collect_from_walk(root: &Path, o: &FdOptions, m: &Matcher) -> Vec<FdEntry> {
             let Some(ft) = ent.file_type() else {
                 return WalkState::Continue;
             };
-            let kind = kind_of(&ft);
+            let kind = crate::walk::kind_name(&ft);
             let rel = rel_path_cow(root, ent.path());
             let name = ent.file_name().to_string_lossy();
             let meta = || ent.metadata().ok();

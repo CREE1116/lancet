@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Speed
+
+- **`lancet fd` answers from the index, and stays fresh.** A file added, removed or renamed changes its directory's mtime, so a listing stats the directories the index recorded (5,759 on the Linux tree, not its 87k files), trusts the indexed entries where nothing changed, and lists only the directories that did. Filters that read file metadata (`-S`, `--changed-*`, `-t x`, `-t e`, `-o`), `-L` and changed ignore rules still walk. M4 Pro, `lancet fd util` vs `fd util`: Linux 23 vs 83 ms, kubernetes 15 vs 72 ms, django 8 vs 46 ms. The index records symlinks and other special entries for this; an index from an older lancet walks until its next sync.
+
 ## 0.2.19 — 2026-12-09
 
 ### Speed

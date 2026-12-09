@@ -410,28 +410,33 @@ pub fn visit_files<S: Send, Init, Visit>(
     Init: Fn() -> S + Sync,
     Visit: Fn(&mut S, &ignore::DirEntry, &str, bool) -> WalkState + Sync,
 {
-    visit_files_and_dirs(root, opts, filter, init, visit, |_, _, _| {});
+    visit_files_and_dirs(root, opts, filter, init, visit, |_, _, _| {}, |_, _, _| {});
 }
 
 /// [`visit_files`], also calling `on_dir(state, entry, rel)` for every directory
-/// the walk enters (`rel` is `""` for `root` itself).
-pub fn visit_files_and_dirs<S: Send, Init, Visit, OnDir>(
+/// the walk enters (`rel` is `""` for `root` itself) and `on_other` for every entry
+/// that is neither (a symlink not followed, a socket, ...).
+#[allow(clippy::too_many_arguments)]
+pub fn visit_files_and_dirs<S: Send, Init, Visit, OnDir, OnOther>(
     root: &Path,
     opts: &WalkOpts,
     filter: &FileFilter,
     init: Init,
     visit: Visit,
     on_dir: OnDir,
+    on_other: OnOther,
 ) where
     Init: Fn() -> S + Sync,
     Visit: Fn(&mut S, &ignore::DirEntry, &str, bool) -> WalkState + Sync,
     OnDir: Fn(&mut S, &ignore::DirEntry, &str) + Sync,
+    OnOther: Fn(&mut S, &ignore::DirEntry, &str) + Sync,
 {
     let mut b = builder(root, opts);
     filter.apply_to(&mut b);
     let init = &init;
     let visit = &visit;
     let on_dir = &on_dir;
+    let on_other = &on_other;
     b.build_parallel().run(|| {
         let mut state = init();
         Box::new(move |res| {
@@ -455,6 +460,9 @@ pub fn visit_files_and_dirs<S: Send, Init, Visit, OnDir>(
                         m.is_file() && opts.max_filesize.is_none_or(|max| m.len() <= max)
                     }));
             if !is_file {
+                if ent.depth() > 0 {
+                    on_other(&mut state, &ent, rel_path_cow(root, ent.path()).as_ref());
+                }
                 return WalkState::Continue;
             }
             let rel = rel_path_cow(root, ent.path());
@@ -517,6 +525,8 @@ pub struct WalkRecord {
     pub files: Vec<FileEntry>,
     pub dirs: Vec<(String, u64)>,
     pub ignore_files: Vec<PathBuf>,
+    /// Entries that are neither regular files nor directories, with fd's kind name.
+    pub specials: Vec<(String, &'static str)>,
 }
 
 pub fn walk_recorded(root: &Path, opts: &WalkOpts) -> WalkRecord {
@@ -530,6 +540,7 @@ pub fn walk_recorded(root: &Path, opts: &WalkOpts) -> WalkRecord {
                 o.files.append(&mut self.rec.files);
                 o.dirs.append(&mut self.rec.dirs);
                 o.ignore_files.append(&mut self.rec.ignore_files);
+                o.specials.append(&mut self.rec.specials);
             }
         }
     }
@@ -537,6 +548,7 @@ pub fn walk_recorded(root: &Path, opts: &WalkOpts) -> WalkRecord {
         files: Vec::new(),
         dirs: Vec::new(),
         ignore_files: Vec::new(),
+        specials: Vec::new(),
     };
     let out = Mutex::new(empty());
     visit_files_and_dirs(
@@ -578,10 +590,51 @@ pub fn walk_recorded(root: &Path, opts: &WalkOpts) -> WalkRecord {
                 }
             }
         },
+        |g, ent, rel| {
+            if let Some(ft) = ent.file_type() {
+                g.rec.specials.push((rel.to_string(), kind_name(&ft)));
+            }
+        },
     );
     let mut rec = out.into_inner().unwrap();
     rec.files.sort_unstable_by(|a, b| a.rel.cmp(&b.rel));
+    rec.specials.sort_unstable();
     rec
+}
+
+/// A kind name read back from the index, as the `&'static str` [`kind_name`] gives.
+pub fn kind_name_str(kind: &str) -> &'static str {
+    ["socket", "pipe", "block", "char", "symlink", "dir"]
+        .into_iter()
+        .find(|k| *k == kind)
+        .unwrap_or("file")
+}
+
+/// fd's name for an entry's kind.
+pub fn kind_name(ft: &std::fs::FileType) -> &'static str {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::FileTypeExt;
+        if ft.is_socket() {
+            return "socket";
+        }
+        if ft.is_fifo() {
+            return "pipe";
+        }
+        if ft.is_block_device() {
+            return "block";
+        }
+        if ft.is_char_device() {
+            return "char";
+        }
+    }
+    if ft.is_symlink() {
+        "symlink"
+    } else if ft.is_dir() {
+        "dir"
+    } else {
+        "file"
+    }
 }
 
 pub fn walk(root: &Path, opts: &WalkOpts, filter: &FileFilter, need_meta: bool) -> Vec<FileEntry> {
